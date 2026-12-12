@@ -20,7 +20,7 @@ function monthKey(iso: string) {
 }
 
 export function HistoryScreen(_props: { device: Device }) {
-  const { state, t, language, me, albums, liveAlbums, spotifyCovers, myRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, goBack, ensureLiveAlbum } = useApp();
+  const { state, t, language, me, albums, liveAlbums, spotifyCovers, myRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('newest');
 
@@ -132,12 +132,6 @@ export function HistoryScreen(_props: { device: Device }) {
 
   return (
     <>
-      <button
-        className="crumb"
-        onClick={() => goBack(state.historyOrigin === 'profile' ? 'profile' : state.historyOrigin === 'rate' ? 'rate' : 'catalog')}
-      >
-        ‹ {t(state.historyOrigin === 'profile' ? 'history.crumbProfile' : state.historyOrigin === 'rate' ? 'history.crumbRate' : 'history.crumbHome')}
-      </button>
       <h1 className="big">{t('history.title')}</h1>
 
       {/* The whole history at a glance, over the latest rated cover. */}

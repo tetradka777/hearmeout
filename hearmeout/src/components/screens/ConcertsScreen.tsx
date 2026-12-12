@@ -14,7 +14,7 @@ import { ArtistAvatar } from '../ui/ArtistName';
 // each a link to its tickets. Read from the same concerts feed Discover
 // shows, so it opens at once.
 export function ConcertsScreen(_props: { device: Device }) {
-  const { t, state, me, language, goBack, openSpotifyArtist } = useApp();
+  const { t, state, me, language, openSpotifyArtist } = useApp();
   const who = state.viewingConcerts;
   const region = me?.region ?? null;
   const feed = useCachedJson<{ configured: boolean; items: ConcertFeedItem[] }>(me && who ? `/api/concerts${region ? `?country=${encodeURIComponent(region)}` : ''}` : null);
@@ -30,7 +30,6 @@ export function ConcertsScreen(_props: { device: Device }) {
 
   return (
     <>
-      <button className="crumb" onClick={() => goBack('discover')}>‹ {t('concerts.back')}</button>
       <div className="tile cnh19" style={bg ? { ['--cvbg' as string]: `url('${bg}')` } : undefined}>
         <ArtistAvatar name={who.name} id={id} photo={photo} size={112} />
         <div className="g">

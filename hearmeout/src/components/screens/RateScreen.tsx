@@ -26,11 +26,12 @@ type FriendRating = { id: string; name: string; avatarUrl: string | null; stars:
 
 // "Friends who rated" (spec 6.2): which of the viewer's friends rated this
 // exact album.
-function FriendsWhoRated({ albumId }: { albumId: string }) {
+function FriendsWhoRated({ data }: { data: { ratings: { userId: string; stars: number }[] } | null }) {
   const { t, me, viewFriend } = useApp();
   const hasFriends = !!me?.friends.length;
-  const data = useAlbumJson<{ ratings: { userId: string; stars: number }[] }>(hasFriends ? albumFriendsUrl(albumId) : null);
-  const rows: FriendRating[] | null = !hasFriends ? [] : !data ? null : data.ratings.map((r) => {
+
+  if (!data && hasFriends) return null;
+  const rows: FriendRating[] = !data ? [] : data.ratings.map((r) => {
     const f = me!.friends.find((x) => x.id === r.userId);
     return { id: r.userId, name: f?.name || '?', avatarUrl: f?.avatarUrl ?? null, stars: r.stars };
   });
@@ -38,7 +39,7 @@ function FriendsWhoRated({ albumId }: { albumId: string }) {
   return (
     <div className="tile t-soft2">
       <h2>{t('album.friendsWhoRated')}</h2>
-      {rows === null ? null : rows.length ? (
+      {rows.length ? (
         <PersonCards people={rows.map((r) => ({ id: r.id, name: r.name, avatarUrl: r.avatarUrl, value: `★ ${fmt1(r.stars)}`, onClick: () => viewFriend(r.id) }))} />
       ) : (
         <p className="muted">{t('album.friendsWhoRatedEmpty')}</p>
@@ -71,7 +72,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   // "your circle": your score plus friends' visible ones (server-side; the
   // same cached answer as "friends who rated").
-  const friendScores = useAlbumJson<{ ratings: { stars: number }[] }>(a && me ? albumFriendsUrl(a.id) : null, reviewsVersion);
+  const friendScores = useAlbumJson<{ ratings: { userId: string; stars: number }[] }>(a && me && state.activeScreen === 'rate' ? albumFriendsUrl(a.id) : null, reviewsVersion);
   const mineStars = a ? myRatings.find((r) => r.albumId === a.id)?.stars : undefined;
   const circleAvg = useMemo(() => {
     if (!friendScores) return null;
@@ -81,14 +82,25 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   // Track scores (yours, friends' averages, the best track) and which
   // track's slider is open.
-  const trackScores = useCachedJson<TrackRatingsResponse>(state.currentAlbumId && me ? `/api/track-ratings?albumId=${encodeURIComponent(state.currentAlbumId)}` : null);
+  const trackScores = useCachedJson<TrackRatingsResponse>(state.activeScreen === 'rate' && state.currentAlbumId && me ? `/api/track-ratings?albumId=${encodeURIComponent(state.currentAlbumId)}` : null);
   const [openTrack, setOpenTrack] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
   // Under the album: the rating form or the tracklist.
   const [tab, setTab] = useState<'rate' | 'tracks'>('rate');
   // Keep the beginning of the selected section visible when switching deep in the album.
+  const albumReady = !!a;
   const switchRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const anchor = anchorRef.current, bar = switchRef.current;
+    if (!anchor || !bar || state.activeScreen !== 'rate') return;
+    const top = parseFloat(getComputedStyle(bar).top) || 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      bar.classList.toggle('pinned47', entry.boundingClientRect.top <= top);
+    }, { rootMargin: '-' + top + 'px 0px 0px 0px' });
+    observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [state.activeScreen, state.currentAlbumId, albumReady]);
   const pickTab = (next: 'rate' | 'tracks') => {
     if (tab === next) return;
     setTab(next);
@@ -98,7 +110,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
     const natural = anchor.getBoundingClientRect().top + window.scrollY;
     if (window.scrollY > natural - stick) requestAnimationFrame(() => window.scrollTo({ top: natural - stick }));
   };
-  useEffect(() => { setOpenTrack(null); setTab('rate'); }, [state.currentAlbumId]);
+  useEffect(() => { setOpenTrack(null); setSharing(false); setTab('rate'); }, [state.currentAlbumId]);
 
   const [text, setText] = useState(state.ratingDraftText);
   useEffect(() => setText(state.ratingDraftText), [state.currentAlbumId, state.ratingDraftText]);
@@ -124,7 +136,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   const chips = (
     <div className="chips">
-      <button className="chip on">{t('rate.rateAnAlbum')}</button>
+      <span className="chip on">{t('rate.rateAnAlbum')}</span>
       <button className="chip" onClick={() => viewHistory('rate')}>{t('rate.historyChip')}</button>
     </div>
   );
@@ -196,7 +208,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
   const spotifyLink = openSpotifyUrl ? (
     <a className="osp24" href={openSpotifyUrl} target="_blank" rel="noreferrer" aria-label={t('album.openInSpotify')}><span>{t('album.openIn')}</span><SpotifyLogo /><b>Spotify</b></a>
   ) : null;
-  const shareModal = sharing ? <ShareAlbumModal album={{ id: a.id, title: a.title, artist: a.artist, cover: cover || null }} onClose={() => setSharing(false)} /> : null;
+  const shareModal = sharing && state.activeScreen === 'rate' ? <ShareAlbumModal album={{ id: a.id, title: a.title, artist: a.artist, cover: cover || null }} onClose={() => setSharing(false)} /> : null;
 
   return (
     <div className="alp17">
@@ -222,7 +234,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
           {a.tracklist.length > 0 && <PreviewButton tracks={trackQueue} index={curIdx >= 0 ? curIdx : 0} size={72} />}
           <button className="ib love" aria-label={t('share.button')} title={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>
         </div>
-        {me && <button className="btn ghost music36-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}<i className="ic ic-plus" aria-hidden="true" /></button>}
+        {me && <button className="btn ghost music36-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}</button>}
         {/* Only the numbers there are (no row of dashes on an album nobody rated). */}
         {(circleAvg || ratingInfo?.count) ? (
           <Phrase parts={[
@@ -232,7 +244,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
         ) : null}
       </div>
 
-      <div ref={anchorRef} aria-hidden="true" />
+      <div style={{ height: 1 }} ref={anchorRef} aria-hidden="true" />
       <div className="atp23" ref={switchRef}>
         <div className="btab14" role="tablist" aria-label={a.title} onKeyDown={event => {
           const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
@@ -257,7 +269,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
         {tab === 'tracks' ? (
           <TintBox className="tile" picture={cover} fallbackKey={a.id}>
-            <p className="muted" style={{ fontWeight: 600, margin: '0 0 8px' }}>{t('album.tracklistHint')}</p>
+            {a.tracklist.length > 0 && <p className="muted" style={{ fontWeight: 600, margin: '0 0 8px' }}>{t('album.tracklistHint')}</p>}
             <div>{tracklist}</div>
             {spotifyLink}
           </TintBox>
@@ -319,7 +331,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
       <div className="sec">
         {/* Friends who rated: after the album itself. */}
-        <FriendsWhoRated albumId={a.id} />
+        <FriendsWhoRated data={friendScores} />
       </div>
 
       <div className="sec">

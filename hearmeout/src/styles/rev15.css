@@ -1793,3 +1793,81 @@ html,body{margin:0}
 .rd .alp17 .atp23>.btab14{position:relative;background:transparent;padding:0;gap:6px}
 .rd .alp17 .atp23 button{min-height:44px;color:var(--fg);background:var(--bg)}
 .rd .alp17 .atp23 button.on{background:var(--fg);color:var(--bg)}
+
+/* 47 · solid navigation, compact album controls */
+.rd .logo .mk,.rd .splash .logo .mk{background: url('/hmo-loop.jpg') center/118% no-repeat;border:0;border-radius:30%;width:36px;height:36px}
+.rd .logo .mk::after,.rd .logo .mk::before{content:none}
+.rd .back47{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;background:var(--fg);color:var(--bg);padding:0}
+.rd .arr47{display:inline-block;width:19px;height:2px;background:currentColor;position:relative}
+.rd .arr47::before{content:"";position:absolute;left:0;top:-5px;width:10px;height:10px;border:solid currentColor;border-width:2px 0 0 2px;transform:rotate(-45deg)}
+.rd[data-view] .nav{background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none}
+.rd[data-view] .dock24:not(.on):not(:has(.tabbar)){display:none}
+.rd[data-view=recap] .wrap{padding-block:14px 36px}
+.rd .alp17 .atp23::before{content:none}
+.rd .alp17 .atp23>.btab14{transition:transform .18s ease;transform-origin:top center}
+.rd .alp17 .atp23.pinned47>.btab14{transform:scale(.94)}
+.rd .alp17 .atp23.pinned47{background:var(--bg)}
+.rd .ah23 h1,.rd .ah23 .ahr,.rd .artist47 .big,.rd .notice47{overflow-wrap:anywhere}
+.rd .ah23 .music36-diary{margin-block:14px 0}
+@media(max-width:899px){
+  .rd[data-view] .mobtop{position:sticky;z-index:32;top:0;padding:env(safe-area-inset-top,0px) 16px 0;height:calc(60px + env(safe-area-inset-top,0px));box-sizing:border-box;margin:0 -16px 12px;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .rd[data-view=rate] .mobtop{position:relative}
+  .rd[data-view=rate] .mobtop .back47{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:12px;z-index:35}
+  .rd[data-view=rate] .mobtop .topr{margin-left:auto}
+  .rd .alp17 .atp23.pinned47{padding-left:60px;padding-right:10px;padding-top:calc(6px + env(safe-area-inset-top,0px));top:0}
+  .rd .alp17 .atp23 .btab14 button{font-size:clamp(14px,4vw,17px);padding-inline:12px}
+  .rd .artist47{flex-direction:column;text-align:center;gap:12px!important}
+  .rd .artist47>div,.rd .artist47 .chips{min-width:0!important;max-width:100%;justify-content:center;flex-wrap:wrap}
+  .rd .artist47 .chip{white-space:normal;overflow-wrap:anywhere}
+}
+.rd .artist47+.tile,.rd .artist47+.notice47{margin-top:16px}
+.rd .blob47{display:inline-grid;place-items:center;width:92px;height:92px;color:var(--pick);flex:none}
+.rd .notice47{display:grid;justify-items:center;gap:12px;margin:24px auto;text-align:center;max-width:32rem;padding:16px}
+.rd .notice47 h3,.rd .notice47 p{margin:0}
+.rd .journal47{position:relative;display:flex;align-items:center;gap:18px;padding:18px 48px 18px 18px;margin-block:14px 28px;background:color-mix(in srgb,var(--pick) 13%,var(--paper));border-radius:var(--r);overflow-wrap:anywhere}
+.rd .journal47 h3{margin:0;font:800 21px/1.1 var(--font-display)}
+.rd .journal47 p{margin:4px 0;font-size:13px}
+.rd .journal47 .enter47{font-size:14px;font-weight:700;color:inherit;text-align:left;padding:4px 0}
+.rd .enter47::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
+.rd .journal47 .btn{position:relative}
+.rd .journal47::after{content:"";position:absolute;right:22px;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);pointer-events:none}
+.rd .book47{flex:none;width:50px;height:62px;background:var(--pick);border-radius:4px 10px 10px 4px;box-shadow:inset 6px 0 #0002,inset 0 -4px #0003;display:grid;place-items:center}
+.rd .book47 i{width:30px;height:30px;border-radius:50%;background:radial-gradient(var(--pick) 8%,var(--cream) 10% 27%,var(--ink) 29% 44%,#444 46%,var(--ink) 50%)}
+
+/* Year in review: keep the original vinyl art and arrow, typeset the year live. */
+.rd .tile.yr19{isolation:isolate;position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:4.45;justify-content:center;gap:0;padding:0 6%;border-radius:clamp(14px,3vw,30px);background:#f8f1e7;color:#100e10}
+.rd .tile.yr19::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#f8f1e7 36%,transparent 46%),url('/year-vinyl.jpg') center/103.6% auto no-repeat;clip-path:inset(0 0 0 36%)}
+.rd .tile.yr19 .k{display:flex;align-items:center;gap:1.6cqw;font-size:clamp(8px,2.1cqw,19px);letter-spacing:.18em;text-transform:uppercase;opacity:1;margin-bottom:1.5cqw}
+.rd .tile.yr19 .k::before{content:"";width:1.4cqw;height:1.4cqw;background:#9c4cdc;border-radius:50%}
+.rd .tile.yr19 b{font-size:6.4cqw;letter-spacing:-.055em;line-height:.94}
+.rd .tile.yr19 b span{display:block}
+.rd[data-view=recap] .wrap:has(.story47){padding:0;max-width:none}
+.rd .story47{--base47:#f8f1e7;--text47:#18111e;display:grid;grid-template-rows:auto auto 1fr auto;min-height:100dvh;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 6% calc(20px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 90% 20%,#c88cff88,transparent 58%),var(--base47);color:var(--text47);touch-action:pan-y}
+.rd .story47[data-tone="1"]{--base47:#221434;--text47:#fff6e8}
+.rd .story47[data-tone="2"]{--base47:#c4a0fa;--text47:#1e102e}
+.rd .story47 :is(header,footer,.steps47){display:flex;align-items:center;gap:8px;justify-content:space-between;margin:auto;width:min(100%,620px)}
+.rd .story47 header{justify-content:flex-end}
+.rd .story47 :is(.ib,.back47,.btn){color:var(--base47);background:var(--text47);outline:none}
+.rd .story47 .back47:last-child{transform:rotate(180deg)}
+.rd .story47 .back47:disabled{opacity:.3}
+.rd .steps47 button{flex:1;padding:14px 0;background:none}
+.rd .steps47 button::after{content:"";display:block;height:4px;background:var(--text47);border-radius:3px}
+.rd .steps47 [aria-current]~button{opacity:.23}
+.rd .story47 article{margin:auto;min-width:0;width:min(100%,620px);text-align:center;display:flex;align-items:center;flex-direction:column;gap:2dvh;padding:18px 0;overflow-wrap:anywhere}
+.rd .story47 article>*{max-width:100%;margin:0;color:inherit}
+.rd .story47 article small{text-transform:uppercase;letter-spacing:.16em;font-weight:800;font-size:13px}
+.rd .story47 article :is(h1,h2,strong){font:800 clamp(32px,min(10vw,6dvh),72px)/.98 var(--font-display);letter-spacing:-.055em;text-wrap:balance}
+.rd .story47 article strong{font-size:clamp(48px,17vw,124px);font-variant-numeric:tabular-nums}
+.rd .story47 ol{list-style:decimal inside;padding:0;counter-reset:list-item 1;font-weight:700;line-height:1.6}
+.rd .story47 article .cov{width:min(50vw,26dvh);aspect-ratio:1;border-radius:24px}
+.rd .story47 .share47{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.rd .discs47{width:min(72vw,46dvh);aspect-ratio:1;background:url('/year-vinyl.jpg') 72% center/470% auto;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  .rd .story47 article{animation:rise47 .42s ease-out both}
+  @keyframes rise47{from{opacity:0;transform:translateY(16px) scale(.96)}}
+}
+
+.rd .tile.yr19[data-original=true]::before{background:url("/year-vinyl.jpg") center/103.6% auto no-repeat;clip-path:none}
+.rd .tile.yr19[data-original=true]>*{opacity:0}
+.rd .story47 .steps47 [aria-current]{transform:scaleY(1.6)}
+.rd .story47 .ib:focus-visible,.rd .story47 button:focus-visible{outline:2px solid currentColor;outline-offset:3px}

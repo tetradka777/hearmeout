@@ -1,3 +1,5 @@
+import { labelArtists } from './artistLabels';
+import { storeSpotifyCache } from './spotifyCache';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
@@ -187,4 +189,18 @@ test('release deduplication retains Unicode titles and ignores edition suffixes'
 test('a Spotify id without album evidence cannot be assigned a Deezer artist from a supplied name', async () => {
   respond = () => ({ data: [{ id: 901, name: 'Unverified Identity', nb_fan: 5, picture_medium: 'unverified.jpg' }] });
   assert.equal(await deezerArtistFor('unverified-spotify-id', 'Unverified Identity', []), null);
+});
+
+test('artist shelves prefer primary ids and preserve punctuation in names', async () => {
+  await storeSpotifyCache('lead-name:v1:daine', { name: 'daine' }, 3600);
+  const items = [
+    { id: 'daine', name: 'daine, Bassvictim' },
+    { id: 'creator', name: 'Tyler, The Creator, Guest' },
+    { id: 'band', name: 'Earth, Wind & Fire' },
+  ];
+  await labelArtists(items, [
+    { artist_id: 'creator', artist: 'Tyler, The Creator' },
+    { artist_id: 'other', artist: 'Earth' },
+  ]);
+  assert.deepEqual(items.map(a => a.name), ['daine', 'Tyler, The Creator', 'Earth, Wind & Fire']);
 });

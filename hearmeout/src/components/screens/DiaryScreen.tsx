@@ -17,7 +17,7 @@ function newDraft(albumId = ''): Draft {
 }
 
 export function DiaryScreen(_props: { device: Device }) {
-  const { state, me, t, goBack } = useApp();
+  const { state, me, t } = useApp();
   const shared = !!state.diaryUserId && state.diaryUserId !== me?.id;
   const [draft, setDraft] = useState<Draft>(() => newDraft(state.diaryAlbumId));
   const [baseline, setBaseline] = useState(() => JSON.stringify(newDraft(state.diaryAlbumId)));
@@ -82,12 +82,10 @@ export function DiaryScreen(_props: { device: Device }) {
   function canDiscard() { return !dirty || window.confirm(t('diary.discardConfirm')); }
   if (!me) return null;
   if (shared && !me.friends.some((friend) => friend.id === state.diaryUserId)) return <div className="diary36">
-    <button className="btn diary36-back" onClick={() => goBack('friend')}>{t('diary.back')}</button>
     <h1>{t('diary.title')}</h1><p role="alert">{t('diary.loadFailed')}</p>
   </div>;
   return (
     <div className="diary36">
-      <button className="btn diary36-back" onClick={() => goBack(shared ? 'friend' : 'profile')}>{t('diary.back')}</button>
       <header className="diary36-header">
         <span className="diary36-eyebrow">{t(shared ? 'diary.sharedTitle' : 'diary.eyebrow')}</span>
         <h1>{t('diary.title')}</h1>

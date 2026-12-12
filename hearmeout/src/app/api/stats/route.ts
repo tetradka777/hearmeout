@@ -1,3 +1,4 @@
+import { labelArtists } from '@/lib/artistLabels';
 import { percentageShares } from '@/lib/designMetrics';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
@@ -232,6 +233,7 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b.ms - a.ms)
     .slice(0, 10)
     .map((a) => ({ name: a.name, id: a.id, cover: a.cover, hours: Math.round((a.ms / 3600000) * 10) / 10, plays: a.plays }));
+  await labelArtists(topArtists, inRange);
   const albumAgg = new Map<string, { title: string; artist: string; cover: string | null; ms: number }>();
   for (const r of inRange) {
     if (!r.album_id) continue;

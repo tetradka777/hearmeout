@@ -169,6 +169,8 @@ function TopRatedShelf({ genre }: { genre: string }) {
 export function DiscoverScreen(_props: { device: Device }) {
   const { t, me, state, albums, albumRatings, setSearchQuery } = useApp();
   const [people, setPeople] = useState<PersonResult[] | null>(null);
+  const [peopleFailed, setPeopleFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [mbFound, setMbFound] = useState<boolean | null>(null);
   const [discoverPeople, setDiscoverPeople] = useState<DiscoverMatchPerson[] | null>(() => peekJson<{ people: DiscoverMatchPerson[] }>('/api/match/discover')?.people ?? null);
 
@@ -179,14 +181,15 @@ export function DiscoverScreen(_props: { device: Device }) {
   useEffect(() => {
     setMbFound(null);
     setPeople(null);
+    setPeopleFailed(false);
     if (!showLive) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       cachedJson<PersonResult[]>(`/api/users/search?q=${encodeURIComponent(query.trim())}`)
-        .then((d) => { if (!cancelled) setPeople(d ?? []); });
+        .then((d) => { if (!cancelled) { setPeopleFailed(!d); setPeople(d ?? []); } });
     }, 220);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, showLive]);
+  }, [query, showLive, attempt]);
 
   useEffect(() => {
     if (!me || showLive) return;
@@ -224,7 +227,7 @@ export function DiscoverScreen(_props: { device: Device }) {
   const hasPeople = !!people && people.length > 0;
   const hasMb = mbFound === true;
   const anyResults = hasAlbums || hasArtists || hasPeople || hasMb;
-  const showNothingFound = showLive && !stillLoading && !anyResults;
+  const showNothingFound = showLive && !stillLoading && !anyResults && !peopleFailed;
 
   return (
     <>
@@ -258,12 +261,12 @@ export function DiscoverScreen(_props: { device: Device }) {
               <LiveLibrarySearch key={query.trim()} query={query.trim()} onResult={setMbFound} />
             </>
           )}
-          {stillLoading && !anyResults && <p className="muted">{t('discover.searching')}</p>}
+          {peopleFailed && !stillLoading && <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t("discover.people")} · {t("crash.retry")}</button>}
           {showNothingFound && (
-            <div className="tile t-soft2 empty">
+            <div className="notice47" role="status">
               <MascotIcon />
               <h3>{t('discover.nothingFoundTitle')}</h3>
-              <p className="muted">{t('discover.nothingFoundDesc', { query: query.trim() })}</p>
+              <button className="btn" onClick={() => { setSearchQuery(""); document.querySelector<HTMLInputElement>(".srch14")?.focus(); }}>{t("discover.title")}</button>
             </div>
           )}
         </>

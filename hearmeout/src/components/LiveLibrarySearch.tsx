@@ -2,6 +2,7 @@
 
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
+import { MascotIcon } from './redesign/icons';
 import { useEffect, useState } from 'react';
 import { ArtistAvatar } from './ui/ArtistName';
 import { useApp } from '@/lib/AppContext';
@@ -28,12 +29,14 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
     }
   };
 
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     setLoading(true);
     setError(null);
     const timer = setTimeout(() => {
-      searchLibrary(query)
+      searchLibrary(query, controller.signal)
         .then((r) => {
           if (cancelled) return;
           // MusicBrainz placeholders ("[unknown]", "[no artist]") and artists
@@ -44,7 +47,9 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
             artists: r.artists.filter((a) => !placeholder(a.name) && !inCatalog.has(a.name.toLowerCase())),
             groups: r.groups.filter((g) => !placeholder(g.title) && !(g['artist-credit'] || []).some((c) => placeholder(c.name))),
           };
+          if (r.partial && !clean.artists.length && !clean.groups.length) throw new Error('incomplete');
           setResult(clean);
+          setError(r.partial ? t('liveSearch.error') : null);
           setLoading(false);
           onResult?.(clean.artists.length > 0 || clean.groups.length > 0);
         })
@@ -53,15 +58,17 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
           const isFileProtocol = typeof location !== 'undefined' && location.protocol === 'file:';
           setError(isFileProtocol ? t('liveSearch.fileProtocolError') : t('liveSearch.error'));
           setLoading(false);
-          onResult?.(false);
+          setResult(null);
+          onResult?.(true); // Keep the retry control mounted.
         });
     }, 450);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, t]);
+  }, [query, t, retry]);
 
   if (loading) return <p className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.searching', { query })}</p>;
-  if (error) return <p className="muted" style={{ fontWeight: 600 }}>{error}</p>;
+  const notice = error && <div role="status" className="notice47"><MascotIcon /><p>{error}</p><button className="btn" onClick={() => setRetry(n => n + 1)}>{t("crash.retry")}</button></div>;
+  if (error && !result) return notice;
   if (!result || (!result.artists.length && !result.groups.length)) {
     return <p className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.empty')}</p>;
   }
@@ -70,6 +77,7 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
   // name, "type · details" and an "open library" tag.
   return (
     <div className="tile t-soft2">
+      {notice}
       {result.artists.map((ar) => (
         <button className="row" key={ar.id} onClick={() => openArtist(ar.id, ar.name)}>
           <ArtistAvatar name={ar.name} size={44} />

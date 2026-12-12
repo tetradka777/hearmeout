@@ -92,7 +92,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     <div className="rd">
       <div className="wrap pubwrap">
         {topBar}
-        <a className="crumb" href="/">‹ {t('pub.back')}</a>
+        <a className="back47" href="/" aria-label={t("pub.back")}><i className="arr47" /></a>
 
         <div className="tile t-ink glow" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
           <span

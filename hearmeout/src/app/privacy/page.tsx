@@ -34,7 +34,7 @@ export default async function PrivacyPage() {
   return (
     <div className="rd">
       <div className="wrap" style={{ paddingTop: 48 }}>
-        <a className="crumb" href="/">‹ {t('pub.back')}</a>
+        <a className="back47" href="/" aria-label={t("pub.back")}><i className="arr47" /></a>
         <p className="eyebrow muted">{t('privacy.eyebrow')}</p>
         <h1 className="big">{t('privacy.title')}</h1>
         <div className="bento">
