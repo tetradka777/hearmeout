@@ -77,6 +77,7 @@ type ScreenSnapshot = {
   concertsArtistId?: string;
   recapViewUserId?: string;
   recapOrigin?: ScreenName;
+  recapPeriod?: RecapPeriod;
   artistId?: string;
   artistName?: string;
   artistSource?: 'spotify' | 'musicbrainz';
@@ -97,7 +98,7 @@ function urlForSnapshot(snap: Omit<ScreenSnapshot, 'hmoDepth'>): string {
     case 'group': return `/?screen=group&id=${encodeURIComponent(snap.viewingGroupId || '')}`;
     case 'fanclub': return `/?screen=fanclub&id=${encodeURIComponent(snap.fanClubId || '')}&name=${encodeURIComponent(snap.fanClubName || '')}`;
     case 'concerts': return `/?screen=concerts&name=${encodeURIComponent(snap.concertsName || '')}${snap.concertsArtistId ? `&id=${encodeURIComponent(snap.concertsArtistId)}` : ''}`;
-    case 'recap': return `/?screen=recap&id=${encodeURIComponent(snap.recapViewUserId || '')}`;
+    case 'recap': return `/?screen=recap&id=${encodeURIComponent(snap.recapViewUserId || '')}${snap.recapPeriod ? '&period=' + snap.recapPeriod : ''}`;
     case 'artist': return `/?screen=artist&id=${encodeURIComponent(snap.artistId || '')}&source=${snap.artistSource}&name=${encodeURIComponent(snap.artistName || '')}`;
     default: return `/?screen=${snap.activeScreen}`;
   }
@@ -762,7 +763,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const previous = stateRef.current;
       const viewingUserId = previous.activeScreen === 'diary' && name === 'friend' ? previous.diaryUserId : undefined;
       patch({ activeScreen: name, navAction: 'pop', ...(viewingUserId ? { viewingUserId } : {}) });
-      if (previous.activeScreen === 'diary' || previous.activeScreen === 'swap') replaceScreenHistory({ activeScreen: name, ...(viewingUserId ? { viewingUserId } : {}) });
+      replaceScreenHistory({ activeScreen: name, ...(viewingUserId ? { viewingUserId } : {}) });
     }
   }, [patch]);
   // The prototype has no separate album-browsing screen — vRate() in
@@ -816,10 +817,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const origin = stateRef.current.activeScreen;
     const periodPatch = period ? recapWindow(period) : {};
     setState((s) => ({ ...s, ...periodPatch, recapViewUserId: userId, recapOrigin: origin, activeScreen: 'recap', navAction: 'push' }));
-    pushScreenHistory({ activeScreen: 'recap', recapViewUserId: userId, recapOrigin: origin });
+    pushScreenHistory({ activeScreen: 'recap', recapViewUserId: userId, recapOrigin: origin, recapPeriod: period });
   }, []);
   const closeRecap = useCallback(() => {
     if (currentHistoryDepth() > 0) { window.history.back(); return; }
+    replaceScreenHistory({ activeScreen: stateRef.current.recapOrigin || 'catalog' });
     setState((s) => ({ ...s, activeScreen: s.recapOrigin || 'catalog', navAction: 'pop' }));
   }, []);
 
@@ -1284,6 +1286,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [t]);
 
+  const historyReady = useRef(false);
   // Makes the browser's own back/forward buttons work everywhere: restores
   // whatever ScreenSnapshot a push/replace call earlier attached to that
   // history entry. Also handles landing directly on a screen's URL (a
@@ -1316,6 +1319,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         viewingFanClub: snap.fanClubId ? { id: snap.fanClubId, name: snap.fanClubName || '' } : s.viewingFanClub,
         viewingConcerts: snap.concertsName ? { name: snap.concertsName, id: snap.concertsArtistId ?? null } : s.viewingConcerts,
         recapViewUserId: snap.recapViewUserId ?? s.recapViewUserId,
+        ...(snap.recapPeriod ? recapWindow(snap.recapPeriod) : {}),
         recapOrigin: snap.recapOrigin ?? s.recapOrigin,
         navAction: 'pop',
       }));
@@ -1324,6 +1328,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const onPopState = (e: PopStateEvent) => restore(e.state as ScreenSnapshot | null);
     window.addEventListener('popstate', onPopState);
 
+    if (historyReady.current) return () => window.removeEventListener('popstate', onPopState);
+    historyReady.current = true;
     // Next.js's own router already populates history.state with its own
     // internal tracking object before this effect ever runs (even on a
     // fresh load), so checking for the absence of history.state entirely
@@ -1357,20 +1363,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
           artistName: params.get('name') ?? undefined,
           artistSource: (params.get('source') as 'spotify' | 'musicbrainz' | null) ?? undefined,
         };
-        restore(snap);
-        if (screen === 'diary' || screen === 'swap') replaceScreenHistory(snap);
-        // A recap link may name its period (the weekly recap push does).
         const period = params.get('period');
         if (screen === 'recap' && (period === 'day' || period === 'week' || period === 'month' || period === 'season' || period === 'year')) {
-          setState((s) => ({ ...s, ...recapWindow(period) }));
+          snap.recapPeriod = period;
         }
+        // A direct visit must itself be a valid Back destination.
+        window.history.replaceState(snap, '', window.location.href);
+        restore(snap);
       } else {
         // No deep link — seed this very first entry with a real snapshot
         // too, so going back to it later restores 'catalog' the normal way
         // instead of relying on the no-activeScreen fallback above.
         replaceScreenHistory({ activeScreen: 'catalog' });
       }
-    } else if ((window.history.state as ScreenSnapshot).activeScreen === 'diary' || (window.history.state as ScreenSnapshot).activeScreen === 'swap') {
+    } else {
       // Browsers preserve history.state across reloads: restore its entity
       // fields too, rather than leaving a deep-linked reload on Home.
       restore(window.history.state as ScreenSnapshot);

@@ -1,3 +1,4 @@
+import { Initial } from '../ui/Initial';
 // Extra line icons needed by the redesign shell that src/components/ui/Icons.tsx
 // doesn't have yet (Groups, Settings, Sun/Moon for the quick mode toggle, the
 // tab bar's + quick-rate button). Stroke-based (spec's nav icons are 22px
@@ -52,24 +53,9 @@ export function MoonIcon() {
   );
 }
 
-// The "retro computer" empty-state mascot (spec 3.13) — pixel-exact port
-// of the prototype's MASCOT constant (reference/app.js): viewBox 0 0 96 88,
-// a solid --ink body with a --pop screen, --ink eyes/smile and a --acc
-// base, not a stroke-outlined approximation. Takes its colours from the
-// current palette the same way the prototype's inline fill="var(--ink)"
-// etc. do, so it re-colours with every palette/design/mode change.
+// Use the avatar silhouette for empty states in every theme.
 export function MascotIcon() {
-  return (
-    <svg viewBox="0 0 96 88" width="96" height="88" aria-hidden="true">
-      <rect x="10" y="4" width="76" height="60" rx="20" fill="var(--ink)" />
-      <rect x="18" y="12" width="60" height="42" rx="13" fill="var(--pop)" />
-      <circle cx="38" cy="30" r="4" fill="var(--ink)" />
-      <circle cx="58" cy="30" r="4" fill="var(--ink)" />
-      <path d="M38 40q10 8 20 0" stroke="var(--ink)" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-      <rect x="30" y="66" width="36" height="8" rx="4" fill="var(--ink)" />
-      <rect x="20" y="76" width="56" height="9" rx="4.5" fill="var(--acc)" />
-    </svg>
-  );
+  return <span aria-hidden="true" className="blob47"><Initial name="hearmeout" /></span>;
 }
 
 export function BellIcon() {

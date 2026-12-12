@@ -1,7 +1,7 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCachedJson } from '@/lib/cachedJson';
 import { lastSeasons } from '@/lib/seasons';
@@ -87,7 +87,7 @@ export function RecapScreen(_props: { device: Device }) {
   // Friends' recaps: the same period and window for each friend.
   const friendIdsKey = friends.map((f) => f.id).join(',');
   useEffect(() => {
-    if (state.activeScreen !== 'recap' || (isSeason && !seasonKey)) return;
+    if (period === 'year' || state.activeScreen !== 'recap' || (isSeason && !seasonKey)) return;
     for (const id of friendIdsKey ? friendIdsKey.split(',') : []) ensureRecap(id, period, seasonKey, offset);
   }, [state.activeScreen, friendIdsKey, period, seasonKey, offset, isSeason, ensureRecap]);
 
@@ -196,7 +196,7 @@ export function RecapScreen(_props: { device: Device }) {
 
   const top = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-      <button className="crumb" onClick={closeRecap}>‹ {isMe ? t('nav.home') : name}</button>
+      <button className="back47" aria-label={t("artist.back")} onClick={closeRecap}><i className="arr47" /></button>
       <button className="ib" onClick={closeRecap} aria-label={t('recap.close')}><CloseIcon /></button>
     </div>
   );
@@ -234,6 +234,18 @@ export function RecapScreen(_props: { device: Device }) {
   const backdrop = state.activeScreen === 'recap' && r && typeof document !== 'undefined' && document.querySelector('.rd')
     ? createPortal(<div className="rbg19" style={recapToneStyle(r)} aria-hidden="true" />, document.querySelector('.rd')!)
     : null;
+  if (period === 'year' && r && line) {
+    if (!recapOpen) return null;
+    return <YearStory key={key} data={r} name={name} onClose={closeRecap}
+      audio={song && <button className="ib" aria-label={t(onSong ? 'player.pause' : 'player.play')} onClick={() =>
+        currentTrack?.title === song.title && currentTrack.albumId === song.albumId ? toggle() : playQueue(songQueue, 0, { quiet: true, loop: true })}>
+        <i className={onSong ? 'ic ic-pause' : 'ic ic-play'} /></button>}
+      actions={<>
+        {isMe && <button className="btn" onClick={shareImage}>{t('recap.shareImage')}</button>}
+        {isMe && <button className="btn" onClick={sendToFriends}>{t('recap.sendFriends')}</button>}
+        <button className="btn" onClick={() => setRecapPeriod('week')}>{t('recap.lastWeek')}</button>
+      </>} />;
+  }
   const vibeTitle = line ? `${line.lead}${line.em ? ` ${line.em}` : ''}` : undefined;
 
   return (
@@ -408,4 +420,50 @@ export function RecapScreen(_props: { device: Device }) {
       )}
     </>
   );
+}
+
+function YearStory({ data, name, onClose, actions, audio }: {
+  data: RecapData; name: string; onClose: () => void; actions: React.ReactNode; audio: React.ReactNode;
+}) {
+  const { t, language } = useApp();
+  const [index, setIndex] = useState(0);
+  const start = useRef(0);
+  const format = new Intl.NumberFormat(toLocale(language));
+  const artist = data.topArtists[0], song = data.topSongs[0];
+  const slides = [
+    { label: name, content: <><div className="discs47" /><h1>{t('recap.yearTitle', { year: yearRecapYear() })}</h1></> },
+    { label: t('recap.listened'), content: <><strong>{format.format(data.minutes)}</strong><h2>{t('recap.minutesL')}</h2><p>{format.format(data.trackCount)} {t('recap.tracksL')}</p></> },
+    ...(artist ? [{ label: t('recap.topArtists'), content: <>
+      <ArtistAvatar id={artist.id} name={artist.name} size={138} />
+      <h2>{artist.name}</h2><ol>{data.topArtists.slice(1, 5).map((a,i) => <li key={i}>{a.name}</li>)}</ol>
+    </> }] : []),
+    ...(song ? [{ label: t('recap.topSongs'), content: <>
+      <CoverArt url={song.cover ?? undefined} className="cov" fallbackLetter={song.title[0]} px={320} />
+      <h2>{song.title}</h2><p>{song.artist}</p>
+      <ol>{data.topSongs.slice(1,4).map((a,i) => <li key={i}>{a.title} · {a.artist}</li>)}</ol>
+    </> }] : []),
+    ...(data.topGenres.length ? [{ label: t('recap.topGenres'), content: data.topGenres.slice(0,4).map((g,i) => <h2 key={i}>{g.genre} {g.pct}%</h2>) }] : []),
+    { label: t('recap.yearKicker'), content: <><strong>{format.format(data.newArtists)}</strong><h2>{t('recap.newArtists')}</h2><p>{format.format(data.uniqueArtists)} {t('recap.artistsL')}</p><div className="share47">{actions}</div></> },
+  ];
+  const current = Math.min(index, slides.length - 1);
+  const move = (delta: number) => setIndex(Math.max(0, Math.min(slides.length - 1, current + delta)));
+  return <section className="story47" data-tone={current % 3}
+    onTouchStart={e => { start.current = e.touches[0].clientX; }}
+    onTouchEnd={e => { const dx = e.changedTouches[0].clientX - start.current; if (Math.abs(dx) > 55) move(dx < 0 ? 1 : -1); }}
+    onKeyDown={e => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') move(1);
+      if (e.key === 'ArrowLeft') move(-1);
+    }}>
+    <div className="steps47">{slides.map((slide,i) => <button key={i} aria-label={slide.label} aria-current={current === i ? 'step' : undefined} onClick={() => setIndex(i)} />)}</div>
+    <header>{audio}<button className="ib" aria-label={t('recap.close')} onClick={onClose}><CloseIcon /></button></header>
+    <article key={current} aria-live="polite">
+      <small>{slides[current].label}</small>{slides[current].content}
+    </article>
+    <footer>
+      <button className="back47" disabled={!current} aria-label={t('artist.back')} onClick={() => move(-1)}><i className="arr47" /></button>
+      <b>{current + 1} / {slides.length}</b>
+      <button className="back47" aria-label={current === slides.length - 1 ? t('recap.close') : t('onboarding.next')} onClick={() => current === slides.length - 1 ? onClose() : move(1)}><i className="arr47" /></button>
+    </footer>
+  </section>;
 }

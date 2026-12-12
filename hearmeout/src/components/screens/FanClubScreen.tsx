@@ -22,7 +22,7 @@ const TOP = 5;
 // most; and the members themselves (you, friends and open profiles; the
 // rest as a count).
 export function FanClubScreen(_props: { device: Device }) {
-  const { t, state, me, goBack, openSpotifyArtist, viewFriend, showToast } = useApp();
+  const { t, state, me, openSpotifyArtist, viewFriend, showToast } = useApp();
   const { playQueue } = usePlayer();
   const club = state.viewingFanClub;
   const url = club ? `/api/fanclubs/${club.id}?name=${encodeURIComponent(club.name)}` : null;
@@ -54,7 +54,6 @@ export function FanClubScreen(_props: { device: Device }) {
 
   return (
     <>
-      <button className="crumb" onClick={() => goBack('groups')}>‹ {t('fanclub.back')}</button>
       <div className="tile bh15 fh23 club41" style={blurStyle(photo, 300)}>
         <ArtistAvatar name={name} id={club.id} photo={photo} size={132} />
         <div className="g">

@@ -82,6 +82,17 @@ export async function syncSpotifyForUser(admin: SupabaseClient, userId: string):
     .from('listening_events')
     .upsert(rows, { onConflict: 'user_id,track_id,played_at', ignoreDuplicates: true });
   if (insertErr) throw insertErr;
+  // Save public artist metadata already present in the response. Keep full
+  // credits on tracks, and don't overwrite the richer artist-page cache.
+  const leads = new Map(items.filter(i => i.track.artists.length > 1)
+    .map(i => i.track.artists[0]).filter(a => a.id && a.name).map(a => [a.id, a.name]));
+  if (leads.size) {
+    const now = Date.now();
+    await admin.from('spotify_cache').upsert([...leads].map(([id, name]) => ({
+      key: 'lead-name:v1:' + id, payload: { name },
+      fetched_at: new Date(now).toISOString(), expires_at: new Date(now + 30 * 86400000).toISOString(),
+    })));
+  }
 
   return { imported: rows.length };
 }

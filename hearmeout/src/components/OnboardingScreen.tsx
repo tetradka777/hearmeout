@@ -179,7 +179,7 @@ export function OnboardingScreen() {
         <div className="acts" style={{ justifyContent: 'space-between', marginTop: 24 }}>
           <div>
             {step > 0
-              ? <button className="btn ghost" onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2)}>{t('onboarding.back')}</button>
+              ? <button className="back47" aria-label={t("onboarding.back")} onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2)}><i className="arr47" /></button>
               : <button className="btn ghost" onClick={() => dismissOnboarding(true)}>{t('onboarding.skip')}</button>}
           </div>
           <button className="btn lg" onClick={() => (step < 2 ? setStep((s) => (s + 1) as 0 | 1 | 2) : dismissOnboarding())}>

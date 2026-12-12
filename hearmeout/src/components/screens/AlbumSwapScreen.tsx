@@ -25,7 +25,7 @@ function Gift({ side, label }: { side: SwapSide; label: string }) {
 }
 
 export function AlbumSwapScreen({ device }: { device: Device }) {
-  const { state, me, t, goBack, openSwap } = useApp();
+  const { state, me, t, openSwap } = useApp();
   const visible = state.activeScreen === 'swap';
   const id = state.currentSwapId;
   const friendId = state.swapFriendId;
@@ -120,7 +120,6 @@ export function AlbumSwapScreen({ device }: { device: Device }) {
   }
 
   return <div className={`screen swap37 ${device}`}>
-    <button type="button" className="btn swap37-back" onClick={() => goBack('match')}>{t('swap.back')}</button>
     <header className="swap37-header"><h1>{t('swap.title')}</h1><p>{t('swap.withFriend', { name })}</p></header>
     {me && <button type="button" className="btn" disabled={busy} onClick={() => { if (singleUrl) void cachedJson(singleUrl, { force: true }); void cachedJson('/api/album-swaps', { force: true }); }}>{t('swap.refresh')}</button>}
     {!me ? <p>{t('swap.signIn')}</p> : failed && !loaded ? <div role="alert" className="tile t-paper swap37-message"><p>{t('swap.loadError')}</p><button type="button" className="btn" onClick={() => { void (id ? single.reload() : list.reload()); }}>{t('swap.retry')}</button></div>

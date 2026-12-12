@@ -71,10 +71,22 @@ const TAB_ICON: Partial<Record<ScreenName, ReactNode>> = {
 };
 
 export function RedesignShell({ children }: { children: ReactNode }) {
-  const { me, t, state, showScreen, setSearchQuery, openAlbum, friendRequests } = useApp();
+  const { me, t, state, showScreen, goBack, setSearchQuery, openAlbum, friendRequests } = useApp();
   // "Rate" opens the album/rate screen for the album last looked at
   // (prototype: go('rate') with S.album), not the ratings history.
   const goToNavItem = (screen: ScreenName) => (screen === 'rate' ? openAlbum(state.currentAlbumId) : showScreen(screen));
+  const screen = state.activeScreen;
+  const root = ['catalog', 'groups', 'profile', 'match', 'discover'].includes(screen);
+  const immersive = screen === 'recap' || state.justRegistered;
+  const fallback: Partial<Record<ScreenName, ScreenName>> = {
+    diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
+    swap: 'match', group: 'groups', fanclub: 'groups', artist: 'discover', concerts: 'discover',
+    history: state.historyOrigin === 'rate' ? 'rate' : state.historyOrigin === 'profile' ? 'profile' : 'catalog',
+    stats: 'profile', later: 'profile',
+  };
+  const brand = root
+    ? <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>
+    : <button className="back47" aria-label={t('artist.back')} onClick={() => goBack(fallback[screen] ?? 'catalog')}><i className="arr47" /></button>;
   const navItems = useNavItems();
   // History lights up "Rate" only when it was opened from the Rate screen
   // (prototype: histFrom === 'rate').
@@ -86,15 +98,16 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const barShown = hasPlayer && !trackInView;
 
   return (
-    <div className={`rd${hasPlayer ? ' hasmp' : ''}`}>
+    <div data-view={screen} className={`rd${hasPlayer ? ' hasmp' : ''}`}>
       {/* Keyboard users skip the menus straight to the screen (shown on focus).
           A button, not an #main link: a hash change would add a history
           entry, and back/forward drive the screen here. */}
       <button className="skip" onClick={() => document.getElementById('main')?.focus()}>{t('nav.skipToContent')}</button>
       <div className="wrap">
       {/* Desktop top bar — identical structure in both designs (spec 2.4/15.1), skin only differs via CSS */}
+      {!immersive && <>
       <div className="nav">
-        <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>
+        {brand}
         <nav aria-label={t('nav.main')}>
           {navItems.map((item) => (
             <button key={item.screen} onPointerEnter={() => warmScreen(item.screen)} onPointerDown={() => warmScreen(item.screen)} onFocus={() => warmScreen(item.screen)} className={activeGroup === item.screen ? 'on' : ''} onClick={() => goToNavItem(item.screen)}>
@@ -120,13 +133,14 @@ export function RedesignShell({ children }: { children: ReactNode }) {
 
       {/* Mobile header (both designs) */}
       <header className="mobtop">
-        <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>
+        {brand}
         <div className="topr">
           <TopButtons />
         </div>
       </header>
 
-      <Ticker />
+      {root && !(screen === "discover" && state.searchQuery.trim()) && <Ticker />}
+      </>}
 
       <main className="fade" id="main" tabIndex={-1}>{children}</main>
       </div>
@@ -134,10 +148,10 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {/* Phone: the bottom menu, with the preview bar sliding out of its top
           (one glass block, a thin line between). The mini-player takes
           priority over the now-playing bar while active (spec 13.17.2). */}
-      <div className={`dock24${barShown ? ' on' : ''}`}>
+      {!immersive && <div className={`dock24${barShown ? ' on' : ''}`}>
       <GlobalPlayer shown={barShown} />
       {/* Mobile tab bar: 5 tabs and your profile photo */}
-      <nav className="tabbar" aria-label={t('nav.main')}>
+      {root && <nav className="tabbar" aria-label={t('nav.main')}>
         {TAB_SCREENS.map((screen) => (
           <button key={screen} onPointerEnter={() => warmScreen(screen)} onPointerDown={() => warmScreen(screen)} onFocus={() => warmScreen(screen)} className={activeGroup === screen ? 'on' : ''} onClick={() => showScreen(screen)}>
             {TAB_ICON[screen]}
@@ -151,8 +165,8 @@ export function RedesignShell({ children }: { children: ReactNode }) {
             {friendRequests.incoming.length > 0 && <span className="badge" aria-hidden="true">{friendRequests.incoming.length}</span>}
           </button>
         )}
-      </nav>
-      </div>
+      </nav>}
+      </div>}
 
       <Toast />
     </div>

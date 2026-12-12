@@ -18,7 +18,7 @@ import { sinceLabel } from './GroupsScreen';
 // Group page (spec 6.6): a real full-screen route reached via viewGroup,
 // with its own back crumb — not a locally-selected panel any more.
 export function GroupScreen({ device: _device }: { device: Device }) {
-  const { t, language, me, state, goBack, showScreen, albums, liveAlbums, spotifyCovers, openAlbum, showToast, viewFriend, myRatings } = useApp();
+  const { t, language, me, state, showScreen, albums, liveAlbums, spotifyCovers, openAlbum, showToast, viewFriend, myRatings } = useApp();
   const [inviteHandle, setInviteHandle] = useState('');
   const [inviteErr, setInviteErr] = useState('');
   const [period, setPeriod] = useState<GroupLeaderboardPeriod>('month');
@@ -39,7 +39,6 @@ export function GroupScreen({ device: _device }: { device: Device }) {
   if (!me) return null;
   if (!detail) return (
     <>
-      <button className="crumb" onClick={() => goBack('groups')}>‹ {t('groups.allGroups')}</button>
       {groupQuery.failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => groupQuery.reload()}>{t('crash.retry')}</button></div> : <p className="muted">{t('groups.loading')}</p>}
     </>
   );
@@ -113,7 +112,6 @@ export function GroupScreen({ device: _device }: { device: Device }) {
 
   return (
     <>
-      <button className="crumb" onClick={() => goBack('groups')}>‹ {t('groups.allGroups')}</button>
 
       {/* Hero: the group's name, members and numbers over its cover (its own
           picture, or the best album of the month), blurred. */}

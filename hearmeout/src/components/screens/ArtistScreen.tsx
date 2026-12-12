@@ -18,6 +18,7 @@ import { CoverArt } from '../ui/CoverArt';
 import { ReviewCard } from '../ui/SuperCards';
 import { BookmarkIcon, HeartIcon, PlayIcon } from '../ui/Icons';
 import { Stars } from '../redesign/Stars';
+import { ArtistAvatar } from '../ui/ArtistName';
 import { MascotIcon } from '../redesign/icons';
 import { PersonCards, Phrase } from '../ui/Visual';
 
@@ -54,10 +55,11 @@ function formatDuration(ms: number): string {
 // love and Follow, genre / community / top-fan chips, "You and …" and
 // Community tiles, then the Popular / Albums / Reviews / Concerts tabs.
 export function ArtistScreen({ device: _device }: { device: Device }) {
-  const { t, language, state, me, albumRatings, myRatings, goBack, openAlbum, openSpotifyArtist, showToast, lovedItems, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
+  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showToast, lovedItems, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
   const { playQueue, currentTrack, playing } = usePlayer();
   const art = state.currentArtist;
   const [resolvingGroup, setResolvingGroup] = useState<string | null>(null);
+  const [trackRetry, setTrackRetry] = useState(0);
   const [tab, setTab] = useState<ArtistTab>('popular');
   const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(null);
   // null = not loaded; configured=false = no Ticketmaster key on the server.
@@ -78,14 +80,15 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   useEffect(() => { setTab('popular'); }, [art?.id]);
 
 
+  const artistId = art?.id, artistName = art?.name;
   useEffect(() => {
-    if (!art || !isSpotify) { setTopTracks(null); return; }
+    if (!artistId || !isSpotify) { setTopTracks(null); return; }
     let cancelled = false;
     // The last copy shows at once (kept in the browser), then it's refreshed.
-    const storeKey = `/api/artist/${art.id}/top-tracks`;
+    const storeKey = `/api/artist/${artistId}/top-tracks`;
     const stored = peekJson<{ tracks: ArtistTopTrack[] }>(storeKey);
     setTopTracks(stored ? stored.tracks : null);
-    cachedJson<{ tracks: ArtistTopTrack[]; limited?: boolean }>(`${storeKey}?name=${encodeURIComponent(art.name)}`, { maxAgeMs: 15 * 60000 })
+    cachedJson<{ tracks: ArtistTopTrack[]; limited?: boolean }>(`${storeKey}?name=${encodeURIComponent(artistName ?? "")}`, { maxAgeMs: 15 * 60000 })
       .then((d: { tracks: ArtistTopTrack[]; limited?: boolean } | null) => {
         if (cancelled) return;
         if (d && !d.limited) storeJson(storeKey, d);
@@ -94,7 +97,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       })
       .catch(() => { if (!cancelled && !stored) setTopTracks('error'); });
     return () => { cancelled = true; };
-  }, [art?.id, art?.name, isSpotify]);
+  }, [artistId, artistName, isSpotify, trackRetry]);
 
   // Concerts load lazily, the first time the tab is opened for this artist.
   useEffect(() => { setConcerts(null); }, [art?.id, me?.region]);
@@ -110,7 +113,8 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   }, [art, isSpotify, tab, concerts, me?.region]);
 
   const albumIdsKey = (art?.releasedAlbums || []).map((al) => al.id).join(',');
-  const reviews = useCachedJson<{ reviews: FriendReview[] }>(art && isSpotify && albumIdsKey ? `/api/artist/${art.id}/reviews?albums=${encodeURIComponent(albumIdsKey)}` : null).data?.reviews ?? null;
+  const reviewRequest = useCachedJson<{ reviews: FriendReview[] }>(art && isSpotify && tab === 'reviews' && albumIdsKey ? `/api/artist/${art.id}/reviews?albums=${encodeURIComponent(albumIdsKey)}` : null);
+  const reviews = albumIdsKey ? reviewRequest.data?.reviews ?? null : [];
 
   const openMbGroup = async (title: string, artistName: string, groupId: string) => {
     if (resolvingGroup) return;
@@ -152,7 +156,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   if (!art) {
     return (
       <>
-        <button className="crumb" onClick={() => goBack('catalog')}>‹ {t('artist.back')}</button>
         <div className="tile empty"><p>{t('artist.notSelected')}</p></div>
       </>
     );
@@ -192,7 +195,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       // Each track a card over its album's cover, blurred.
       body = (
         <div className="ptl16">
-          {topTracks === null ? <p className="muted">{t('artist.popularLoading')}</p>
+          {topTracks === "error" ? <button className="btn" onClick={() => setTrackRetry(n => n + 1)}>{t("crash.retry")}</button> : topTracks === null ? <p className="muted">{t('artist.popularLoading')}</p>
             : !tracks.length ? <p className="muted">{t('artist.popularEmpty')}</p>
             : tracks.map((tr, i) => {
               const score = myScoreByAlbum.get(tr.albumId);
@@ -272,7 +275,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     } else if (tab === 'reviews') {
       body = (
         <div className="stack">
-          {reviews === null ? <p className="muted">{t('artist.loadingAlbums')}</p>
+          {reviewRequest.failed ? <button className="btn" onClick={() => void reviewRequest.reload()}>{t("crash.retry")}</button> : reviews === null ? <p className="muted">{t('artist.loadingAlbums')}</p>
             : !reviews.length ? <div className="tile t-soft2"><p className="muted" style={{ fontWeight: 600 }}>{t('artist.reviewsEmpty')}</p></div>
             : reviews.map((rv) => (
               <ReviewCard key={`${rv.user.id}-${rv.albumId}`} user={rv.user} createdAt={rv.createdAt} stars={rv.stars} review={rv.review} albumId={rv.albumId} />
@@ -336,7 +339,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
     return (
       <>
-        <div className={`tile ${art.photo ? 'bh15' : 't-ink glow'}`} style={{ ...blurStyle(art.photo), display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className={`tile artist47 ${art.photo ? 'bh15' : 't-ink glow'}`} style={{ ...blurStyle(art.photo), display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
           <div style={{ flex: 1, minWidth: 200 }}>
             <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,60px)' }}>{art.name}</h1>
@@ -404,13 +407,13 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   if (art.loading) {
     body = <p className="muted">{t('artist.loadingAlbums')}</p>;
   } else if (art.error) {
-    body = <div className="tile empty"><p>{art.error}</p></div>;
+    body = <div className="notice47"><MascotIcon /><p>{art.error}</p><button className="btn" onClick={() => openArtist(art.id, art.name, true)}>{t("crash.retry")}</button></div>;
   } else if (!art.albums || !art.albums.length) {
-    body = <div className="tile empty"><p>{t('artist.notFound')}</p></div>;
+    body = <div className="notice47"><MascotIcon /><p>{t("artist.notFound")}</p></div>;
   } else {
     body = (
       <>
-        <h2 style={{ marginTop: 22 }}>{t('artist.albums')}</h2>
+        <h2 style={{ marginTop: 22 }}>{t('artist.mbAlbums')}</h2>
         <div className="t4">
           {art.albums.map((g) => {
             const year = g['first-release-date'] ? g['first-release-date'].slice(0, 4) : '—';
@@ -430,13 +433,11 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
   return (
     <>
-      <button className="crumb" onClick={() => goBack('discover')}>‹ {t('artist.backDiscover')}</button>
-      <div className="tile t-ink glow" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span className="ph">{art.name[0]}</span>
+      <div className="tile t-ink glow artist47" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+        <ArtistAvatar name={art.name} size={86} />
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="eyebrow muted" style={{ margin: 0 }}>{t('artist.mbEyebrow')}</p>
           <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,56px)' }}>{art.name}</h1>
-          <p className="muted" style={{ fontWeight: 600, marginTop: 4 }}>{t('artist.mbSimpleView')}</p>
         </div>
         {/* Rev 9: how many albums and the years active. */}
         {art.albums && art.albums.length > 0 && (() => {

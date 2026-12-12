@@ -1,3 +1,4 @@
+import { labelArtists } from '@/lib/artistLabels';
 import { leadingAlbum } from '@/lib/designMetrics';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
@@ -133,6 +134,7 @@ export async function GET(request: NextRequest) {
     .sort((a, b) => b.count - a.count)
     .slice(0, 5)
     .map((a) => ({ id: a.id, name: a.name, cover: a.cover, plays: a.count }));
+  await labelArtists(topArtists, rows);
   const topSongs = [...trackAgg.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, 5)
@@ -157,7 +159,12 @@ export async function GET(request: NextRequest) {
   const artistIds = [...new Set(rows.map((r) => r.artist_id).filter((x): x is string => !!x))];
   const [{ rows: priorRows }, { data: periodRatings }, awards] = await Promise.all([
     artistIds.length
-      ? fetchAllRows<{ artist_id: string | null }>((from, to) => admin.from('listening_events').select('artist_id').eq('user_id', targetUserId).in('artist_id', artistIds.slice(0, 300)).lt('played_at', since).order('id').range(from, to), 50000, 6)
+      ? fetchAllRows<{ artist_id: string | null }>((from, to) => {
+          let prior = admin.from('listening_events').select('artist_id').eq('user_id', targetUserId).lt('played_at', since);
+          // A truncated IN list makes every artist after #300 appear new.
+          if (artistIds.length <= 200) prior = prior.in('artist_id', artistIds);
+          return prior.order('id').range(from, to);
+        }, 150000, 6)
       : Promise.resolve({ rows: [] as { artist_id: string | null }[], error: null }),
     (() => {
       let q = admin.from('ratings').select('stars, is_private').eq('user_id', targetUserId).gte('created_at', since);
