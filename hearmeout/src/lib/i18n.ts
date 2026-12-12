@@ -9,6 +9,20 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 };
 
 const en = {
+  'sound.profileSettings': "profile settings",
+  'sound.audio': "audio",
+  'sound.autoplay': "autoplay",
+  'sound.autoplayHint': "automatically play recaps and profile soundtracks on this device.",
+  'sound.soundtrack': "profile soundtrack",
+  'sound.hint': "choose a track preview for visitors who can view your profile.",
+  'sound.track': "track title",
+  'sound.artist': "artist",
+  'sound.save': "save soundtrack",
+  'sound.remove': "remove",
+  'sound.saved': "soundtrack saved",
+  'sound.removed': "soundtrack removed",
+  'sound.failed': "could not update the soundtrack. try again.",
+  'sound.noPreview': "this track has no preview. try another one.",
   'christmas.title': "feel it in your fingers",
   'christmas.subtitle': "i feel it in my fingers / i feel it in my toes",
   'christmas.openTrack': "open {title} in Spotify",

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { setAutoplay, useAutoplay } from '@/lib/audioPreferences';
 import { useApp } from '@/lib/AppContext';
 import type { Device } from '@/lib/types';
 import { regionDisplayName, toLocale, LANGUAGES, LANGUAGE_LABEL, type Language, type TranslationKey } from '@/lib/i18n';
@@ -12,7 +13,7 @@ import { SETTINGS_SECTION_EVENT, takeRecentEvent } from '@/lib/uiEvents';
 import { PushToggle } from '../PushToggle';
 import { SettingsAside } from '../SettingsAside';
 
-type Section = 'appearance' | 'language' | 'account' | 'connections' | 'privacy';
+type Section = 'audio' | 'appearance' | 'language' | 'account' | 'connections' | 'privacy';
 
 // Settings (spec 7.1 / vSettings() in reference/app.js): tabs on the left,
 // one section of tiles on the right. Every switch row is sw(), every
@@ -330,6 +331,7 @@ export function SettingsScreen(_props: { device: Device }) {
     { key: 'language', label: t('settings.languageRegion') },
     { key: 'account', label: t('profile.accountSection') },
     { key: 'connections', label: t('settings.connections') },
+    { key: 'audio', label: t('sound.audio') },
     { key: 'privacy', label: t('settings.privacy') },
   ];
 
@@ -348,10 +350,23 @@ export function SettingsScreen(_props: { device: Device }) {
           {section === 'language' && <LanguageTab />}
           {section === 'account' && <AccountTab />}
           {section === 'connections' && <ConnectionsTab />}
+          {section === 'audio' && <AudioSettings />}
           {section === 'privacy' && <PrivacyTab />}
         </div>
         <SettingsAside section={section} />
       </div>
     </>
   );
+}
+
+function AudioSettings() {
+  const { t } = useApp();
+  const autoplay = useAutoplay();
+  return <section className="tile t-paper">
+    <h2>{t('sound.audio')}</h2>
+    <label className="setrow sound48toggle">
+      <span><b>{t('sound.autoplay')}</b><small>{t('sound.autoplayHint')}</small></span>
+      <input type="checkbox" checked={autoplay} onChange={event => setAutoplay(event.target.checked)} />
+    </label>
+  </section>;
 }

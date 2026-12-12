@@ -426,12 +426,14 @@ export function HomeScreen(_props: { device: Device }) {
     <>
       {/* the page heading for screen readers (the hot take, when there is one, has its own) */}
       <h1 className="sr">{t('nav.home')}</h1>
+      <div className="home48highlights">
       <div className="bento b3 home29bento">
         <HeroTile wide={seen || !r?.trackCount} />
         {!seen && <RecapCard r={r} week={week} />}
       </div>
       {seen && r && <RecapCard r={r} week={week} />}
       {yearRecapOpen() && <YearCard />}
+      </div>
       <StreakLine />
 
       <ImportNudge />

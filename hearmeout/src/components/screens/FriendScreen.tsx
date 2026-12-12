@@ -1,4 +1,6 @@
 'use client';
+import { ProfileSoundtrack } from '../ProfileSoundtrack';
+import { usePlayer } from '@/lib/PlayerContext';
 import { MusicDiaryCard } from '../MusicDiaryCard';
 import { Initial } from '../ui/Initial';
 
@@ -59,6 +61,7 @@ function MatchLine({ points }: { points: number[] }) {
 }
 
 export function FriendScreen({ device: _device }: { device: Device }) {
+  const { playing: previewPlaying } = usePlayer();
   const { t, language, state, me, myRatings, friendRequests, addFriend, respondToFriendRequest, removeFriend, sendHi, showScreen, openRecap, viewFriend, openSpotifyArtist, albums, liveAlbums, spotifyCovers, openAlbum } = useApp();
   const [confirmRemove, setConfirmRemove] = useState(false);
   const snapshotSent = useRef<string | null>(null);
@@ -297,6 +300,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
           <BlendButton me={me.id} friend={f.id} friendName={firstName} matchPct={matchScore} className="btn ghost" />
         </div>
       </PairHero>
+      {f.id !== me?.id && <ProfileSoundtrack key={f.id} userId={f.id} active={state.activeScreen === 'friend' && state.viewingUserId === f.id} occupied={previewPlaying} label={t('sound.soundtrack')} play={t('player.play')} pause={t('player.pause')} />}
       {isFriend && <MusicDiaryCard userId={f.id} />}
 
       {/* What they play now (or last), over its blurred cover. */}

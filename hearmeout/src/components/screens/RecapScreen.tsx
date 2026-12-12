@@ -2,6 +2,7 @@
 import { Initial } from '../ui/Initial';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { canAutoplayAudio, useAutoplay } from '@/lib/audioPreferences';
 import { createPortal } from 'react-dom';
 import { useCachedJson } from '@/lib/cachedJson';
 import { lastSeasons } from '@/lib/seasons';
@@ -104,7 +105,8 @@ export function RecapScreen(_props: { device: Device }) {
   // without a wait. A link opened cold may be blocked by the browser's
   // autoplay rule; the song tile's button then starts it.
   const autoKey = targetId ? recapKey(targetId, period, seasonKey, offset) : null;
-  const autoSong = autoKey && !(isSeason && !seasonKey) && !recapLocked[autoKey] ? recapCache[autoKey]?.topSongs[0] : undefined;
+  const autoplay = useAutoplay();
+  const autoSong = autoplay && autoKey && !(isSeason && !seasonKey) && !recapLocked[autoKey] ? recapCache[autoKey]?.topSongs[0] : undefined;
   const autoplayed = useRef<string | null>(null);
   // Also your week's and month's songs (what Home and Stats open), as soon
   // as those recaps are loaded.
@@ -128,12 +130,17 @@ export function RecapScreen(_props: { device: Device }) {
       autoplayed.current = null;
       return;
     }
-    if (!autoKey || !autoSong || autoplayed.current === autoKey) return;
+    if (!autoplay) {
+      if (autoplayed.current && quiet) close();
+      autoplayed.current = null;
+      return;
+    }
+    if (!canAutoplayAudio() || !autoKey || !autoSong || autoplayed.current === autoKey) return;
     autoplayed.current = autoKey;
     if (currentTrack?.title === autoSong.title && currentTrack?.albumId === autoSong.albumId) return;
     playQueue([{ title: autoSong.title, artist: autoSong.artist, cover: autoSong.cover, albumId: autoSong.albumId }], 0, { quiet: true, loop: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.activeScreen, autoKey, autoSong]);
+  }, [state.activeScreen, autoKey, autoSong, autoplay]);
 
   if (!targetId || !me) return <div className="tile empty"><p>{t('app.loading')}</p></div>;
 

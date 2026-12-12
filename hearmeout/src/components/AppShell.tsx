@@ -43,6 +43,7 @@ const GroupsScreen = dynamic(loadGroupsScreen);
 const GroupScreen = dynamic(loadGroupScreen);
 const FanClubScreen = dynamic(loadFanClubScreen);
 const DiscoverScreen = dynamic(loadDiscoverScreen);
+const ProfileSettingsScreen = dynamic(() => import("./screens/ProfileSettingsScreen").then(m => m.ProfileSettingsScreen));
 const SettingsScreen = dynamic(loadSettingsScreen);
 const StatesScreen = dynamic(loadStatesScreen);
 const LaterScreen = dynamic(loadLaterScreen);
@@ -68,6 +69,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'fanclub', Component: FanClubScreen },
   { name: 'concerts', Component: ConcertsScreen },
   { name: 'discover', Component: DiscoverScreen },
+  { name: 'profileSettings', Component: ProfileSettingsScreen },
   { name: 'settings', Component: SettingsScreen },
   { name: 'states', Component: StatesScreen },
   { name: 'later', Component: LaterScreen },

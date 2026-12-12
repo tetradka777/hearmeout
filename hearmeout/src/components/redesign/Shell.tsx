@@ -54,7 +54,7 @@ const NAV_GROUP: Record<ScreenName, ScreenName | null> = {
   concerts: 'discover',
   discover: 'discover',
   profile: 'profile',
-  settings: null,
+  settings: null, profileSettings: null,
   states: null,
   later: null,
   diary: 'profile',
@@ -82,7 +82,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
     diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
     swap: 'match', group: 'groups', fanclub: 'groups', artist: 'discover', concerts: 'discover',
     history: state.historyOrigin === 'rate' ? 'rate' : state.historyOrigin === 'profile' ? 'profile' : 'catalog',
-    stats: 'profile', later: 'profile',
+    profileSettings: 'profile', stats: 'profile', later: 'profile',
   };
   const brand = root
     ? <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>

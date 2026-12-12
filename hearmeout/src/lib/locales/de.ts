@@ -3,6 +3,20 @@ import type { Dict } from '../i18n';
 // Loaded on demand (loadLanguage in i18n.ts): only the reader's language
 // reaches the browser.
 const de: Dict = {
+  'sound.profileSettings': "profileinstellungen",
+  'sound.audio': "audio",
+  'sound.autoplay': "automatische wiedergabe",
+  'sound.autoplayHint': "rückblicke und profil-soundtracks auf diesem gerät automatisch abspielen.",
+  'sound.soundtrack': "profil-soundtrack",
+  'sound.hint': "wähle eine hörprobe für personen, die dein profil sehen können.",
+  'sound.track': "titel",
+  'sound.artist': "künstler",
+  'sound.save': "soundtrack speichern",
+  'sound.remove': "entfernen",
+  'sound.saved': "soundtrack gespeichert",
+  'sound.removed': "soundtrack entfernt",
+  'sound.failed': "soundtrack konnte nicht aktualisiert werden. versuche es erneut.",
+  'sound.noPreview': "für diesen titel gibt es keine hörprobe. versuche einen anderen.",
   'christmas.title': "feel it in your fingers",
   'christmas.subtitle': "i feel it in my fingers / i feel it in my toes",
   'christmas.openTrack': "{title} in Spotify öffnen",

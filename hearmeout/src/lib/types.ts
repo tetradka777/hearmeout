@@ -208,6 +208,7 @@ export type ScreenName =
   | 'history'
   | 'recap'
   | 'profile'
+  | 'profileSettings'
   | 'artist'
   | 'friend'
   | 'match'

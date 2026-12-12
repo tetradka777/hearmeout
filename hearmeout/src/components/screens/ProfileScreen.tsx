@@ -474,6 +474,7 @@ export function ProfileScreen(_props: { device: Device }) {
       <h1 className="sr">{me.name}</h1>
       {/* Header: a coloured block with the photo, name, handle and region,
           then friends / edit profile / share. */}
+      <div className="profile48overview">
       <div className="phd14 ph16 profile40">
         <div className="profile40art profile44art" aria-hidden="true">
           <span className="profile44photo" style={userAvatarStyle(me)}>{!me.avatarUrl && <Initial name={me.name} />}</span>
@@ -520,7 +521,7 @@ export function ProfileScreen(_props: { device: Device }) {
             {incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
             <span className="ar">›</span>
           </button>
-          <button className="btn" onClick={() => showScreen('settings')}>{t('profile.editBtn')}</button>
+          <button className="btn" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>
           <button className="btn ghost" onClick={shareProfile}>{t('profile.shareProfile')}</button>
         </div>
         <div className="pcnt">
@@ -532,6 +533,7 @@ export function ProfileScreen(_props: { device: Device }) {
       </div>
 
       {viewingAvatar && <AvatarViewer onClose={closeAvatar} />}
+      <div className="profile48links">
       <button className="tile t-c5 sst14" onClick={() => showScreen('stats')}>
         <i className="ic ic-bolt" aria-hidden="true" />
         <span className="g"><b>{t('profile.quickStats')}</b>{weekStats && weekStats.hours > 0 && <small>{t('profile.hoursWeek', { h: fmtHours(weekStats.hours) })}</small>}</span>
@@ -539,6 +541,8 @@ export function ProfileScreen(_props: { device: Device }) {
       </button>
 
       <MusicDiaryCard />
+      </div>
+      </div>
       <ProfileTopArtists />
       <ProfileTopRated list={list} />
       <ProfileOnRepeat />
