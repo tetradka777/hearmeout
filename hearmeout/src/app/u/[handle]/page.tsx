@@ -1,3 +1,4 @@
+import { ProfileSoundtrack } from '@/components/ProfileSoundtrack';
 /* eslint-disable @next/next/no-html-link-for-pages --
    This page lives outside AppProvider; links into the app ("/", "/?auth=…")
    must be full page loads so the app shell boots fresh (RegisterModal reads
@@ -109,6 +110,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           {addButton && <div className="acts" style={{ margin: 0 }}>{addButton}</div>}
         </div>
 
+        {!isSelf && !profile.locked && <ProfileSoundtrack userId={profile.id} label={t('sound.soundtrack')} play={t('player.play')} pause={t('player.pause')} />}
         {profile.locked ? (
           <div className="tile t-soft2 empty" style={{ marginTop: 14 }}>
             <span className="num" style={{ fontSize: 54 }}><i className="ic ic-lock" /></span>

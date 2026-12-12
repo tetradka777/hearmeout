@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPlayerProgress } from './playerProgress';
 import { fetchTrackPreview, prefetchTrackPreview } from './deezer';
+import { configureAmbientAudio, previewStarting } from './audioPreferences';
 import { useApp } from './AppContext';
 
 export type QueueTrack = { title: string; artist: string; cover?: string | null; albumId?: string | null; spotifyId?: string | null };
@@ -91,6 +92,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const audio = audioRef.current;
     if (!track || !audio) return;
     const myToken = ++requestToken.current;
+    audio.pause();
     setStatus('loading');
     progressStore.set(0);
     fetchTrackPreview(track.artist, track.title, albumOf(track))
@@ -103,7 +105,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
         setStatus('ready');
         audio.src = tr.preview;
-        audio.play().catch(() => {});
+        if (!document.hidden) {
+          configureAmbientAudio();
+          audio.play().catch(() => {});
+        }
         // The next one in the queue is looked up meanwhile (not downloaded).
         const after = queue[index + 1];
         if (after) prefetchQueueTrack(after, false);
@@ -113,6 +118,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [queue, index]);
 
   const playQueue = useCallback((tracks: QueueTrack[], startIndex: number, opts?: { quiet?: boolean; loop?: boolean }) => {
+    requestToken.current++;
+    window.dispatchEvent(new Event(previewStarting));
     if (audioRef.current) audioRef.current.loop = !!opts?.loop;
     setQuiet(!!opts?.quiet);
     setQueue(tracks);
@@ -122,7 +129,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrack || status !== 'ready') return;
-    if (audio.paused) audio.play().catch(() => {});
+    if (audio.paused) {
+      configureAmbientAudio();
+      window.dispatchEvent(new Event(previewStarting));
+      audio.play().catch(() => {});
+    }
     else audio.pause();
   }, [currentTrack, status]);
 
@@ -132,7 +143,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const prev = useCallback(() => {
     if (index > 0) { setIndex(index - 1); return; }
     const audio = audioRef.current;
-    if (audio && status === 'ready') { audio.currentTime = 0; audio.play().catch(() => {}); }
+    if (audio && status === 'ready') { configureAmbientAudio(); window.dispatchEvent(new Event(previewStarting)); audio.currentTime = 0; audio.play().catch(() => {}); }
   }, [index, status]);
 
   // "✕" close (spec 3.18/B11): the mini-player has no way to dismiss
@@ -140,6 +151,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // the queue drops `currentTrack` to null, which is what both the
   // mini-player and the shell's `hasmp` bottom-padding key off of.
   const close = useCallback(() => {
+    requestToken.current++;
     audioRef.current?.pause();
     if (audioRef.current) audioRef.current.loop = false;
     setQueue([]);
