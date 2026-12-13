@@ -1,5 +1,6 @@
 'use client';
 import { Initial } from '../ui/Initial';
+import { CloseIcon, CompassSearchIcon } from '../ui/Icons';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
@@ -229,7 +230,11 @@ export function DiscoverScreen(_props: { device: Device }) {
   return (
     <section className="search53">
       <h1>{t('discover.searchAria')}</h1>
-      <input ref={inputRef} className="field srch14" enterKeyHint="search" type="search" maxLength={120} placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={query} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      <div className="search54field" role="search">
+        <CompassSearchIcon />
+        <input ref={inputRef} className="search54input" enterKeyHint="search" type="search" maxLength={120} placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={query} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        {query && <button className="search54clear" type="button" aria-label={t('track.clear')} onClick={() => { setSearchQuery(''); inputRef.current?.focus(); }}><CloseIcon /></button>}
+      </div>
 
       {showLive ? (
         <>

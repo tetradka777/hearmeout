@@ -19,12 +19,10 @@ import { regionDisplayName, toLocale } from '@/lib/i18n';
 import { CoverArt } from '../ui/CoverArt';
 import { ReviewCard } from '../ui/SuperCards';
 import { BookmarkIcon, HeartIcon, PlayIcon } from '../ui/Icons';
-import { Stars } from '../redesign/Stars';
 import { Initial } from '../ui/Initial';
 import { userAvatarStyle } from '@/lib/format';
 import { ArtistAvatar } from '../ui/ArtistName';
 import { MascotIcon } from '../redesign/icons';
-import { Phrase } from '../ui/Visual';
 
 type ArtistTab = 'club' | 'popular' | 'albums' | 'reviews' | 'concerts';
 type FriendReview = { user: ApiUser; albumId: string; stars: number; review: string; createdAt: string };
@@ -287,7 +285,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       body = (
         <div className="stack">
           {reviewRequest.failed ? <button className="btn" onClick={() => void reviewRequest.reload()}>{t("crash.retry")}</button> : reviews === null ? <p className="muted">{t('artist.loadingAlbums')}</p>
-            : !reviews.length ? <div className="tile t-soft2"><p className="muted" style={{ fontWeight: 600 }}>{t('artist.reviewsEmpty')}</p></div>
+            : !reviews.length ? <div className="notice47 artist54empty"><MascotIcon /><p>{t('artist.reviewsEmpty')}</p></div>
             : reviews.map((rv) => (
               <ReviewCard key={`${rv.user.id}-${rv.albumId}`} user={rv.user} createdAt={rv.createdAt} stars={rv.stars} review={rv.review} albumId={rv.albumId} />
             ))}
@@ -354,7 +352,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
         {state.activeScreen === "artist" && <ArtworkBackdrop image={art.photo} />}
         <div className={`tile artist47 ${art.photo ? 'bh15' : 't-ink glow'}`} style={{ ...blurStyle(art.photo), display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
-          <div style={{ flex: 1, minWidth: 200 }}>
+          <div className="artist54intro">
             <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,60px)' }}>{art.name}</h1>
             {art.fans != null && art.fans > 0 && (
               <p className="muted" style={{ fontWeight: 600, marginTop: 4 }}>
@@ -363,11 +361,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
             )}
             <div className="chips" style={{ margin: '10px 0 0' }}>
               {(art.genres || []).map((g) => <span className="chip on" key={g} style={{ fontSize: 13, padding: '5px 12px' }}>{g}</span>)}
-              {communityScore && (
-                <span className="chip" style={{ fontSize: 13, padding: '5px 12px' }}>
-                  <Stars value={communityScore.avg} size={12} onDark /> {t('artist.communityChip', { avg: fmt1(communityScore.avg) })}
-                </span>
-              )}
               {topFan && (
                 <button className="chip" onClick={() => viewFriend(topFan.id)} style={{ fontSize: 13, padding: '5px 12px' }}>
                   {t('artist.topFanChip', { name: topFan.name, hours: topFan.hours })}
@@ -375,7 +368,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="artist54actions">
             <button className="play" disabled={!queue.length} onClick={() => queue.length && playQueue(queue, 0)} aria-label={t('artist.playTop')}><PlayIcon size={18} /></button>
             <button className={`btn ghost love${isLoved ? ' on' : ''}`} aria-pressed={isLoved} aria-label={isLoved ? t('album.removeFromLoved') : t('album.addToLoved')} onClick={() => toggleLoved('artist', art.name, null, art.id, art.photo ?? null)}>
               <HeartIcon />
@@ -386,16 +379,13 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
           </div>
         </div>
 
-        {/* You and the artist, and everyone, as one phrase (no number tiles). */}
-        {(yourStats || communityScore) && (
-          <div style={{ margin: '14px 0 0' }}>
-            <Phrase parts={[
-              ...(yourStats ? [[yourStats.count, t('artist.yourRatedCount')], [`★ ${fmt1(yourStats.avg)}`, t('artist.yourAverage')]] as [string | number, string][] : []),
-              ...(communityScore ? [[`★ ${fmt1(communityScore.avg)}`, t('artist.communityTile', { count: communityScore.count })]] as [string, string][] : []),
-            ]} />
-          </div>
-        )}
-
+        {(yourStats || communityScore) && <dl className="artist54metrics">
+          {yourStats && <>
+            <div><dt>{t('artist.yourRatedCount')}</dt><dd>{yourStats.count}</dd></div>
+            <div><dt>{t('artist.yourAverage')}</dt><dd>{fmt1(yourStats.avg)}</dd></div>
+          </>}
+          {communityScore && <div><dt>{t('artist.communityTile', { count: communityScore.count })}</dt><dd>{fmt1(communityScore.avg)}</dd></div>}
+        </dl>}
         <div className="section51tabs artist51tabs" role="group" aria-label={art.name}>
           {TABS.map((tb) => (
             <button key={tb.key} aria-pressed={tab === tb.key} onClick={() => setTab(tb.key)}>{tb.label}</button>

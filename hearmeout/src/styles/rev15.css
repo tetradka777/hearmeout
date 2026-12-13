@@ -2252,7 +2252,6 @@ html,body{margin:0}
 .rd .search53{width:min(100%,760px);margin-inline:auto}
 .rd .search53 h1{margin:0 0 10px}
 .rd .search53 h2{margin:18px 0 8px}
-.rd .search53 .srch14{width:100%;margin-bottom:10px}
 .rd .search53 .notice47{margin-top:14px}
 .rd .search53 .tile .row{min-width:0}
 .rd .search53 .tile .row>.g{min-width:0;overflow-wrap:anywhere}
@@ -2308,3 +2307,95 @@ html,body{margin:0}
 .rd .concert53list .acts{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
 .rd .concert53 .chips .chip{background:transparent}
 @media(max-width:360px){.rd .stats52rankings{grid-auto-flow:row}}
+
+/* Search, inbox and compact page chrome. */
+:root[data-mode=light]{color-scheme:light}
+:root[data-mode=dark]{color-scheme:dark}
+.rd .status54{display:none}
+.rd:is([data-view=artist],[data-view=rate]) :is(.nav,.mobtop,.artist51tabs,.alp17 .atp23.pinned47){
+  background:var(--art54-chrome,#191817);
+}
+@media(display-mode:standalone){
+  .rd .status54{
+    display:block;position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+    z-index:38;background:var(--art54-chrome,#26211b);pointer-events:none;
+  }
+  [data-mode=light] .rd:not([data-view=artist]):not([data-view=rate]) .status54{background:#463c2d}
+}
+
+.rd .search53 h1{font-size:clamp(28px,6vw,42px);line-height:1;margin:4px 0 16px}
+.rd .search54field{
+  display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:10px;
+  min-height:58px;padding:4px 6px 4px 15px;border-radius:20px;
+  border:1px solid color-mix(in srgb,var(--fg) 20%,transparent);
+  background:var(--paper);color:var(--fg);margin-bottom:18px;
+}
+.rd .search54field:has(.search54clear){grid-template-columns:22px minmax(0,1fr) 40px}
+.rd .search54field:focus-within{border-color:var(--fg);box-shadow:0 0 0 2px color-mix(in srgb,var(--fg) 11%,transparent)}
+.rd .search54field>svg{width:21px;height:21px;opacity:.72}
+.rd .search54field .search54input{
+  appearance:none;-webkit-appearance:none;width:100%;min-width:0;margin:0;padding:0;
+  min-height:44px;background:transparent;color:inherit;border:0;outline:0;box-shadow:none;
+  font:650 16px/1.35 var(--font-body);
+}
+.rd .search54field .search54input:focus-visible{outline:none!important;box-shadow:none}
+.rd .search54field .search54input::placeholder{color:inherit;opacity:.55}
+.rd .search54field .search54input::-webkit-search-cancel-button{appearance:none;-webkit-appearance:none}
+.rd .search54clear{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.rd .search54clear svg{width:17px;height:17px}
+
+.rd[data-view=notifications] .wrap{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+.rd .inbox54{min-height:calc(100svh - 110px);width:min(100%,760px);margin-inline:auto}
+.rd .inbox54 h1{font:850 clamp(30px,7vw,46px)/1 var(--font-display);margin:8px 0 20px;letter-spacing:-.03em}
+.rd .inbox54list{display:grid;gap:8px}
+.rd .inbox54list .nfs{font-size:13px;font-weight:800;margin:8px 0 2px}
+.rd .inbox54list .nfr{
+  display:grid;grid-template-columns:52px minmax(0,1fr) 16px;
+  background:var(--paper);border:1px solid color-mix(in srgb,var(--fg) 13%,transparent);
+  margin:0;padding:12px;gap:12px;align-items:center;
+}
+.rd .inbox54list .nfr.un{border-inline-start:3px solid var(--pick)}
+.rd .inbox54list .nfr:hover{background:color-mix(in srgb,var(--fg) 5%,var(--paper))}
+.rd .inbox54list .nfe{margin:0;padding:24px;border:1px dashed color-mix(in srgb,var(--fg) 32%,transparent);border-radius:20px}
+@media(min-width:900px){.rd[data-view=notifications] .nav{max-width:760px;margin-inline:auto;justify-content:flex-start}}
+
+.rd .home48highlights{display:grid;gap:12px;align-items:start}
+.rd .home48highlights .home29bento{margin:0}
+.rd .home48highlights .recap25,.rd .home48highlights>.yr19{margin-block:0}
+.rd .artist54intro{flex:1;min-width:0}
+.rd .artist54actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:100%}
+.rd .artist54actions>.play,.rd .artist54actions>.love{flex:none;width:46px;height:46px;padding:0;display:grid;place-items:center}
+.rd .artist54actions>.btn.lg{min-height:46px;margin:0}
+.rd .artist54metrics{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));
+  gap:1px;margin:12px 0 0;border-radius:16px;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);
+  background:color-mix(in srgb,var(--fg) 12%,var(--bg));text-align:center;
+}
+.rd .artist54metrics>div{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:3px;padding:9px 5px;background:var(--paper)}
+.rd .artist54metrics dd{margin:0;font:800 21px/1 var(--font-display)}
+.rd .artist54metrics dt{font-size:12px;line-height:1.2;opacity:.83;overflow-wrap:anywhere}
+.rd .artist54empty{justify-items:center;max-width:none;padding:18px;margin-block:0 12px}
+.rd .artist54empty p{margin:0}
+.rd .artist51friends{margin-top:14px}
+.rd .stats52 .tile.calendar25{padding:clamp(14px,3vw,23px)}
+.rd .stats52 .calendar25 h2{margin-top:0}
+
+@media(max-width:899px){
+  .rd .dock24{
+    bottom:max(5px,calc(env(safe-area-inset-bottom,0px) - 6px));
+    max-width:440px;border-radius:23px;background:color-mix(in srgb,var(--paper) 89%,transparent);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  [data-design="toxic"] .rd .dock24{bottom:max(5px,calc(env(safe-area-inset-bottom,0px) - 6px))}
+  .rd .dock24 .tabbar{padding:3px 4px;gap:3px}
+  .rd .dock24 .tabbar>button{height:51px;border-radius:17px;padding:0;opacity:1}
+  .rd .dock24 .tabbar>button.on{background:color-mix(in srgb,var(--fg) 10%,transparent)}
+  .rd .dock24 .tabbar>button.on::after{content:none}
+  .rd .dock24 .tabbar>button .avt{width:30px;height:30px}
+  .rd[data-view] .wrap{padding-bottom:calc(75px + env(safe-area-inset-bottom,0px))}
+  .rd.hasmp[data-view] .wrap{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+  .rd[data-view=notifications] .wrap,.rd[data-view=recap] .wrap{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+  .rd .artist54metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,84px),1fr))}
+  .rd .section51tabs.artist51tabs{margin-top:10px}
+}

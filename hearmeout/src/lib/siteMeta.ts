@@ -41,7 +41,7 @@ export function siteMetadata(lang: PreviewLang): Metadata {
       icon: [{ url: '/brand/red-loop-favicon.png', sizes: '48x48', type: 'image/png' }],
       apple: [{ url: '/brand/red-loop-touch.png', sizes: '180x180', type: 'image/png' }],
     },
-    appleWebApp: { capable: true, title: 'HearMeOut', statusBarStyle: 'default' },
+    appleWebApp: { capable: true, title: 'HearMeOut', statusBarStyle: 'black-translucent' },
     openGraph: {
       type: 'website',
       url: SITE_URL,

@@ -42,6 +42,7 @@ const GroupsScreen = dynamic(loadGroupsScreen);
 const GroupScreen = dynamic(loadGroupScreen);
 const DiscoverScreen = dynamic(loadDiscoverScreen);
 const ProfileSettingsScreen = dynamic(() => import("./screens/ProfileSettingsScreen").then(m => m.ProfileSettingsScreen));
+const NotificationsScreen = dynamic<{ device: Device }>(() => import("./screens/NotificationsScreen").then(m => m.NotificationsScreen));
 const SettingsScreen = dynamic(loadSettingsScreen);
 const StatesScreen = dynamic(loadStatesScreen);
 const LaterScreen = dynamic(loadLaterScreen);
@@ -68,6 +69,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'discover', Component: DiscoverScreen },
   { name: 'profileSettings', Component: ProfileSettingsScreen },
   { name: 'settings', Component: SettingsScreen },
+  { name: 'notifications', Component: NotificationsScreen },
   { name: 'states', Component: StatesScreen },
   { name: 'later', Component: LaterScreen },
   { name: 'diary', Component: DiaryScreen },
