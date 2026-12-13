@@ -1795,7 +1795,7 @@ html,body{margin:0}
 .rd .alp17 .atp23 button.on{background:var(--fg);color:var(--bg)}
 
 /* 47 · solid navigation, compact album controls */
-.rd .logo .mk,.rd .splash .logo .mk{background: url('/hmo-loop.jpg') center/118% no-repeat;border:0;border-radius:30%;width:36px;height:36px}
+.rd .logo .mk,.rd .splash .logo .mk{background: url('/hmo-loop.png') center/contain no-repeat;border:0;border-radius:0;width:36px;height:36px}
 .rd .logo .mk::after,.rd .logo .mk::before{content:none}
 .rd .back47{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border-radius:50%;background:var(--fg);color:var(--bg);padding:0}
 .rd .arr47{display:inline-block;width:19px;height:2px;background:currentColor;position:relative}
@@ -1834,43 +1834,9 @@ html,body{margin:0}
 .rd .book47{flex:none;width:50px;height:62px;background:var(--pick);border-radius:4px 10px 10px 4px;box-shadow:inset 6px 0 #0002,inset 0 -4px #0003;display:grid;place-items:center}
 .rd .book47 i{width:30px;height:30px;border-radius:50%;background:radial-gradient(var(--pick) 8%,var(--cream) 10% 27%,var(--ink) 29% 44%,#444 46%,var(--ink) 50%)}
 
-/* Year in review: keep the original vinyl art and arrow, typeset the year live. */
-.rd .tile.yr19{isolation:isolate;position:relative;overflow:hidden;container-type:inline-size;aspect-ratio:4.45;justify-content:center;gap:0;padding:0 6%;border-radius:clamp(14px,3vw,30px);background:#f8f1e7;color:#100e10}
-.rd .tile.yr19::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#f8f1e7 36%,transparent 46%),url('/year-vinyl.jpg') center/103.6% auto no-repeat;clip-path:inset(0 0 0 36%)}
-.rd .tile.yr19 .k{display:flex;align-items:center;gap:1.6cqw;font-size:clamp(8px,2.1cqw,19px);letter-spacing:.18em;text-transform:uppercase;opacity:1;margin-bottom:1.5cqw}
-.rd .tile.yr19 .k::before{content:"";width:1.4cqw;height:1.4cqw;background:#9c4cdc;border-radius:50%}
-.rd .tile.yr19 b{font-size:6.4cqw;letter-spacing:-.055em;line-height:.94}
-.rd .tile.yr19 b span{display:block}
-.rd[data-view=recap] .wrap:has(.story47){padding:0;max-width:none}
-.rd .story47{--base47:#f8f1e7;--text47:#18111e;display:grid;grid-template-rows:auto auto 1fr auto;min-height:100dvh;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 6% calc(20px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 90% 20%,#c88cff88,transparent 58%),var(--base47);color:var(--text47);touch-action:pan-y}
-.rd .story47[data-tone="1"]{--base47:#221434;--text47:#fff6e8}
-.rd .story47[data-tone="2"]{--base47:#c4a0fa;--text47:#1e102e}
-.rd .story47 :is(header,footer,.steps47){display:flex;align-items:center;gap:8px;justify-content:space-between;margin:auto;width:min(100%,620px)}
-.rd .story47 header{justify-content:flex-end}
-.rd .story47 :is(.ib,.back47,.btn){color:var(--base47);background:var(--text47);outline:none}
-.rd .story47 .back47:last-child{transform:rotate(180deg)}
-.rd .story47 .back47:disabled{opacity:.3}
-.rd .steps47 button{flex:1;padding:14px 0;background:none}
-.rd .steps47 button::after{content:"";display:block;height:4px;background:var(--text47);border-radius:3px}
-.rd .steps47 [aria-current]~button{opacity:.23}
-.rd .story47 article{margin:auto;min-width:0;width:min(100%,620px);text-align:center;display:flex;align-items:center;flex-direction:column;gap:2dvh;padding:18px 0;overflow-wrap:anywhere}
-.rd .story47 article>*{max-width:100%;margin:0;color:inherit}
-.rd .story47 article small{text-transform:uppercase;letter-spacing:.16em;font-weight:800;font-size:13px}
-.rd .story47 article :is(h1,h2,strong){font:800 clamp(32px,min(10vw,6dvh),72px)/.98 var(--font-display);letter-spacing:-.055em;text-wrap:balance}
-.rd .story47 article strong{font-size:clamp(48px,17vw,124px);font-variant-numeric:tabular-nums}
-.rd .story47 ol{list-style:decimal inside;padding:0;counter-reset:list-item 1;font-weight:700;line-height:1.6}
-.rd .story47 article .cov{width:min(50vw,26dvh);aspect-ratio:1;border-radius:24px}
-.rd .story47 .share47{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.rd .discs47{width:min(72vw,46dvh);aspect-ratio:1;background:url('/year-vinyl.jpg') 72% center/470% auto;border-radius:50%}
-@media(prefers-reduced-motion:no-preference){
-  .rd .story47 article{animation:rise47 .42s ease-out both}
-  @keyframes rise47{from{opacity:0;transform:translateY(16px) scale(.96)}}
-}
 
-.rd .tile.yr19[data-original=true]::before{background:url("/year-vinyl.jpg") center/103.6% auto no-repeat;clip-path:none}
-.rd .tile.yr19[data-original=true]>*{opacity:0}
-.rd .story47 .steps47 [aria-current]{transform:scaleY(1.6)}
-.rd .story47 .ib:focus-visible,.rd .story47 button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rd .tile.yr19 .k{display:flex;align-items:center;gap:8px;letter-spacing:.14em;text-transform:uppercase;opacity:1}
+.rd .tile.yr19 .k::before{content:"";border-radius:50%}
 
 /* Profile audio */
 .rd .sound48{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;margin-block:16px;background:var(--paper);color:var(--fg);border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);border-radius:18px}
@@ -1939,3 +1905,68 @@ html,body{margin:0}
   .rd[data-view=group] .gg22{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px}
   .rd .fd13s .dkc13{min-width:0;max-width:100%}
 }
+
+/* Year in review */
+.rd .tile.yr19.annual49tile{--banner:#5230a0;position:relative;display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:8px 18px;aspect-ratio:auto;min-height:clamp(128px,18vw,220px);padding:clamp(20px,4vw,36px);color:#fff3df;background:var(--banner);text-decoration:none}
+.rd .tile.annual49tile::before{inset:-35% -18% -45% 45%;clip-path:none;transform:rotate(-25deg);background:repeating-radial-gradient(ellipse at center,#281251 0 8%,#bd9cff 9% 13%,#6a43b7 14% 20%,#f2a274 21% 23%,#492287 24% 31%)}
+.rd .tile.annual49tile .k{grid-column:1;font-size:clamp(10px,2.6cqw,14px);margin:0}
+.rd .tile.annual49tile .k::before{background:#ffcb90;width:7px;height:7px}
+.rd .tile.annual49tile b{max-width:12ch;font-size:clamp(25px,8cqw,50px);line-height:1;text-wrap:balance}
+.rd .annual49go{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff3df;color:#25173d;font-size:24px}
+.rd.annual49{--annual-paper:#fff2df;--annual-ink:#211631;--annual-accent:#c7acff;--annual-shade:#4c3084;position:relative;isolation:isolate;min-height:100svh;padding:clamp(16px,4vw,40px);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));background:var(--annual-ink);color:var(--annual-paper);overflow:clip}
+.rd.annual49[data-tone=pulse]{--annual-accent:#ffbc95;--annual-shade:#713b6e}
+.rd.annual49[data-tone=glow]{--annual-accent:#d9edae;--annual-shade:#355950}
+.rd .annual49bar,.rd .annual49landing,.rd .annual49body,.rd .annual49message{width:min(100%,980px);margin-inline:auto}
+.rd .annual49message{text-align:center;padding-top:20svh}
+.rd .annual49bar{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;gap:12px;padding-block:6px 14px}
+.rd .annual49nav{display:grid;place-items:center;width:44px;height:44px;background:#ffffff20;border:1px solid #ffffff3d;color:#fff4e5;border-radius:50%;text-decoration:none}
+.rd .annual49nav:disabled{opacity:.42}
+.rd .annual49now{justify-self:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--annual-accent)}
+.rd .annual49button{display:inline-flex;justify-content:center;align-items:center;gap:10px;background:var(--annual-paper);color:var(--annual-ink);border-radius:999px;min-height:44px;padding:8px 17px;font-size:14px;font-weight:800;text-decoration:none;text-align:center;line-height:1.15}
+.rd .annual49hero{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:clamp(32px,8vw,95px) 20px;border-radius:32px;background:linear-gradient(115deg,#512c95,#2a183d 65%);border:1px solid #c7acff50}
+.rd .annual49hero::before,.rd .annual49chapter::before{content:"";position:absolute;z-index:-1;width:90%;aspect-ratio:1.6;border-radius:50%;background:repeating-radial-gradient(ellipse at center,transparent 0 16%,var(--annual-accent) 17% 18%,transparent 19% 23%);opacity:.28;transform:rotate(-20deg);pointer-events:none}
+.rd .annual49hero::before{right:-38%;top:-44%}
+.rd .annual49hero p{margin:0;color:var(--annual-accent);font-weight:800}
+.rd .annual49hero h1{font-size:clamp(88px,23vw,216px);line-height:.9;letter-spacing:-.085em;margin:12px 0 25px;color:var(--annual-paper)}
+.rd .annual49chapters{margin-top:30px}
+.rd .annual49chapters>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.rd .annual49chapters button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;min-height:104px;background:#342650;color:#fff2de;border-radius:15px;text-align:left;padding:14px}
+.rd .annual49chapters button[data-tone=pulse]{background:#543248}
+.rd .annual49chapters button[data-tone=glow]{background:#314b45}
+.rd .annual49chapters button>b{grid-row:2;overflow-wrap:anywhere;align-self:end}
+.rd .annual49chapters button>span:last-child{grid-row:2;align-self:end}
+.rd .annual49body{max-width:780px}
+.rd .annual49progress{display:flex;gap:5px;margin:0 0 10px}
+.rd .annual49progress i{flex:1;height:3px;border-radius:4px;background:#ffffff30}
+.rd .annual49progress i[data-done=true]{background:var(--annual-accent)}
+.rd .annual49chapter{position:relative;isolation:isolate;overflow:hidden;min-height:min(65svh,690px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:clamp(18px,4vw,46px);text-align:center;border-radius:28px;background:linear-gradient(155deg,var(--annual-shade),var(--annual-ink) 70%);border:1px solid #fff3;overflow-wrap:anywhere}
+.rd .annual49chapter::before{width:80%;bottom:-45%;left:-35%}
+.rd .annual49chapter h1,.rd .annual49chapter h2,.rd .annual49chapter p{margin:0;color:inherit;text-wrap:balance}
+.rd .annual49chapter h1{font-size:clamp(20px,5vw,36px);line-height:1.12;color:var(--annual-accent)}
+.rd .annual49number{font:800 clamp(44px,14vw,116px)/1 var(--font-display);letter-spacing:-.06em;max-width:100%}
+.rd .annual49cover{background-color:#ffffff24;background-position:center;background-size:cover;display:grid;place-items:center;aspect-ratio:1;font-size:22px;border-radius:12px}
+.rd .annual49chapter>.annual49cover{width:min(65vw,34svh,320px);margin-top:8px}
+.rd .annual49list,.rd .annual49deck{width:100%;list-style:none;padding:0;margin:8px 0 0;text-align:left}
+.rd .annual49list li+li{border-top:1px solid #ffffff38}
+.rd .annual49list button,.rd .annual49deck button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;color:inherit;padding:8px;background:transparent}
+.rd .annual49list button[aria-pressed=true],.rd .annual49deck button[aria-pressed=true]{color:var(--annual-accent);background:#ffffff15;border-radius:12px}
+.rd .annual49list button>span:last-of-type{flex:1;min-width:0}
+.rd .annual49list small,.rd .annual49deck small{display:block;color:var(--annual-accent)}
+.rd .annual49list .annual49cover{width:42px;flex:none}
+.rd .annual49deck{display:flex;overflow-x:auto;gap:12px;scroll-snap-type:x mandatory;padding-bottom:8px}
+.rd .annual49deck li{flex:0 0 clamp(155px,60%,235px);scroll-snap-align:start}
+.rd .annual49deck button{height:100%;display:grid;grid-template-columns:1fr auto;align-content:start;border:1px solid #ffffff38;border-radius:15px;background:#ffffff12;padding:12px}
+.rd .annual49deck .annual49cover{grid-column:1/-1;width:100%;grid-row:2}
+.rd .annual49deck button>span:last-of-type{grid-column:1/-1}
+.rd .annual49deck button>i{grid-column:2;grid-row:1}
+.rd .annual49months{width:100%;height:130px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:12px}
+.rd .annual49months>div{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:end;text-align:center;min-width:0}
+.rd .annual49months>div>div{background:var(--annual-accent);border-radius:5px 5px 0 0}
+.rd .annual49months small{font-size:clamp(8px,2vw,12px);overflow:hidden}
+.rd .annual49poster{width:min(100%,480px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:18px;border:1px solid #ffffff5c;background:#211631;border-radius:15px;text-align:left}
+.rd .annual49poster>strong{grid-column:1/-1;font:800 clamp(52px,13vw,95px)/1 var(--font-display);color:var(--annual-accent)}
+.rd .annual49poster h2{font-size:14px;color:var(--annual-accent);margin-bottom:5px}
+.rd .annual49poster ol{margin:0;padding-left:17px}
+.rd .annual49footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+@media(min-width:900px){.rd .home48highlights>.yr19.annual49tile{align-self:stretch}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd .annual49chapter{animation:annual49enter .25s ease-out}@keyframes annual49enter{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:none}}}
