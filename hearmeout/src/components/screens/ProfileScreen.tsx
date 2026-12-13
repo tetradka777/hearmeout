@@ -18,7 +18,6 @@ import { LovedTracksColumn, LovedAlbumsColumn, LovedArtistsColumn } from '../Pro
 import { CoverArt } from '../ui/CoverArt';
 import { AlbumShelfCard, ReviewCard, Shelf } from '../ui/SuperCards';
 import { MascotIcon } from '../redesign/icons';
-import { useFriendScores } from '@/lib/useFriendScores';
 import type { TranslationKey } from '@/lib/i18n';
 import { useLaterPlay } from './LaterScreen';
 import { Initial } from '../ui/Initial';
@@ -337,7 +336,6 @@ function ListeningTab() {
 
 function FriendsTab() {
   const { t, me, friendRequests, respondToFriendRequest, viewFriend, showToast } = useApp();
-  const scores = useFriendScores(me, 50);
   const [qr, setQr] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   if (!me) return null;
@@ -399,7 +397,7 @@ function FriendsTab() {
         <h2>{t('profile.friends')}</h2>
         {!me.friends.length && <p className="muted" style={{ fontWeight: 600, marginBottom: 12 }}>{t('friends.emptyBody')}</p>}
         <div className="fcg20">
-          {me.friends.map((f) => <FriendPlayerCard key={f.id} user={f} pct={scores[f.id]?.pct ?? null} />)}
+          {me.friends.map((f) => <FriendPlayerCard key={f.id} user={f} />)}
           <AddFriendCard />
         </div>
       </div>

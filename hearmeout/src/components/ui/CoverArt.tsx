@@ -40,13 +40,13 @@ export function CoverArt({ as: Tag = 'div', elementRef, ariaHidden, url: rawUrl,
   const ref = useRef<HTMLElement | null>(null);
   const result = url ? coverImages.read(url) : undefined;
   const rowReady = useContext(RowImagesContext);
-  const near = !!url && (rowReady || nearUrl === url || result === 'loaded' || result === 'loading');
+  const near = !!url && (rowReady || nearUrl === rawUrl || result === 'loaded' || result === 'loading');
 
   useEffect(() => {
     const el = ref.current;
     if (!el || !url || near) return;
-    return whenNear(el, () => setNearUrl(url));
-  }, [url, near]);
+    return whenNear(el, () => setNearUrl(rawUrl));
+  }, [url, rawUrl, near]);
 
   useEffect(() => {
     if (!url || !near) return;
@@ -64,13 +64,13 @@ export function CoverArt({ as: Tag = 'div', elementRef, ariaHidden, url: rawUrl,
     };
     const online = () => { if (visible()) coverImages.retry(url, true); };
     const resumed = () => { if (visible()) coverImages.retry(url); };
-    const observer = new IntersectionObserver(entries => {
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
       if (!document.hidden && entries.some(entry => entry.isIntersecting)) coverImages.retry(url);
     }, { rootMargin: '100px' });
-    observer.observe(el);
+    observer?.observe(el);
     window.addEventListener('online', online);
     document.addEventListener('visibilitychange', resumed);
-    return () => { observer.disconnect(); window.removeEventListener('online', online); document.removeEventListener('visibilitychange', resumed); };
+    return () => { observer?.disconnect(); window.removeEventListener('online', online); document.removeEventListener('visibilitychange', resumed); };
   }, [url, result]);
 
   const showFallback = !url || result === 'failed';

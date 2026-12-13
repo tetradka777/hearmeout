@@ -6,8 +6,8 @@ import { LoopRow } from './LoopRow';
 import { CoverArt } from './CoverArt';
 import { ArtistName } from './ArtistName';
 import { Initial } from './Initial';
-import { sizedImage } from '@/lib/imageSize';
 import { tintStyle, useImageColor } from '@/lib/imageColor';
+import { useNearViewport } from '@/lib/useNearViewport';
 import { fmt1 } from '@/lib/numberFormat';
 
 // Pictures instead of tables (after Superfan, which shows no raw data): a
@@ -73,9 +73,10 @@ export function PersonCards({ people, grid }: { people: PersonItem[]; grid?: boo
 // A person on a plate of their colour: from their photo, or their own
 // tone by name when there's no photo.
 function PersonCell({ p }: { p: PersonItem }) {
-  const tint = usePersonColor(p);
+  const [ref, near] = useNearViewport<HTMLDivElement>();
+  const tint = usePersonColor(p, near);
   return (
-    <div className="pcd">
+    <div ref={ref} className="pcd">
       <button className="pb tn15" style={tintStyle(tint)} onClick={p.onClick} disabled={!p.onClick}>
         <span className="av" style={{ ...userAvatarStyle(p), backgroundSize: 'cover' }}>{!p.avatarUrl && <Initial name={p.name} />}</span>
         <b>{p.name}</b>
@@ -89,8 +90,8 @@ function PersonCell({ p }: { p: PersonItem }) {
 
 // A person's colour everywhere on the site: their photo's, else a tone
 // picked by their id (or name).
-export function usePersonColor(p: { id?: string; name: string; avatarUrl: string | null }): string {
-  const photo = useImageColor(p.avatarUrl);
+export function usePersonColor(p: { id?: string; name: string; avatarUrl: string | null }, near = true): string {
+  const photo = useImageColor(near ? p.avatarUrl : null);
   return photo ?? toneColor(p.id || p.name);
 }
 
@@ -190,6 +191,7 @@ export function toneColor(key: string): string {
 
 // Any block on a plate of a picture's colour (a vote candidate, …).
 export function TintBox({ picture, fallbackKey, className = '', children }: { picture?: string | null; fallbackKey: string; className?: string; children: ReactNode }) {
-  const tint = useImageColor(picture ? sizedImage(picture, 64) ?? picture : null);
-  return <div className={`tn15 ${className}`.trim()} style={tintStyle(tint ?? toneColor(fallbackKey))}>{children}</div>;
+  const [ref, near] = useNearViewport<HTMLDivElement>();
+  const tint = useImageColor(near ? picture : null);
+  return <div ref={ref} className={`tn15 ${className}`.trim()} style={tintStyle(tint ?? toneColor(fallbackKey))}>{children}</div>;
 }

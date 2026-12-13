@@ -22,7 +22,8 @@ export function PopularNowSection({ genre }: { genre?: string }) {
   const { items, done, failed, more } = usePaged<Item, number>(async (page) => {
     if (page === null) {
       const top = await cachedJson<ChartAlbum[]>(`/api/charts/albums${region ? `?region=${region}` : ''}`);
-      return { items: (top || []).filter(fits).map((a) => ({ ...a, country: me?.region || 'us' })), next: 0 };
+      if (!top) throw new Error('chart_unavailable');
+      return { items: top.filter(fits).map((a) => ({ ...a, country: me?.region || 'us' })), next: 0 };
     }
     const d = await cachedPage<{ albums: ChartAlbumLite[]; next: number | null }>(`/api/charts/more?page=${page}${region ? `&region=${region}` : ''}`);
     return { items: d.albums.filter(fits), next: d.next };
@@ -39,12 +40,13 @@ export function PopularNowSection({ genre }: { genre?: string }) {
     return (
       <section className="sh14">
         <div className="hd"><h2>{t('catalog.popularNow')}</h2></div>
-        <p className="muted" style={{ fontWeight: 600 }}>{done || failed ? t('discover.noneInGenre') : t('app.loading')}</p>
+        <p className="muted" style={{ fontWeight: 600 }}>{failed ? t('generic.loadError') : done ? t('discover.noneInGenre') : t('app.loading')}</p>
+        {failed && <button className="btn ghost" onClick={() => void more()}>{t('crash.retry')}</button>}
       </section>
     );
   }
   return (
-    <Shelf title={t('catalog.popularNow')} onMore={more} done={done}>
+    <Shelf title={t('catalog.popularNow')} onMore={failed ? undefined : more} done={done} right={failed ? <button className="btn ghost" onClick={() => void more()}>{t('crash.retry')}</button> : undefined}>
       {items.map((a) => {
         const community = a.spotifyId ? albumRatings[a.spotifyId] : undefined;
         return (
