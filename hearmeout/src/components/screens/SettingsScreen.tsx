@@ -5,7 +5,7 @@ import { setAutoplay, useAutoplay } from '@/lib/audioPreferences';
 import { useApp } from '@/lib/AppContext';
 import type { Device } from '@/lib/types';
 import { regionDisplayName, toLocale, LANGUAGES, LANGUAGE_LABEL, type Language, type TranslationKey } from '@/lib/i18n';
-import { PALETTES, normalizePalette, type Design, type Mode } from '@/lib/palettes';
+import type { Design, Mode } from '@/lib/palettes';
 import { exportRatingsCsv } from '@/lib/csvExport';
 import { ConnectionRows, ImportTile } from '../ConnectionBlocks';
 import { RegionInput } from '../RegionInput';
@@ -68,14 +68,6 @@ function AppearanceTab() {
     ['cream-pop', 'Cream Pop', 'settings.designCreamHint'],
     ['toxic', 'Toxic', 'settings.designToxicHint'],
   ];
-  const palBtn = (p: (typeof PALETTES)[number]) => (
-    <button key={p.id} className="palbtn" role="radio" aria-label={p.name} title={p.name} aria-checked={normalizePalette(me.palette) === p.id} onClick={() => updateAppearance({ palette: p.id })}>
-      <span className="sws" data-palette={p.id}>
-        <i style={{ background: 'var(--pick)' }} />
-      </span>
-      <span>{p.name}</span>
-    </button>
-  );
   return (
     <>
       <div className="tile">
@@ -96,11 +88,6 @@ function AppearanceTab() {
           options={[['light', t('settings.light')], ['dark', t('settings.dark')], ['system', t('settings.system')]]}
           onPick={(m) => updateAppearance({ mode: m })}
         />
-      </div>
-
-      <div className="tile" style={{ marginTop: 14 }}>
-        <h2>{t('settings.colorPalette')}</h2>
-        <div className="palgrid" role="radiogroup" aria-label={t('settings.colorPalette')}>{PALETTES.map(palBtn)}</div>
       </div>
 
       <div className="tile" style={{ marginTop: 14 }}>

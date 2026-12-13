@@ -8,7 +8,7 @@ import { readMeProfileRows } from '@/lib/meProfileRows';
 import { slugifyHandle } from '@/lib/slug';
 import type { ApiUser, Me } from '@/lib/types';
 import { isInternalEmail } from '@/lib/authInternalEmail';
-import { isDesign, isMode, isPaletteId, normalizePalette } from '@/lib/palettes';
+import { DEFAULT_PALETTE, isDesign, isMode } from '@/lib/palettes';
 import { DEFAULT_REGION, detectRegionFromSpotify, fetchRegionAuto } from '@/lib/regionDetect';
 import { spotifyUserToken } from '@/lib/spotifySync';
 import { forgetFriendIds } from '@/lib/friendIds';
@@ -79,7 +79,7 @@ export async function GET() {
     isOpenProfile,
     design: (prefs?.design as Me['design']) || 'cream-pop',
     mode: (prefs?.mode as Me['mode']) || 'light',
-    palette: normalizePalette(prefs?.palette),
+    palette: DEFAULT_PALETTE,
     tickerEnabled: prefs?.ticker_enabled !== false,
     motionEnabled: prefs?.motion_enabled !== false,
     timeFormat: (prefs?.time_format as Me['timeFormat']) || '24',
@@ -132,7 +132,6 @@ export async function PATCH(request: NextRequest) {
   if (typeof body?.isOpenProfile === 'boolean') patch.is_open_profile = body.isOpenProfile;
   if (typeof body?.design === 'string' && isDesign(body.design)) patch.design = body.design;
   if (typeof body?.mode === 'string' && isMode(body.mode)) patch.mode = body.mode;
-  if (typeof body?.palette === 'string' && isPaletteId(body.palette)) patch.palette = body.palette;
   if (typeof body?.tickerEnabled === 'boolean') patch.ticker_enabled = body.tickerEnabled;
   if (typeof body?.motionEnabled === 'boolean') patch.motion_enabled = body.motionEnabled;
   if (typeof body?.timeFormat === 'string' && (body.timeFormat === '24' || body.timeFormat === '12')) patch.time_format = body.timeFormat;

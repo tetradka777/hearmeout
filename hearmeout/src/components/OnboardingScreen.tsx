@@ -11,7 +11,7 @@ import { CoverArt } from './ui/CoverArt';
 import { StarSlider } from './redesign/Stars';
 import { ConnectionRows, ImportTile } from './ConnectionBlocks';
 import { DesignPreview, Segc } from './screens/SettingsScreen';
-import { PALETTES, type Design, type Mode } from '@/lib/palettes';
+import type { Design, Mode } from '@/lib/palettes';
 import { userAvatarStyle } from '@/lib/format';
 
 // vOnboarding() in reference/app.js: a page (not a modal) in the main
@@ -133,16 +133,6 @@ function LookStep() {
         options={[['light', t('settings.light')], ['dark', t('settings.dark')], ['system', t('settings.system')]]}
         onPick={(m) => updateAppearance({ mode: m })}
       />
-      <div className="palgrid" style={{ marginTop: 16 }} role="radiogroup" aria-label={t('settings.colorPalette')}>
-        {PALETTES.map((p) => (
-          <button key={p.id} className="palbtn" role="radio" aria-label={p.name} title={p.name} aria-checked={me.palette === p.id} onClick={() => updateAppearance({ palette: p.id })}>
-            <span className="sws" data-palette={p.id}>
-              <i style={{ background: 'var(--pick)' }} />
-            </span>
-            <span>{p.name}</span>
-          </button>
-        ))}
-      </div>
     </>
   );
 }

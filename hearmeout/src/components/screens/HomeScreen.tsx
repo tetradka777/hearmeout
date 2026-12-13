@@ -201,7 +201,7 @@ function FeedSection() {
   const events = feed?.events || [];
   const filtered = filter === 'all' ? events : events.filter((e) => e.type === filter);
   const today = new Date().toLocaleDateString(toLocale(language), { weekday: 'short', day: '2-digit', month: 'short' });
-  const chip = (f: FeedFilter, label: string) => <button className={`chip${filter === f ? ' on' : ''}`} onClick={() => setFilter(f)}>{label}</button>;
+  const chip = (f: FeedFilter, label: string) => <button className={`chip${filter === f ? ' on' : ''}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>{label}</button>;
 
   if (!events.length) return null;
   return (

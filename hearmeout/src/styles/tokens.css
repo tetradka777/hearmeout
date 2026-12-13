@@ -1,34 +1,13 @@
-/* Redesign design tokens — spec section 2.2 and Appendix C.
-   13 palettes x { design: cream-pop | toxic } x { mode: light | dark }.
-   Put data-palette, data-design and data-mode on <html>. "system" mode is
-   resolved to light/dark in JS (prefers-color-scheme) before first paint. */
-
+/* Global interface tokens. Light and dark surfaces are independent of the accent. */
 :root {
   --cream: #F6EFE0;
-  /* The site itself is neutral, as in Superfan: cream (light) or graphite
-     (dark) whatever the palette, graphite for dark surfaces, sand for soft
-     tiles. A palette sets the accents (--ac/--on/--scl/--hi) and the colour
-     of what is always on screen — the tab bar and the ticker (--pal). */
+  --pick: #ADC60E;
+  --pick-on: #182100;
   --ink: #2B2825;
   --pop: #EBDFCB;
   --font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
   --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-
-[data-palette="lemons"]{--pal:#12378B;--pals:#FDEDA3;--ac:#DE272C;--on:#FFFFFF;--scl:#DE272C;--hi:#F7DF64}
-[data-palette="idea"]{--pal:#204DA4;--pals:#E1E6CF;--ac:#E01B7A;--on:#FFFFFF;--scl:#CF186E;--hi:#F658A3}
-[data-palette="bloom"]{--pal:#440A5F;--pals:#F1DDBE;--ac:#8B23B2;--on:#FFFFFF;--scl:#8B23B2;--hi:#DAA4F3}
-[data-palette="autumn"]{--pal:#BE2D22;--pals:#F4DFC6;--ac:#F3A044;--on:#3A1E10;--scl:#BE2D22;--hi:#F69F4E}
-[data-palette="rude-olive"]{--pal:#2228A7;--pals:#F8DDC1;--ac:#8E0B28;--on:#FFFFFF;--scl:#8E0B28;--hi:#F8728B}
-[data-palette="periwinkle"]{--pal:#272C9D;--pals:#FBF1D0;--ac:#4348C0;--on:#FBF1D0;--scl:#4348C0;--hi:#A9ADFB}
-[data-palette="moss"]{--pal:#6C5F14;--pals:#F4EBD3;--ac:#E0A63A;--on:#3A2E08;--scl:#6C5F14;--hi:#E9CB48}
-[data-palette="forest"]{--pal:#456E3C;--pals:#F5F4F4;--ac:#DD3428;--on:#FFFFFF;--scl:#DB3327;--hi:#F66256}
-[data-palette="sky"]{--pal:#1B487F;--pals:#E3EFF1;--ac:#1982DC;--on:#FFFFFF;--scl:#0F6CBE;--hi:#A4D0FA}
-[data-palette="coffee"]{--pal:#744F33;--pals:#F4E0C4;--ac:#DD283F;--on:#FFFFFF;--scl:#DD283F;--hi:#F65670}
-[data-palette="tangerine"]{--pal:#C24A0C;--pals:#FBE0C8;--ac:#FF7A1A;--on:#2A1305;--scl:#C2410C;--hi:#FF9A45}
-[data-palette="acid"]{--pal:#15150F;--pals:#EEF6C9;--ac:#C4F546;--on:#15150F;--scl:#4C6605;--hi:#C4F546}
-[data-palette="grape"]{--pal:#1E0649;--pals:#F0E6FF;--ac:#BA97FA;--on:#21103F;--scl:#6738D7;--hi:#BA97FA}
-[data-palette="cherry"]{--pal:#1A1210;--pals:#FFE1E5;--ac:#F54761;--on:#1A1210;--scl:#D61632;--hi:#F6566E}
 
 /* Design x mode. Resolve "system" mode to light/dark in JS before setting
    data-mode (prefers-color-scheme), so first paint never flashes wrong. */
@@ -48,30 +27,11 @@
   transition-duration: 0.001ms !important;
 }
 
-/* (2026-10-28) One colour instead of a theme. The site is neutral; the
-   colour you pick (--pick, --pick-on for text on it) shows only on your
-   avatar letter, the ticker and small marks (dots, stars, numbers) through
-   --acct. Buttons and filled accents are the text colour; the tab bar is
-   glass. The palette ids stay (saved on accounts); each is now one colour. */
-[data-palette="lemons"]{--pick:#FFB300;--pick-on:#261A00}
-[data-palette="idea"]{--pick:#F84876;--pick-on:#201018}
-[data-palette="bloom"]{--pick:#7746F5;--pick-on:#FFFFFF}
-[data-palette="autumn"]{--pick:#D8342A;--pick-on:#FFFFFF}
-[data-palette="rude-olive"]{--pick:#9C1B3A;--pick-on:#FFFFFF}
-[data-palette="periwinkle"]{--pick:#5A60D8;--pick-on:#FFFFFF}
-[data-palette="moss"]{--pick:#1CBBA7;--pick-on:#092622}
-[data-palette="forest"]{--pick:#2F9A5A;--pick-on:#FFFFFF}
-[data-palette="sky"]{--pick:#2C65F5;--pick-on:#FFFFFF}
-[data-palette="coffee"]{--pick:#8A5A3A;--pick-on:#FFFFFF}
-[data-palette="tangerine"]{--pick:#EE7A2E;--pick-on:#2A1305}
-[data-palette="acid"]{--pick:#A7C414;--pick-on:#182100}
-[data-palette="grape"]{--pick:#5B34C7;--pick-on:#FFFFFF}
-[data-palette="cherry"]{--pick:#E8364F;--pick-on:#FFFFFF}
 [data-design][data-mode][data-palette]{
   --pal:var(--pick);--pals:color-mix(in srgb,var(--pick) 18%,var(--bg));
-  --ac:var(--fg);--on:var(--bg);--scl:var(--fg);--hi:#F2C14E;
+  --ac:var(--fg);--on:var(--bg);--scl:var(--pick);--hi:var(--pick);
   --acc:#ECE2D0;--onacc:#1E1B18;--bb:var(--fg);--bf:var(--bg);
-  --acct:color-mix(in srgb,var(--pick) 80%,var(--fg));
+  --acct:var(--pick);
   --chr-bg:color-mix(in srgb,var(--bg) 58%,transparent);--chr-fg:var(--fg);--chr-hi:var(--acct);--chr-act-bg:var(--fg);--chr-act-fg:var(--bg);
   --tk-bg:var(--pick);--tk-fg:var(--pick-on);--tk-b:transparent
 }

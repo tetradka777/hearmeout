@@ -205,7 +205,9 @@ export async function GET(request: NextRequest) {
   });
   const artistKey = (r: Row) => r.artist_id || r.artist || '';
 
-  const hours = Math.round((inRange.reduce((s, r) => s + (r.duration_ms || 0), 0) / 3600000) * 10) / 10;
+  const listenedMs = inRange.reduce((sum, play) => sum + (play.duration_ms || 0), 0);
+  const hours = Math.round(listenedMs / 360000) / 10;
+  const minutes = Math.round(listenedMs / 60000);
   const trackCount = inRange.length;
   const artistCount = new Set(inRange.map(artistKey).filter(Boolean)).size;
 
@@ -334,7 +336,7 @@ export async function GET(request: NextRequest) {
     periodSub: range.sub,
     comparisonPct,
     comparisonNote,
-    hours, trackCount, artistCount, newArtistCount, avgRating, peakHour,
+    hours, minutes, trackCount, artistCount, newArtistCount, avgRating, peakHour,
     topArtists, artistNames, topAlbums, heatmap: hourCounts, genreSplit, bars, recentPlays,
     calendar: { days, activeDays, totalDays, longestStreak, bestDay },
     seasonChips,
