@@ -3,8 +3,9 @@ import { Initial } from './ui/Initial';
 
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
-import { blurStyle } from '@/lib/imageColor';
 import { tintStyle } from '@/lib/imageColor';
+import { useNearViewport } from '@/lib/useNearViewport';
+import { computeMatch } from '@/lib/matchScore';
 import { formatRelative } from '@/lib/format';
 import { invitePath } from '@/lib/pendingInvite';
 import { PROFILE_TAB_EVENT } from '@/lib/uiEvents';
@@ -13,17 +14,19 @@ import { usePersonColor } from './ui/Visual';
 
 // A friend's photo with their real taste match and latest music timestamp.
 // Missing photos retain the person's existing colour and initial.
-export function FriendPlayerCard({ user, demo = false, pct }: { user: ApiUser; demo?: boolean; pct: number | null }) {
-  const { t, language, viewFriend } = useApp();
-  const { data: profile, failed } = useCachedJson<PublicProfile>(`/api/users/${user.id}`);
+export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?: boolean }) {
+  const { t, language, me, viewFriend } = useApp();
+  const [ref, near] = useNearViewport<HTMLButtonElement>();
+  const { data: profile, failed } = useCachedJson<PublicProfile>(near ? `/api/users/${user.id}` : null);
   // Hooks before the early return: a hook after it crashed the page (React
   // #300) when a demo profile turned out missing.
-  const color = usePersonColor(user);
+  const color = usePersonColor(user, near);
   if (demo && failed) return null; // a demo profile missing from this database
+  const pct = profile && me ? computeMatch(me.genres, profile.genres) : null;
   const play = profile?.nowPlaying || profile?.lastPlayed || null;
   return (
-    <button className="tile fc20 friend25" style={{ ...tintStyle(color), ...blurStyle(user.avatarUrl, 400) }} onClick={() => viewFriend(user.id)}>
-      {user.avatarUrl ? <span className="photo25" style={{ backgroundImage: `url('${user.avatarUrl}')` }} /> : <span className="initial25"><Initial name={user.name} /></span>}
+    <button ref={ref} className="tile fc20 friend25" style={tintStyle(color)} onClick={() => viewFriend(user.id)}>
+      {user.avatarUrl ? <span className="photo25" style={near ? { backgroundImage: `url('${user.avatarUrl}')` } : undefined} /> : <span className="initial25"><Initial name={user.name} /></span>}
       <span className="friend25text">
         <b className="nm">{user.name}</b>
         <span className="friend25meta">{pct != null && <span className="mt">{pct}% {t('home.matchWord')}</span>}{play && <time dateTime={play.startedAt}>{formatRelative(play.startedAt, language)}</time>}</span>

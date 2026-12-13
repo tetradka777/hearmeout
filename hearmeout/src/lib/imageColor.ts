@@ -3,9 +3,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
 import { artworkSurface } from './artworkColor';
-
-// Cache the rendered surface per image. Cross-origin failures keep the existing fallback.
-const cache = new Map<string, Promise<string | null>>();
+import { createArtworkColorCache } from './artworkColorCache';
 
 // Colours already worked out, kept in the browser (by picture, so it's the
 // same for every account): a cover's colour no longer costs a download on
@@ -46,45 +44,32 @@ function sampleImage(img: HTMLImageElement): string | null {
   context.drawImage(img, 0, 0, 24, 24);
   return artworkSurface(context.getImageData(0, 0, 24, 24).data);
 }
+const loadColor = createArtworkColorCache(src => new Promise(resolve => {
+  const known = storedColors().get(src);
+  if (known) { resolve(known); return; }
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.decoding = 'async';
+  const finish = (color: string | null) => {
+    clearTimeout(timer);
+    image.onload = null;
+    image.onerror = null;
+    if (color) remember(src, color);
+    resolve(color);
+  };
+  const timer = setTimeout(() => { finish(null); image.removeAttribute('src'); }, 8000);
+  image.onload = () => {
+    let color: string | null = null;
+    try { color = sampleImage(image); } catch { /* unreadable */ }
+    finish(color);
+  };
+  image.onerror = () => finish(null);
+  image.src = src;
+}));
+
 export function imageColor(url: string): Promise<string | null> {
-  // The smallest variant is plenty for a 24×24 sample (64 px ≈ 3 KB
-  // instead of the 300 px ≈ 35 KB cover).
-  const src = sizedImage(url, 24) ?? url;
-  let p = cache.get(src);
-  if (!p) {
-    const known = storedColors().get(src);
-    p = known ? Promise.resolve(known) : new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.decoding = 'async';
-      img.onload = () => {
-        let c: string | null = null;
-        try { c = sampleImage(img); } catch { /* unreadable */ }
-        if (c) remember(src, c);
-        resolve(c);
-      };
-      img.onerror = () => resolve(null);
-      img.src = src;
-    });
-    cache.set(src, p);
-  }
-  return p;
+  return loadColor(sizedImage(url, 24) ?? url);
 }
-
-// Colours for several pictures at once, by url (missing until known).
-export function useImageColors(urls: (string | null | undefined)[]): Record<string, string> {
-  const [colors, setColors] = useState<Record<string, string>>({});
-  const key = urls.filter(Boolean).join('|');
-  useEffect(() => {
-    let cancelled = false;
-    for (const u of key ? key.split('|') : []) {
-      imageColor(u).then((c) => { if (c && !cancelled) setColors((prev) => (prev[u] === c ? prev : { ...prev, [u]: c })); });
-    }
-    return () => { cancelled = true; };
-  }, [key]);
-  return colors;
-}
-
 // One picture's colour (null until known, or when it can't be read).
 export function useImageColor(url: string | null | undefined): string | null {
   const [color, setColor] = useState<{ url: string; c: string | null } | null>(null);

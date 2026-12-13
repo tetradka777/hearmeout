@@ -17,16 +17,14 @@ import { SocialBar } from '../ui/Social';
 import { socialKey } from '@/lib/socialClient';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
-import type { ApiUser, Device, FeedEvent, PublicProfile, RecapData } from '@/lib/types';
+import type { Device, FeedEvent, RecapData } from '@/lib/types';
 import { CoverArt } from '../ui/CoverArt';
 import { formatRelative } from '@/lib/format';
 import { MascotIcon } from '../redesign/icons';
 import { MATCH_FRIEND_EVENT } from '@/lib/uiEvents';
-import { useFriendScores } from '@/lib/useFriendScores';
 import { toLocale, quoted, type Language, type TranslationKey } from '@/lib/i18n';
 import { completedWeekRange, isoWeekNumber } from '@/lib/weeks';
 import { useCachedJson } from '@/lib/cachedJson';
-import { computeMatch } from '@/lib/matchScore';
 import { DEMO_PROFILES } from '@/lib/demoAccounts';
 import { RECAP_SEEN_EVENT, recapSeenWeek } from '@/lib/recapSeen';
 import { yearRecapOpen, yearRecapYear } from '@/lib/yearRecap';
@@ -230,7 +228,6 @@ function FeedSection() {
 
 function FriendsList() {
   const { t, me, showScreen } = useApp();
-  const scores = useFriendScores(me, 50);
   const demo = !!me && me.friends.length === 0;
   const people = demo ? DEMO_PROFILES : (me?.friends ?? []);
   if (!me) return null;
@@ -250,18 +247,11 @@ function FriendsList() {
         </div>
       )}
       <div className="hrow fr13row" style={{ marginTop: 12 }}>
-        {people.map((f) => <DemoAwareCard key={f.id} user={f} demo={demo} pct={scores[f.id]?.pct ?? null} myGenres={me.genres} />)}
+        {people.map((f) => <FriendPlayerCard key={f.id} user={f} demo={demo} />)}
         <AddFriendCard />
       </div>
     </div>
   );
-}
-
-// Demo profiles aren't friends, so their match comes from their profile.
-function DemoAwareCard({ user, demo, pct, myGenres }: { user: ApiUser; demo: boolean; pct: number | null; myGenres: Parameters<typeof computeMatch>[0] }) {
-  const profile = useCachedJson<PublicProfile>(demo ? `/api/users/${user.id}` : null).data;
-  const shown = demo ? (profile ? computeMatch(myGenres, profile.genres) : null) : pct;
-  return <FriendPlayerCard user={user} demo={demo} pct={shown} />;
 }
 
 // ----- Your day so far + rate what you played (two columns) -----
