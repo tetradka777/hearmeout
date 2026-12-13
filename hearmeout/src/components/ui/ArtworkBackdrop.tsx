@@ -3,6 +3,7 @@
 import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { blurStyle, useImageColor } from '@/lib/imageColor';
+import { artworkChrome } from '@/lib/artworkColor';
 
 export function ArtworkBackdrop({ image }: { image?: string | null }) {
   const color = useImageColor(image);
@@ -10,8 +11,7 @@ export function ArtworkBackdrop({ image }: { image?: string | null }) {
   useLayoutEffect(() => {
     const theme = document.createElement('meta');
     theme.name = 'theme-color';
-    const hue = color?.match(/^hsl\((\d+) /)?.[1];
-    theme.content = hue ? 'hsl(' + hue + ' 22% 13%)' : '#191817';
+    theme.content = artworkChrome(color);
     shell?.style.setProperty('--art54-chrome', theme.content);
     document.head.prepend(theme);
     return () => { theme.remove(); shell?.style.removeProperty('--art54-chrome'); };

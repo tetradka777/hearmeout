@@ -184,10 +184,8 @@ export function toneClass(key: string): string {
 }
 
 // The same tone as a colour value (for --tint and the like).
-// (--s1…--s6: the tones at full strength, since --tint is mixed down to a
-// plate.)
 export function toneColor(key: string): string {
-  return `var(--s${toneClass(key).slice(3)})`;
+  return `var(--c${toneClass(key).slice(3)})`;
 }
 
 // Any block on a plate of a picture's colour (a vote candidate, …).
