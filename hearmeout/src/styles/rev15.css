@@ -2506,3 +2506,48 @@ html,body{margin:0}
 .rd #plhost .mp-np .arl{position:relative}
 .rd #plhost .mplay,.rd .stars.rs{touch-action:pan-y pinch-zoom}
 .rd .fp20 .cv{touch-action:pinch-zoom}
+
+/* 58 · Explicit opaque surfaces for the Recap, Groups and Friends pilot. */
+.rd .tile.t-material58{
+  --material-fill:var(--material-bg,var(--material-neutral));
+  --material-on:var(--material-ink,var(--material-neutral-ink));
+  --material-sub:var(--material-muted,var(--material-neutral-muted));
+  --material-well:var(--material-inset,var(--material-neutral-inset));
+  --tbg:var(--material-fill);--tfg:var(--material-on);--fg:var(--material-on);
+  --bb:var(--material-on);--bf:var(--material-fill);--focus:var(--material-on);
+  background:var(--material-fill);color:var(--material-on);outline:0;
+}
+.rd .tile.t-material58[data-material-pending]:not(:focus-within){visibility:hidden}
+.rd button.tile.t-material58:focus-visible{outline-offset:-4px!important}
+.rd button.tile.t-material58:active{box-shadow:inset 0 0 0 2px var(--material-sub)}
+.rd .t-material58 :is(.muted,small,.k,.ar){color:var(--material-sub);opacity:1}
+.rd .t-material58 :is(h1,h2,b,.tt,.nm,.recap25head>.ic){color:inherit;text-shadow:none}
+.rd .t-material58 :is(.ev,.st15,.ce,.more,.nw){background:var(--material-well);color:var(--material-on)}
+.rd .t-material58 small.ev{color:var(--material-on)}
+.rd .t-material58 .st15>div+div{border-color:color-mix(in srgb,var(--material-on) 24%,var(--material-well))}
+.rd .t-material58 .avs .avt{box-shadow:0 0 0 2px var(--material-fill)}
+.rd .t-material58 .recap25count{color:var(--material-on);border-color:var(--material-sub);background:var(--material-well)}
+.rd .t-material58 :is(.btn:not(.ghost),.vb22,.sc){background:var(--material-on);color:var(--material-fill);border-color:var(--material-on)}
+.rd .t-material58 :is(.btn.ghost,.vb22.on){background:var(--material-well);color:var(--material-on);outline:1px solid var(--material-sub);outline-offset:-1px}
+.rd .t-material58 .btn.ghost[aria-pressed=true]{background:var(--material-on);color:var(--material-fill)}
+.rd .t-material58 .vb22.on .ic,.rd .t-material58 .cnt .ic{color:inherit}
+.rd .t-material58 .dots button{background:var(--material-well);border:1px solid var(--material-sub)}
+.rd .t-material58 .dots button.on{background:var(--material-on)}
+.rd .tile.recap25.t-material58,.rd .tile.friend25.t-solid58{
+  --material-neutral:var(--material-dark);
+  --material-neutral-ink:var(--material-dark-ink);
+  --material-neutral-muted:var(--material-dark-muted);
+  --material-neutral-inset:var(--material-dark-inset);
+}
+.rd .tile.friend25.t-material58{display:grid!important;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;gap:0}
+.rd .tile.friend25.t-material58 .photo25{width:100%;height:100%;object-fit:cover}
+.rd .tile.friend25.t-material58 .initial25{position:relative;grid-row:1;inset:auto;min-height:0;color:var(--material-on)}
+.rd .tile.friend25.t-material58 .friend25text{position:relative;grid-row:2;inset:auto;background:var(--material-fill);color:var(--material-on)}
+.rd .tile.friend25.t-material58 .friend25text::before,.rd .tile.friend25.t-material58 .friend25text::after{content:none}
+.rd .tile.friend25.t-material58 .friend25meta{color:var(--material-sub)}
+.rd .profile40 .profile44art{background:var(--material-accent)}
+.rd .profile44art .profile44photo{background-color:transparent}
+.rd .t-material58 .recap28discovery,.rd .fp20 .t-material58 .l .ar,.rd .gh23.t-material58 .g small{color:var(--material-sub)}
+.rd .gv22 .t-material58 .r .cnt{background:var(--material-well);color:var(--material-sub)}
+.rd .gv22 .t-material58 .r .cnt .ic{color:inherit}
+.rd .t-material58 .recap25head>.ic{opacity:1}

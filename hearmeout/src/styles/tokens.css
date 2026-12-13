@@ -53,3 +53,27 @@
   --award-locked-surface: #222938;
   --match-data: var(--pick);
 }
+
+/* Neutral and accent pairs for the media pilot. The app canvas stays --bg. */
+:root {
+  --material-paper: #F9F3E7;
+  --material-paper-ink: #262321;
+  --material-paper-muted: #625B50;
+  --material-paper-inset: #EFE5D4;
+  --material-dark: #151515;
+  --material-dark-ink: #FFF7EA;
+  --material-dark-muted: #D4CABC;
+  --material-dark-inset: #252525;
+  --material-accent: var(--pick);
+  --material-on-accent: var(--pick-on);
+  --material-neutral: var(--material-paper);
+  --material-neutral-ink: var(--material-paper-ink);
+  --material-neutral-muted: var(--material-paper-muted);
+  --material-neutral-inset: var(--material-paper-inset);
+}
+:root[data-mode="dark"] {
+  --material-neutral: var(--material-dark);
+  --material-neutral-ink: var(--material-dark-ink);
+  --material-neutral-muted: var(--material-dark-muted);
+  --material-neutral-inset: var(--material-dark-inset);
+}

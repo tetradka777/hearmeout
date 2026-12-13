@@ -5,7 +5,7 @@ import { createArtworkColorCache } from './artworkColorCache';
 test('colour sampling limits parallel work and shares queued requests', async () => {
   const starts: string[] = [];
   const finish = new Map<string, (color: string) => void>();
-  const getColor = createArtworkColorCache(url => new Promise(resolve => {
+  const getColor = createArtworkColorCache(url => new Promise<string>(resolve => {
     starts.push(url);
     finish.set(url, resolve);
   }), { limit: 2 });

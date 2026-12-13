@@ -4,8 +4,7 @@ import { Initial } from './ui/Initial';
 import { useApp } from '@/lib/AppContext';
 import { useAlbums } from '@/lib/useAlbum';
 import { useSwipeDeck } from '@/lib/useSwipeDeck';
-import { blurStyle } from '@/lib/imageColor';
-import { sizedImage } from '@/lib/imageSize';
+import { useImageMaterial } from '@/lib/imageColor';
 import { fmtHours } from '@/lib/numberFormat';
 import { shortTitle, userAvatarStyle } from '@/lib/format';
 import { pluralForKey } from '@/lib/i18n';
@@ -19,7 +18,7 @@ const Face = ({ u }: { u: { name: string; avatarUrl: string | null } }) => (
 );
 
 // The album-of-the-month vote, made like "picks from friends": one candidate
-// at a time over its blurred cover — swipe the cover or tap the dots — with
+// at a time on its own colour surface — swipe the cover or tap the dots — with
 // its votes, the faces of the members who voted for it and the vote button.
 export function GroupVoteCard({ vote, title, ends, onVote }: {
   vote: GroupVoteState;
@@ -30,6 +29,9 @@ export function GroupVoteCard({ vote, title, ends, onVote }: {
   const { t, language, openAlbum, spotifyCovers } = useApp();
   const known = useAlbums(vote.candidates.map((c) => c.albumId));
   const deck = useSwipeDeck(known.length);
+  const currentAlbum = known[deck.i]?.album;
+  const cover = currentAlbum ? spotifyCovers[currentAlbum.id] || currentAlbum.cover : undefined;
+  const { style, pending } = useImageMaterial(cover);
   const total = vote.candidates.reduce((s, c) => s + c.count, 0);
 
   const head = (
@@ -42,16 +44,15 @@ export function GroupVoteCard({ vote, title, ends, onVote }: {
     return (
       <section className="sh14 gv22">
         {head}
-        <div className="tile t-ink glow group41empty"><p className="muted" style={{ fontWeight: 600, margin: 0 }}>{t('groups.noCandidates')}</p></div>
+        <div className="tile t-ink group41empty"><p className="muted" style={{ fontWeight: 600, margin: 0 }}>{t('groups.noCandidates')}</p></div>
       </section>
     );
   }
-  if (!known.length) return <section className="sh14 gv22">{head}<div className="tile t-ink glow crd0" /></section>;
+  if (!known.length) return <section className="sh14 gv22">{head}<div className="tile t-ink crd0" /></section>;
 
   const { i, many, show } = deck;
   const { id, album } = known[i];
   const c = vote.candidates.find((x) => x.albumId === id)!;
-  const cover = spotifyCovers[album.id] || album.cover;
   const voters: ApiUser[] = c.voters ?? [];
   const mine = vote.myVote === id;
   const pct = total ? Math.round((c.count / total) * 100) : 0;
@@ -63,7 +64,7 @@ export function GroupVoteCard({ vote, title, ends, onVote }: {
   return (
     <section className="sh14 fp20 gv22">
       {head}
-      <div className="tile bh15 crd" style={blurStyle(cover ? sizedImage(cover, 150) ?? cover : null)}>
+      <div className="tile t-material58 crd" style={style} data-material-pending={pending || undefined}>
         <div key={id} className={deck.inClass} style={deck.inStyle}>
           <div className="l">
             <button className={`cv${many ? ' sw' : ''}`} aria-label={album.title} {...deck.handlers} onClick={() => { if (deck.tapped()) openAlbum(album.id); }}>

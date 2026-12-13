@@ -13,7 +13,8 @@ import { userAvatarStyle, formatRelative } from '@/lib/format';
 import { toLocale, pluralForKey, type Language } from '@/lib/i18n';
 import { CoverWall } from '../ui/Visual';
 import { useCachedJson } from '@/lib/cachedJson';
-import { blurStyle } from '@/lib/imageColor';
+import { useImageMaterial } from '@/lib/imageColor';
+import { useNearViewport } from '@/lib/useNearViewport';
 
 // vGroups() "since march": the month, plus the year outside the current one.
 // German keeps its capitalised nouns; the rest are lowercased like the
@@ -33,7 +34,7 @@ function LeadingVote({ albumId }: { albumId: string }) {
 }
 
 // A group card over its picture (its own cover, else its top album, else
-// the latest rated), blurred under a dark haze: the cover square on the
+// the latest rated), with a sampled surface: the cover square on the
 // left, the name, faces and this week's hours beside it, and the latest
 // thing that happened under them.
 function GroupCard({ g }: { g: GroupSummary }) {
@@ -45,8 +46,10 @@ function GroupCard({ g }: { g: GroupSummary }) {
   const topAlbum = useAlbum(g.coverAlbumIds?.[0] ?? null);
   const albumCover = (x: typeof topAlbum) => (x ? spotifyCovers[x.id] || x.cover || null : null);
   const pic = g.cover || albumCover(topAlbum) || albumCover(lastAlbum);
+  const [ref, near] = useNearViewport<HTMLButtonElement>();
+  const { style, pending } = useImageMaterial(pic, near);
   return (
-    <button className={`tile gc23 bh15${pic ? '' : ' np'}`} style={blurStyle(pic)} onClick={() => viewGroup(g.id)}>
+    <button ref={ref} className="tile gc23 t-material58" style={style} data-material-pending={pending || undefined} onClick={() => viewGroup(g.id)}>
       <span className="top">
         <CoverArt url={pic ?? undefined} fallbackLetter={g.name[0]?.toUpperCase() || '?'} className="cov" px={120} />
         <span className="g">

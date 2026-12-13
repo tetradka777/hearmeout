@@ -1,11 +1,11 @@
-type Result = { color: string | null; retryAt: number };
+type Result<T> = { color: T | null; retryAt: number };
 
-export function createArtworkColorCache(
-  load: (url: string) => Promise<string | null>,
+export function createArtworkColorCache<T>(
+  load: (url: string) => Promise<T | null>,
   { limit = 4, capacity = 800, retryMs = 60_000, now = Date.now } = {},
 ) {
-  const values = new Map<string, Result>();
-  const pending = new Map<string, Promise<string | null>>();
+  const values = new Map<string, Result<T>>();
+  const pending = new Map<string, Promise<T | null>>();
   const queue: (() => void)[] = [];
   let active = 0;
 
@@ -13,7 +13,7 @@ export function createArtworkColorCache(
     while (active < limit && queue.length) queue.shift()?.();
   }
 
-  return (url: string): Promise<string | null> => {
+  return (url: string): Promise<T | null> => {
     const running = pending.get(url);
     if (running) return running;
     const cached = values.get(url);
@@ -25,7 +25,7 @@ export function createArtworkColorCache(
       }
     }
 
-    const queued = new Promise<string | null>(resolve => {
+    const queued = new Promise<T | null>(resolve => {
       queue.push(() => {
         active++;
         void Promise.resolve().then(() => load(url)).catch(() => null).then(color => {

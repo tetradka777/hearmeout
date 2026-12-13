@@ -481,7 +481,7 @@ export function ProfileScreen(_props: { device: Device }) {
       <div className="profile51header">
       <div className="phd14 ph16 profile40">
         <div className="profile40art profile44art" aria-hidden="true">
-          <span className="profile44photo" style={userAvatarStyle(me)}>{!me.avatarUrl && <Initial name={me.name} />}</span>
+          {me.avatarUrl && <span className="profile44photo" style={userAvatarStyle(me)} />}
         </div>
         <button className="avwrap" onClick={() => setViewingAvatar(true)} aria-label={t('profile.viewPhoto')}>
           <span className="avt lgA" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>

@@ -58,7 +58,7 @@ const HUE_BINS = 24;
 
 // Select an area of the image in OKLab before averaging. Complementary hues
 // never cancel each other, and a tiny coloured detail can't tint a grey cover.
-export function artworkSurface(pixels: Uint8ClampedArray): string | null {
+export function extractArtworkColors(pixels: Uint8ClampedArray) {
   const bins = Array.from({ length: HUE_BINS }, () => ({ area: 0, weight: 0, lightness: 0, a: 0, b: 0 }));
   let area = 0;
   let lightness = 0;
@@ -94,13 +94,48 @@ export function artworkSurface(pixels: Uint8ClampedArray): string | null {
     if (combined.area >= area * .10 && combined.weight > dominant.weight) dominant = combined;
   }
   const sourceLightness = dominant.weight ? dominant.lightness / dominant.weight : lightness / area;
-  // Keep the relative lightness of pale and dark covers with room for cream text.
-  const surfaceLightness = Math.min(.48, .33 + sourceLightness * .17);
-  if (!dominant.weight) return surfaceHex(surfaceLightness, 0, 0);
-  const a = dominant.a / dominant.weight;
-  const b = dominant.b / dominant.weight;
-  const chromaScale = Math.min(1, .155 / Math.hypot(a, b));
-  return surfaceHex(surfaceLightness, a * chromaScale, b * chromaScale);
+  const a = dominant.weight ? dominant.a / dominant.weight : 0;
+  const b = dominant.weight ? dominant.b / dominant.weight : 0;
+  const legacyScale = Math.min(1, .155 / Math.hypot(a, b));
+  // Keep the existing dark grade for consumers that still use cream text.
+  const legacy = surfaceHex(Math.min(.48, .33 + sourceLightness * .17), a * legacyScale, b * legacyScale);
+  // A soft shoulder at each end keeps near-black and near-white covers separate
+  // from page chrome while leaving the source hue and relative lightness intact.
+  const surface = surfaceHex(.18 + sourceLightness * .76, a * .88, b * .88);
+  return { source: surfaceHex(sourceLightness, a, b), legacy, surface };
+}
+
+export function artworkSurface(pixels: Uint8ClampedArray): string | null {
+  return extractArtworkColors(pixels)?.legacy ?? null;
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map(i => linear[parseInt(hex.slice(i, i + 2), 16)]);
+  return .2126 * r + .7152 * g + .0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const x = luminance(a) + .05, y = luminance(b) + .05;
+  return Math.max(x, y) / Math.min(x, y);
+}
+
+export function artworkMaterial(surface: string) {
+  const lightInk = '#FFFAF1';
+  const darkInk = '#10100F';
+  // The warm inks are preferred. A neutral endpoint covers the small range
+  // in which neither warm ink reaches 4.5:1.
+  const ink = contrast(darkInk, surface) >= contrast(lightInk, surface) ? darkInk : lightInk;
+  const text = contrast(ink, surface) >= 4.5 ? ink : luminance(surface) >= .179 ? '#000000' : '#FFFFFF';
+  const darkText = text === darkInk || text === '#000000';
+  const rgb = [1, 3, 5].map(i => linear[parseInt(surface.slice(i, i + 2), 16)]);
+  const { lightness, a, b } = toLab(rgb[0], rgb[1], rgb[2]);
+  // Move the inset away from the ink, so it remains legible with the same pair.
+  const insetLightness = Math.min(.99, Math.max(.02, lightness + (darkText ? .055 : -.055)));
+  const inset = surfaceHex(insetLightness, a, b);
+  const textLab = darkText ? .15 : .97;
+  const soft = surfaceHex(textLab + (lightness - textLab) * .19, a * .18, b * .18);
+  const secondary = Math.min(contrast(soft, surface), contrast(soft, inset)) >= 4.5 ? soft : text;
+  return { surface, inset, text, secondary };
 }
 
 export function artworkChrome(surface: string | null): string {

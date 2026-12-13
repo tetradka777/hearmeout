@@ -12,7 +12,7 @@ import { userAvatarStyle, formatRelative } from '@/lib/format';
 import { toLocale, pluralForKey } from '@/lib/i18n';
 import { CoverArt } from '../ui/CoverArt';
 import { invalidateJson, useCachedJson } from '@/lib/cachedJson';
-import { blurStyle } from '@/lib/imageColor';
+import { useImageMaterial } from '@/lib/imageColor';
 import { sinceLabel } from './GroupsScreen';
 
 // Group page (spec 6.6): a real full-screen route reached via viewGroup,
@@ -31,6 +31,16 @@ export function GroupScreen({ device: _device }: { device: Device }) {
   // opens at once; after a change here the answer is fetched again.
   const groupQuery = useCachedJson<GroupDetail>(groupId ? `/api/groups/${groupId}?period=${period}` : null);
   const detail = groupQuery.data;
+  const albumMeta = (id: string) => liveAlbums[id] || albums.find((x) => x.id === id);
+  const coverOf = (id: string | undefined, fallback?: string | null) => {
+    const album = id ? albumMeta(id) : undefined;
+    return (album ? spotifyCovers[album.id] || album.cover : null) || fallback || null;
+  };
+  const heroCover = coverOf(detail?.topAlbums[0]?.albumId);
+  const heroBg = detail?.cover || heroCover;
+  const actCover = coverOf(detail?.activity[0]?.albumId, detail?.activity[0]?.cover);
+  const heroMaterial = useImageMaterial(heroBg);
+  const activityMaterial = useImageMaterial(actCover);
   const load = () => { groupQuery.reload(); };
   useEffect(() => { setCoverOpen(false); setLeavingConfirm(false); setInviteErr(''); setInviteHandle(''); setPeriod('month'); }, [groupId]);
 
@@ -90,32 +100,19 @@ export function GroupScreen({ device: _device }: { device: Device }) {
   const totalHours = detail.leaderboard.reduce((s, r) => s + r.hours, 0);
   const totalRatingsThisMonth = detail.memberStats.reduce((s, m) => s + m.ratingsMonth, 0);
   const groupAvgScore = detail.memberStats.length ? detail.memberStats.reduce((s, m) => s + m.avgScore, 0) / detail.memberStats.length : 0;
-  const albumMeta = (id: string) => liveAlbums[id] || albums.find((x) => x.id === id);
   const voteMonth = new Date(`${detail.vote.monthKey}-01T12:00:00`);
   const voteEnd = new Date(voteMonth.getFullYear(), voteMonth.getMonth() + 1, 0);
   const openMember = (id: string) => { if (id !== me.id) viewFriend(id); };
   const Av = ({ u }: { u: { name: string; avatarUrl: string | null } }) => <span className="dot" style={userAvatarStyle(u)}>{!u.avatarUrl && <Initial name={u.name} />}</span>;
 
-  const heroCovers = detail.topAlbums.slice(0, 3);
-  // The page's top card over its best album's cover, blurred.
-  const heroAlbum = heroCovers[0] ? albumMeta(heroCovers[0].albumId) : undefined;
-  const heroCover = heroAlbum ? spotifyCovers[heroAlbum.id] || heroAlbum.cover : null;
-  const heroBg = detail.cover || heroCover;
   // Albums to pick the cover from: the group's month, its latest ratings,
   // then your own latest.
   const coverChoices = [...new Set([...detail.topAlbums.map((x) => x.albumId), ...detail.activity.map((x) => x.albumId), ...myRatings.slice(0, 12).map((r) => r.albumId)])].slice(0, 18);
-  const coverOf = (id: string | undefined, fallback?: string | null) => {
-    const a = id ? albumMeta(id) : undefined;
-    return (a ? spotifyCovers[a.id] || a.cover : null) || fallback || null;
-  };
-  const actCover = coverOf(detail.activity[0]?.albumId, detail.activity[0]?.cover);
 
   return (
     <>
 
-      {/* Hero: the group's name, members and numbers over its cover (its own
-          picture, or the best album of the month), blurred. */}
-      <div className={`tile bh15 gh23 group41${heroBg ? '' : ' np'}`} style={blurStyle(heroBg, 300)}>
+      <div className="tile gh23 group41 t-material58" style={heroMaterial.style} data-material-pending={heroMaterial.pending || undefined}>
         <div className="top">
           <span className="k">{t('groups.privateGroup')} · {t('groups.since', { date: sinceLabel(detail.createdAt, language) })}</span>
           <button className="ce" onClick={() => setCoverOpen(true)}><i className="ic ic-pic" aria-hidden="true" /> {t('groups.coverEdit')}</button>
@@ -171,7 +168,7 @@ export function GroupScreen({ device: _device }: { device: Device }) {
       <div className="bento b3">
 
         {/* Latest ratings as covers you swipe through, over the latest one. */}
-        <div className={`tile s3 ${actCover ? 'bh15' : 'nt23'}`} style={blurStyle(actCover)}>
+        <div className="tile s3 t-material58" style={activityMaterial.style} data-material-pending={activityMaterial.pending || undefined}>
           <h2>{t('groups.activity')}</h2>
           {detail.activity.length ? (
             <div className="hrow act13">

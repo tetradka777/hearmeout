@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artworkChrome, artworkSurface } from './artworkColor';
+import { artworkChrome, artworkMaterial, artworkSurface, extractArtworkColors } from './artworkColor';
 import { recapColors } from './recapTone';
 
 function swatch(colors: [number, number, number, number][]) {
@@ -49,5 +49,39 @@ test('pastels, saturated artwork and recap tones have room for cream text', () =
     const [surface, deep] = recapColors({ topGenres: [{ genre, pct: 100 }], topArtists: [] });
     assert(ratio('#EEE5D6', surface) >= 4.5, genre);
     assert(luminance(deep) < luminance(surface));
+  }
+});
+
+test('adaptive materials keep light covers light and maintain contrast in both surfaces', () => {
+  const warm = [255, 215, 136, 255];
+  const pastel = [247, 188, 216, 255];
+  const black = [12, 12, 12, 255];
+  const samples = [warm, pastel, black];
+  for (const r of [0, 64, 128, 192, 255]) {
+    for (const g of [0, 64, 128, 192, 255]) {
+      for (const b of [0, 64, 128, 192, 255]) samples.push([r, g, b, 255]);
+    }
+  }
+  for (const sample of samples) {
+    const extracted = extractArtworkColors(new Uint8ClampedArray(sample))!;
+    const { surface, inset, text, secondary } = artworkMaterial(extracted.surface);
+    for (const fg of [text, secondary]) {
+      for (const bg of [surface, inset]) {
+        assert(Math.max(ratio(fg, bg), ratio(bg, fg)) >= 4.5, `${sample}: ${fg} on ${bg}`);
+      }
+    }
+  }
+  for (const sample of [warm, pastel]) {
+    const { surface, legacy } = extractArtworkColors(new Uint8ClampedArray(sample))!;
+    assert(luminance(surface) > .45);
+    assert(luminance(legacy) < .16);
+  }
+  const neutral = extractArtworkColors(new Uint8ClampedArray(black))!.surface;
+  assert.match(neutral, /^#([0-9a-f]{2})\1\1$/);
+  assert(luminance(neutral) < .03);
+  for (const extreme of ['#FFFFFF', '#C4FCF5', '#000000']) {
+    const { inset, text } = artworkMaterial(extreme);
+    assert.match(inset, /^#[0-9a-f]{6}$/);
+    assert(Math.max(ratio(text, inset), ratio(inset, text)) >= 4.5);
   }
 });
