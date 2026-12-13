@@ -79,7 +79,10 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
   const move = (dx: number, animate: boolean) => {
     const el = bar.current;
     if (!el) return;
-    el.style.transition = animate ? 'transform .25s ease, opacity .25s ease' : 'none';
+    const motion = document.documentElement.dataset.motion !== 'off'
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.style.transition = animate && motion ? 'transform 140ms ease-out, opacity 140ms ease-out' : 'none';
+    if (!motion) dx = 0;
     el.style.transform = dx ? `translateX(${dx}px)` : '';
     el.style.opacity = dx ? String(Math.max(0.35, 1 - Math.abs(dx) / 260)) : '';
   };
@@ -110,14 +113,8 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
     const speed = Math.abs(d.dx) / Math.max(1, performance.now() - d.t);
     const go = Math.abs(d.dx) >= SWIPE || (Math.abs(d.dx) >= 24 && speed >= FLICK);
     if (!go) { move(0, true); return; }
-    const dir = d.dx < 0 ? -1 : 1;
-    // Out to the side, the track changes, back in from the other side.
-    move(dir * 160, true);
-    setTimeout(() => {
-      if (dir < 0) { if (!forward()) { move(0, true); return; } } else prev();
-      move(-dir * 60, false);
-      requestAnimationFrame(() => move(0, true));
-    }, 180);
+    if (d.dx < 0) forward(); else prev();
+    move(0, true);
   };
 
   return (

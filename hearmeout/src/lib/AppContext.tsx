@@ -1373,14 +1373,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (screen === 'recap' && (period === 'day' || period === 'week' || period === 'month' || period === 'season' || period === 'year')) {
           snap.recapPeriod = period;
         }
-        // A direct visit must itself be a valid Back destination.
-        window.history.replaceState(snap, '', window.location.href);
+        // On the first effect the router can still be installing its history
+        // wrappers. Keep its entry state so Back can restore without a reload.
+        window.history.replaceState({ ...window.history.state, ...snap }, '', window.location.href);
         restore(snap);
       } else {
         // No deep link — seed this very first entry with a real snapshot
         // too, so going back to it later restores 'catalog' the normal way
         // instead of relying on the no-activeScreen fallback above.
-        replaceScreenHistory({ activeScreen: 'catalog' });
+        const snap: ScreenSnapshot = { activeScreen: 'catalog', hmoDepth: 0 };
+        window.history.replaceState({ ...window.history.state, ...snap }, '', window.location.href);
       }
     } else {
       // Browsers preserve history.state across reloads: restore its entity

@@ -1,7 +1,7 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { userAvatarStyle } from '@/lib/format';
 import type { ScreenName } from '@/lib/types';
@@ -57,12 +57,25 @@ const TAB_ICON: Partial<Record<ScreenName, ReactNode>> = {
   catalog: <HomeIcon />, match: <PeopleIcon />, groups: <GroupsIcon />,
 };
 
+function isEditing(element: Element | null) {
+  return element instanceof HTMLElement && (element.isContentEditable
+    || element.matches('textarea, input:not([readonly]):is(:not([type]),[type=text],[type=search],[type=email],[type=url],[type=tel],[type=password],[type=number])'));
+}
+
+function focusNavButton(event: MouseEvent<HTMLElement>) {
+  const button = (event.target as Element).closest('button');
+  if (!button || event.button !== 0) return;
+  event.preventDefault();
+  button.focus({ preventScroll: true });
+}
+
 export function RedesignShell({ children }: { children: ReactNode }) {
   const { me, t, state, showScreen, goBack, openAlbum, friendRequests } = useApp();
   // "Rate" opens the album/rate screen for the album last looked at
   // (prototype: go('rate') with S.album), not the ratings history.
   const goToNavItem = (screen: ScreenName) => (screen === 'rate' ? openAlbum(state.currentAlbumId) : showScreen(screen));
   const screen = state.activeScreen;
+  const shellRef = useRef<HTMLDivElement>(null);
   const root = ['catalog', 'groups', 'profile', 'match'].includes(screen);
   const immersive = screen === 'recap' || state.justRegistered;
   const fallback: Partial<Record<ScreenName, ScreenName>> = {
@@ -74,17 +87,50 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const brand = root
     ? <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>
     : <button className="back47" aria-label={t('artist.back')} onClick={() => goBack(fallback[screen] ?? 'catalog')}><i className="arr47" /></button>;
-  useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'theme-color';
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const meta = document.querySelector<HTMLMetaElement>('#hmo-theme-color');
+    if (!shell || !meta) return;
     const html = document.documentElement;
-    const sync = () => { meta.content = html.dataset.mode === 'dark' ? '#191817' : '#F6EFE0'; };
+    const sync = () => {
+      const color = getComputedStyle(shell).getPropertyValue('--shell-top').trim();
+      if (!color) return;
+      meta.content = color;
+      html.style.setProperty('--shell-effective', color);
+    };
     sync();
-    const artworkTheme = document.head.querySelector('meta[name="theme-color"]:not([media])');
-    if (artworkTheme) artworkTheme.after(meta); else document.head.prepend(meta);
     const observer = new MutationObserver(sync);
-    observer.observe(html, { attributes: true, attributeFilter: ['data-mode'] });
-    return () => { observer.disconnect(); meta.remove(); };
+    observer.observe(html, { attributeFilter: ['data-mode', 'data-design'] });
+    observer.observe(shell, { attributeFilter: ['style', 'data-view'] });
+    return () => {
+      observer.disconnect();
+      html.style.removeProperty('--shell-effective');
+      meta.content = getComputedStyle(html).getPropertyValue('--bg').trim();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    if (process.env.NODE_ENV === 'development' && document.documentElement.dataset.dockMaterial === 'glass') {
+      shell.dataset.dockMaterial = 'glass';
+    }
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const syncKeyboard = () => {
+      const keyboard = viewport.scale < 1.05 && isEditing(document.activeElement)
+        && document.documentElement.clientHeight - viewport.height > 100;
+      shell.toggleAttribute('data-keyboard', keyboard);
+    };
+    viewport.addEventListener('resize', syncKeyboard);
+    document.addEventListener('focusin', syncKeyboard);
+    // At focusout activeElement can still be the outgoing field.
+    const afterBlur = () => queueMicrotask(syncKeyboard);
+    document.addEventListener('focusout', afterBlur);
+    return () => {
+      viewport.removeEventListener('resize', syncKeyboard);
+      document.removeEventListener('focusin', syncKeyboard);
+      document.removeEventListener('focusout', afterBlur);
+    };
   }, []);
   const inbox = screen === 'notifications';
   const navItems = useNavItems();
@@ -98,8 +144,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const barShown = hasPlayer && !trackInView;
 
   return (
-    <div data-view={screen} className={`rd${hasPlayer ? ' hasmp' : ''}`}>
-      <div className="status54" aria-hidden="true" />
+    <div ref={shellRef} data-view={screen} data-root-nav={root && !immersive ? '' : undefined} className={`rd${hasPlayer ? ' hasmp' : ''}`}>
       {/* Keyboard users skip the menus straight to the screen (shown on focus).
           A button, not an #main link: a hash change would add a history
           entry, and back/forward drive the screen here. */}
@@ -109,7 +154,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {!immersive && <>
       <div className="nav">
         {brand}
-        {!inbox && <nav aria-label={t('nav.main')}>
+        {!inbox && <nav aria-label={t('nav.main')} onMouseDown={focusNavButton}>
           {navItems.map((item) => (
             <button key={item.screen} onPointerEnter={() => warmScreen(item.screen)} onPointerDown={() => warmScreen(item.screen)} onFocus={() => warmScreen(item.screen)} className={activeGroup === item.screen ? 'on' : ''} aria-current={activeGroup === item.screen ? 'page' : undefined} onClick={() => goToNavItem(item.screen)}>
               {t(item.labelKey)}
@@ -131,7 +176,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
 
       </>}
 
-      <main className="fade" id="main" tabIndex={-1}>{children}</main>
+      <main id="main" tabIndex={-1}>{children}</main>
       </div>
 
       {/* Phone: the bottom menu, with the preview bar sliding out of its top

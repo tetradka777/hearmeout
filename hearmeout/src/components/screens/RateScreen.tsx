@@ -109,7 +109,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
     if (!el || !anchor) return;
     const stick = parseFloat(getComputedStyle(el).top) || 0;
     const natural = anchor.getBoundingClientRect().top + window.scrollY;
-    if (window.scrollY > natural - stick) requestAnimationFrame(() => window.scrollTo({ top: natural - stick }));
+    if (window.scrollY > natural - stick) window.scrollTo({ top: natural - stick, behavior: 'instant' });
   };
   useEffect(() => { setOpenTrack(null); setSharing(false); setTab('rate'); }, [state.currentAlbumId]);
 

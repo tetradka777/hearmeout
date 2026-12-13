@@ -1,71 +1,65 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Component, type ReactNode } from 'react';
 
-// Each page remembers how far down you were: going to another section and
-// back (or Back in the browser) returns to the same place instead of the
-// top. A page is a screen plus what it shows (this album, this friend), so
-// a different album still opens at the top. The position is recorded while
-// you scroll; when a page comes back it's restored, waiting a moment if
-// its content is still too short to reach that far (and giving up as soon
-// as you scroll yourself).
-const positions = new Map<string, number>();
-const WAIT_MS = 1500;
+const SCROLL_KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
 
-export function useScrollMemory(pageKey: string): void {
-  const current = useRef(pageKey);
-  const restoring = useRef(false);
+// Snapshot at commit, while the outgoing page still has its original height.
+// The outlet itself stays mounted, so switching pages preserves local state.
+export class ScrollMemory extends Component<{ pageKey: string; children: ReactNode }> {
+  private positions = new Map<string, number>();
+  private cancelRestore?: () => void;
+  private previousRestoration?: ScrollRestoration;
 
-  // The page being left: its position is read while it's still on screen
-  // (this render runs before the switch is committed). Scroll events alone
-  // aren't enough: they only fire when the browser draws a frame.
-  const rendered = useRef(pageKey);
-  // eslint-disable-next-line react-hooks/refs
-  if (rendered.current !== pageKey) {
-    // eslint-disable-next-line react-hooks/refs
-    if (!restoring.current && typeof window !== 'undefined') positions.set(rendered.current, window.scrollY);
-    // eslint-disable-next-line react-hooks/refs
-    rendered.current = pageKey;
+  componentDidMount() {
+    this.previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
   }
 
-  useEffect(() => {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    const onScroll = () => {
-      if (!restoring.current) positions.set(current.current, window.scrollY);
-    };
-    const stopRestoring = () => { restoring.current = false; };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('wheel', stopRestoring, { passive: true });
-    window.addEventListener('touchstart', stopRestoring, { passive: true });
-    window.addEventListener('keydown', stopRestoring);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wheel', stopRestoring);
-      window.removeEventListener('touchstart', stopRestoring);
-      window.removeEventListener('keydown', stopRestoring);
-    };
-  }, []);
+  getSnapshotBeforeUpdate(previous: Readonly<{ pageKey: string }>) {
+    if (previous.pageKey === this.props.pageKey) return null;
+    if (!this.cancelRestore) this.positions.set(previous.pageKey, Math.max(0, window.scrollY));
+    return this.positions.get(this.props.pageKey) ?? 0;
+  }
 
-  useLayoutEffect(() => {
-    current.current = pageKey;
-    const target = positions.get(pageKey) ?? 0;
-    window.scrollTo(0, target);
-    if (target === 0 || Math.abs(window.scrollY - target) < 2) { restoring.current = false; return; }
-    // The page isn't tall enough yet (still loading): keep trying.
-    restoring.current = true;
-    const started = performance.now();
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      if (!restoring.current || current.current !== pageKey) return;
-      window.scrollTo(0, target);
-      if (Math.abs(window.scrollY - target) < 2 || performance.now() - started > WAIT_MS) {
-        restoring.current = false;
-        positions.set(pageKey, window.scrollY);
-        return;
-      }
-      timer = setTimeout(tick, 50);
+  componentDidUpdate(_previous: Readonly<{ pageKey: string }>, _state: unknown, target: number | null) {
+    if (target === null) return;
+    this.cancelRestore?.();
+    window.scrollTo({ top: target, behavior: 'instant' });
+    if (target < 2 || window.scrollY >= target - 2) return;
+    const content = document.querySelector<HTMLElement>('.shell59screen:not([hidden])');
+    if (!content) return;
+    const observer = new ResizeObserver(() => {
+      const scroller = document.scrollingElement;
+      if (!scroller || scroller.scrollHeight - scroller.clientHeight < target - 2) return;
+      window.scrollTo({ top: target, behavior: 'instant' });
+      this.cancelRestore?.();
+    });
+    const onKey = (event: KeyboardEvent) => { if (SCROLL_KEYS.has(event.key)) this.cancelRestore?.(); };
+    const onInput = () => this.cancelRestore?.();
+    const timeout = window.setTimeout(onInput, 1500);
+    this.cancelRestore = () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      window.removeEventListener('wheel', onInput);
+      window.removeEventListener('pointerdown', onInput);
+      window.removeEventListener('touchstart', onInput);
+      window.removeEventListener('keydown', onKey);
+      this.cancelRestore = undefined;
     };
-    timer = setTimeout(tick, 50);
-    return () => { clearTimeout(timer); restoring.current = false; };
-  }, [pageKey]);
+    observer.observe(content);
+    window.addEventListener('wheel', onInput, { passive: true });
+    window.addEventListener('pointerdown', onInput, { passive: true });
+    window.addEventListener('touchstart', onInput, { passive: true });
+    window.addEventListener('keydown', onKey);
+  }
+
+  componentWillUnmount() {
+    this.cancelRestore?.();
+    if (this.previousRestoration) history.scrollRestoration = this.previousRestoration;
+  }
+
+  render() {
+    return this.props.children;
+  }
 }

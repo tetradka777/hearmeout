@@ -5,6 +5,7 @@ import { resolveAlbum } from '@/lib/resolveAlbum';
 import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { FanClubPanel } from './FanClubScreen';
 import { useEffect, useMemo, useState } from 'react';
+import { useTabRail } from '@/lib/useTabRail';
 import { sizedImage } from '@/lib/imageSize';
 import { blurStyle } from '@/lib/imageColor';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
@@ -64,6 +65,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const [trackRetry, setTrackRetry] = useState(0);
   const [savingMembership, setSavingMembership] = useState(false);
   const [tab, setTab] = useState<ArtistTab>(state.viewingFanClub?.id === art?.id && !!art ? 'club' : 'popular');
+  const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'artist' && !!art?.id);
   const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(null);
   // null = not loaded; configured=false = no Ticketmaster key on the server.
   const [concerts, setConcerts] = useState<{ configured: boolean; list: Concert[] } | 'error' | null>(null);
@@ -386,7 +388,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
           </>}
           {communityScore && <div><dt>{t('artist.communityTile', { count: communityScore.count })}</dt><dd>{fmt1(communityScore.avg)}</dd></div>}
         </dl>}
-        <div className="section51tabs artist51tabs" role="group" aria-label={art.name}>
+        <div className="section51tabs artist51tabs" ref={tabsRef} role="group" aria-label={art.name}>
           {TABS.map((tb) => (
             <button key={tb.key} aria-pressed={tab === tb.key} onClick={() => setTab(tb.key)}>{tb.label}</button>
           ))}

@@ -2296,17 +2296,6 @@ html,body{margin:0}
 /* Search, inbox and compact page chrome. */
 :root[data-mode=light]{color-scheme:light}
 :root[data-mode=dark]{color-scheme:dark}
-.rd .status54{display:none}
-.rd:is([data-view=artist],[data-view=rate]) :is(.nav,.mobtop,.artist51tabs,.alp17 .atp23.pinned47){
-  background:var(--art54-chrome,#191817);
-}
-@media(display-mode:standalone){
-  .rd .status54{
-    display:block;position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
-    z-index:38;background:var(--art54-chrome,#26211b);pointer-events:none;
-  }
-  [data-mode=light] .rd:not([data-view=artist]):not([data-view=rate]) .status54{background:#463c2d}
-}
 
 .rd .search53 h1{font-size:clamp(28px,6vw,42px);line-height:1;margin:4px 0 16px}
 .rd .search54field{
@@ -2367,20 +2356,6 @@ html,body{margin:0}
 .rd .stats52 .calendar25 h2{margin-top:0}
 
 @media(max-width:899px){
-  .rd .dock24{
-    bottom:max(5px,calc(env(safe-area-inset-bottom,0px) - 6px));
-    max-width:440px;border-radius:23px;background:color-mix(in srgb,var(--paper) 89%,transparent);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  }
-  [data-design="toxic"] .rd .dock24{bottom:max(5px,calc(env(safe-area-inset-bottom,0px) - 6px))}
-  .rd .dock24 .tabbar{padding:3px 4px;gap:3px}
-  .rd .dock24 .tabbar>button{height:51px;border-radius:17px;padding:0;opacity:1}
-  .rd .dock24 .tabbar>button.on{background:color-mix(in srgb,var(--fg) 10%,transparent)}
-  .rd .dock24 .tabbar>button.on::after{content:none}
-  .rd .dock24 .tabbar>button .avt{width:30px;height:30px}
-  .rd[data-view] .wrap{padding-bottom:calc(75px + env(safe-area-inset-bottom,0px))}
-  .rd.hasmp[data-view] .wrap{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
-  .rd[data-view=notifications] .wrap,.rd[data-view=recap] .wrap{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
   .rd .artist54metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,84px),1fr))}
   .rd .section51tabs.artist51tabs{margin-top:10px}
 }
@@ -2592,3 +2567,76 @@ html,body{margin:0}
 .rd .gv22 .t-material58 .r .cnt{background:var(--material-well);color:var(--material-sub)}
 .rd .gv22 .t-material58 .r .cnt .ic{color:inherit}
 .rd .t-material58 .recap25head>.ic{opacity:1}
+
+/* 59 · Shell geometry is shared by safe areas, sticky controls and dock. */
+:root{
+  --shell-header:78px;
+  --shell-gap:8px;
+  --shell-dock-row:54px;
+  --shell-player-row:68px;
+  --shell-bottom:calc(env(safe-area-inset-bottom,0px) + var(--shell-gap));
+}
+html{background:var(--shell-effective,var(--bg))}
+html:has(.rd[data-view]){scroll-padding-block:var(--shell-header) 104px}
+.rd[data-view]{--shell-top:var(--bg)}
+.rd:is([data-view=artist],[data-view=rate]){--shell-top:var(--art54-chrome,var(--art53base))}
+.rd[data-view] :is(.nav,.mobtop,.section51tabs,.alp17 .atp23.pinned47){background:var(--shell-top)}
+.rd .shell59screen[hidden]{display:none}
+.rd .shell59screen:not([hidden]){animation:shell59enter 160ms ease-out}
+.rd .home53panel:not([hidden]){animation:shell59enter 150ms ease-out}
+@keyframes shell59enter{from{opacity:.82}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .rd .shell59screen:not([hidden]),.rd .home53panel:not([hidden]){animation:none}
+}
+.rd .section51tabs{top:var(--shell-header);scroll-snap-type:x proximity;scroll-padding-inline:10px}
+.rd .section51tabs>button{scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.rd .section51tabs{mask-image:linear-gradient(to right,transparent var(--tab-clipped-edge,0px),#000 calc(var(--tab-clipped-edge,0px) + 1px))}
+.rd .section51tabs>button:active{background:color-mix(in srgb,currentColor 11%,transparent)}
+.rd .shell59screen button:is(.btn,.tile):not(.t-material58):active{box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 39%,transparent)}
+.rd[data-view=rate] .alp17 .atp23{top:var(--shell-header)}
+.rd .alp17 .atp23.pinned47>.btab14{transform:none}
+
+@media(max-width:899px){
+  :root{
+    --shell-header:calc(60px + env(safe-area-inset-top,0px));
+    --shell-side-left:max(16px,env(safe-area-inset-left,0px));
+    --shell-side-right:max(16px,env(safe-area-inset-right,0px));
+  }
+  html:has(.rd[data-root-nav]){scroll-padding-bottom:calc(var(--shell-bottom) + var(--shell-dock-row) + 10px)}
+  html:has(.rd.hasmp[data-root-nav]){scroll-padding-bottom:calc(var(--shell-bottom) + var(--shell-dock-row) + var(--shell-player-row) + 10px)}
+  html:has(.rd[data-view][data-keyboard]){scroll-padding-bottom:12px}
+  .rd[data-view] .mobtop{
+    height:var(--shell-header);
+    padding-inline:var(--shell-side-left) var(--shell-side-right);
+    margin-inline:calc(-1 * var(--shell-side-left)) calc(-1 * var(--shell-side-right));
+  }
+  .rd[data-view=rate] .alp17 .atp23.pinned47{top:var(--shell-header)}
+  .rd[data-view] .wrap{
+    padding-inline:var(--shell-side-left) var(--shell-side-right);
+    padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+  }
+  .rd[data-root-nav] .wrap{padding-bottom:calc(var(--shell-bottom) + var(--shell-dock-row) + 16px)}
+  .rd.hasmp[data-view]:has(.dock24) .wrap{padding-bottom:calc(var(--shell-bottom) + var(--shell-player-row) + 16px)}
+  .rd.hasmp[data-root-nav] .wrap{padding-bottom:calc(var(--shell-bottom) + var(--shell-dock-row) + var(--shell-player-row) + 16px)}
+  .rd[data-keyboard] .dock24{display:none}
+  .rd[data-view] .dock24{
+    --dock-opacity:81%;--dock-blur:10px;
+    --chr-bg:var(--bg);--chr-fg:var(--fg);
+    bottom:var(--shell-bottom);max-width:440px;
+    border-radius:21px;
+    background:color-mix(in srgb,var(--chr-bg) var(--dock-opacity),transparent);
+    color:var(--chr-fg);
+    -webkit-backdrop-filter:blur(var(--dock-blur));backdrop-filter:blur(var(--dock-blur));
+    outline:1px solid color-mix(in srgb,currentColor 17%,transparent);
+    box-shadow:0 4px 14px rgb(0 0 0/.11);
+  }
+  .rd[data-dock-material=glass] .dock24{--dock-opacity:68%;--dock-blur:19px}
+  .rd .dock24 .tabbar{padding:4px;gap:2px}
+  .rd .dock24 .tabbar>button{height:calc(var(--shell-dock-row) - 8px);border-radius:15px;padding:0 0 3px;opacity:1}
+  .rd .dock24 .tabbar>button.on{background:color-mix(in srgb,currentColor 10%,transparent)}
+  .rd .dock24 .tabbar>button.on::after{bottom:4px}
+  .rd .dock24 .tabbar>button:active{background:color-mix(in srgb,currentColor 17%,transparent)}
+  .rd .dock24 .tabbar>button .avt{width:28px;height:28px}
+  .rd .dock24 #plhost .pls{transition-duration:160ms}
+  .rd .dock24 #plhost.off .mplay{transition-delay:0s}
+}

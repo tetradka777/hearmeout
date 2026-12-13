@@ -13,7 +13,7 @@ const RateScreen = dynamic(loadRateScreen);
 const OnboardingScreen = dynamic(() => import('./OnboardingScreen').then((m) => m.OnboardingScreen));
 import { LaterReminderHost } from './LaterReminder';
 import { markNav } from '@/lib/navQuiet';
-import { useScrollMemory } from '@/lib/scrollMemory';
+import { ScrollMemory } from '@/lib/scrollMemory';
 import { useSharedFeed } from '@/lib/useSharedFeed';
 
 // Home is in the first bundle; every other screen is
@@ -106,16 +106,14 @@ export function AppShell() {
     : state.activeScreen === 'artist' ? `artist:${state.currentArtist?.id ?? ''}`
     : state.activeScreen === 'recap' ? `recap:${state.recapViewUserId}`
     : state.activeScreen;
-  useScrollMemory(pageKey);
-
   return (
-    <RedesignShell>
+    <ScrollMemory pageKey={pageKey}><RedesignShell>
       {/* Onboarding is a page in the main column (vOnboarding), shown in
           place of the active screen while the welcome tour is open. */}
       {state.justRegistered && <OnboardingScreen />}
       <LaterReminderHost />
       {SCREENS.map(({ name, Component }) => (
-        <div key={name} style={state.activeScreen === name && !state.justRegistered ? undefined : { display: 'none' }}>
+        <div key={name} className="shell59screen" hidden={state.activeScreen !== name || state.justRegistered}>
           {/* Each screen waits for its code on its own: without a boundary a
               screen whose chunk hadn't arrived yet (opened, or mounted in the
               background) froze the whole app until it did. */}
@@ -126,6 +124,6 @@ export function AppShell() {
           )}
         </div>
       ))}
-    </RedesignShell>
+    </RedesignShell></ScrollMemory>
   );
 }

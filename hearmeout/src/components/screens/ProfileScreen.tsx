@@ -6,6 +6,7 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTabRail } from '@/lib/useTabRail';
 import { ArtistAvatar, useOpenArtist } from '../ui/ArtistName';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { PROFILE_TAB_EVENT, takeRecentEvent } from '@/lib/uiEvents';
@@ -422,7 +423,7 @@ function FriendsTab() {
 }
 
 export function ProfileScreen(_props: { device: Device }) {
-  const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, showToast } = useApp();
+  const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, showToast, state } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
@@ -443,8 +444,8 @@ export function ProfileScreen(_props: { device: Device }) {
     observer.observe(field);
     return () => observer.disconnect();
   }, [me?.name]);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const openFriends = () => { setTab('friends'); tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'profile' && !!me);
+  const openFriends = () => { setTab('friends'); tabsRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }); };
   const incomingRequests = friendRequests.incoming.length;
   // The avatar menu's "Friend requests" item lands here on the friends tab.
   useEffect(() => {

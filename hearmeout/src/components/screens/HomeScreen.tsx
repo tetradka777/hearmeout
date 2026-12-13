@@ -8,8 +8,9 @@ import { ConcertsFeed } from '../ConcertsFeed';
 import { ActiveSwapCard } from '../AlbumSwapCards';
 import { ChristmasSection } from '../ChristmasSection';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { blurStyle, useImageMaterial } from '@/lib/imageColor';
+import { useTabRail } from '@/lib/useTabRail';
 import { sizedImage } from '@/lib/imageSize';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
 import { AlbumShelfCard, CardWho, DarkCard, ReviewCard, Shelf } from '../ui/SuperCards';
@@ -424,7 +425,15 @@ function HomeReviews() {
 
 export function HomeScreen({ device }: { device: Device }) {
   const [section, setSection] = useState<HomeSection>('latest');
-  const { t, me, ensureRecap, recapCache } = useApp();
+  const { t, me, ensureRecap, recapCache, state } = useApp();
+  const tabsRef = useTabRail<HTMLElement>(section, !!me && state.activeScreen === 'catalog');
+  const sectionScroll = useRef(new Map<HomeSection, number>());
+  const changingSection = useRef(false);
+  useLayoutEffect(() => {
+    if (!changingSection.current) return;
+    changingSection.current = false;
+    window.scrollTo({ top: sectionScroll.current.get(section) ?? 0, behavior: 'instant' });
+  }, [section]);
 
   useEffect(() => { if (me) ensureRecap('me', 'week'); }, [me, ensureRecap]);
   const [seenWeek, setSeenWeek] = useState<string | null>(null);
@@ -446,11 +455,13 @@ export function HomeScreen({ device }: { device: Device }) {
     <>
       {/* the page heading for screen readers (the hot take, when there is one, has its own) */}
       <h1 className="sr">{t('nav.home')}</h1>
-      <nav className="section51tabs home51tabs" aria-label={t('nav.home')}>
+      <nav className="section51tabs home51tabs" ref={tabsRef} aria-label={t('nav.home')}>
         {HOME_SECTIONS.map(([key, label]) => <button key={key} aria-pressed={section === key} onClick={() => {
-          if (section !== key) tapFeedback();
+          if (section === key) return;
+          tapFeedback();
+          sectionScroll.current.set(section, window.scrollY);
+          changingSection.current = true;
           setSection(key);
-          window.scrollTo({ top: 0 });
         }}>{t(label)}</button>)}
       </nav>
       {section !== 'latest' && <div key={section} className="home53panel">

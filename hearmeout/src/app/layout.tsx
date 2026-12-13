@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { loadLanguage, pickLanguage } from "@/lib/i18n";
 import { previewLang, siteMetadata } from "@/lib/siteMeta";
+import { SHELL_ARTWORK, SHELL_DARK, SHELL_LIGHT } from "@/lib/shellTheme";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "@/styles/fonts.css";
@@ -23,25 +24,34 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // The phone's status bar / browser chrome in the site's background colour.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6EFE0" },
-    { media: "(prefers-color-scheme: dark)", color: "#15120F" },
-  ],
 };
 
 const THEME_INIT_SCRIPT = `
 try {
-  var a = JSON.parse(localStorage.getItem('hmo-appearance') || 'null');
+  var a;
+  try { a = JSON.parse(localStorage.getItem('hmo-appearance') || 'null'); } catch (e) {}
   var root = document.documentElement;
+  ${process.env.NODE_ENV === 'development' ? "if (new URLSearchParams(location.search).get('dock') === 'glass') root.dataset.dockMaterial = 'glass';" : ''}
   if (a && a.design) root.dataset.design = a.design;
   var mode = a && a.mode;
   if (mode === 'system' || !mode) {
     mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   // The album page is always dark (AppContext).
+  var artwork = /[?&]screen=(rate|artist|fanclub)(&|$)/.test(location.search);
   if (/[?&]screen=rate(&|$)/.test(location.search)) mode = 'dark';
   root.dataset.mode = mode;
+  var color = artwork ? '${SHELL_ARTWORK}' : mode === 'dark' ? '${SHELL_DARK}' : '${SHELL_LIGHT}';
+  // Keep the mutable tag outside React's metadata hoisting. Hydration
+  // otherwise adds a second tag if this script changes its server value.
+  var theme = document.getElementById('hmo-theme-color');
+  if (!theme) {
+    theme = document.createElement('meta');
+    theme.id = 'hmo-theme-color';
+    theme.name = 'theme-color';
+    document.head.appendChild(theme);
+  }
+  theme.content = color;
   var osReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (osReducedMotion || (a && a.motionEnabled === false)) root.dataset.motion = 'off';
 } catch (e) {}
