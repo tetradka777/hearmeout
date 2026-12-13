@@ -2,12 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { recapToneStyle } from '@/lib/recapTone';
-import { blurStyle } from '@/lib/imageColor';
 import { ArtistAvatar, ArtistName, useOpenArtist } from '../ui/ArtistName';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import type { Device, StatsCalendarDay, StatsData, StatsPeriodType, StatsSeasonKey } from '@/lib/types';
-import { AlbumShelfCard } from '../ui/SuperCards';
 import { PreviewButton } from '../redesign/PreviewButton';
 import { CoverArt } from '../ui/CoverArt';
 import { BookmarkIcon, HeartIcon } from '../ui/Icons';
@@ -17,7 +15,6 @@ import type { WeekStart } from '@/lib/palettes';
 import { formatHour, formatRelative } from '@/lib/format';
 import { recapLine } from '@/lib/recapLine';
 import { completedWeekRange, isoWeekNumber } from '@/lib/weeks';
-import { Phrase } from '../ui/Visual';
 import { calendarMonths } from '@/lib/calendarLayout';
 import { cachedJson } from '@/lib/cachedJson';
 import { cachedStats, storeStats } from '@/lib/statsClientCache';
@@ -211,7 +208,7 @@ export function StatsScreen(_props: { device: Device }) {
   if (!me) return null;
 
   const maxHeat = Math.max(1, ...(data?.heatmap ?? [1]));
-  const maxBar = Math.max(1, ...(data?.bars.map((b) => b.hours) ?? [1]));
+  const maxBar = Math.max(0, ...(data?.bars.filter(b => !b.future).map(b => b.hours) ?? []));
 
   const PERIOD_TYPES: { key: StatsPeriodType; label: string }[] = [
     { key: 'week', label: t('stats.periodWeek') },
@@ -236,10 +233,9 @@ export function StatsScreen(_props: { device: Device }) {
     const name = t(`season.${seasonKey === 'winterd' ? 'winter' : seasonKey}` as never);
     return { label: `${name} ${chip?.year ?? first.getUTCFullYear()}`, sub: chip?.current ? t('stats.seasonInProgress') : t('stats.seasonComplete') };
   })();
-  const word = t(periodType === 'season' ? 'stats.wordSeason' : periodType === 'month' ? 'stats.wordMonth' : 'stats.wordWeek');
   const tf = me.timeFormat ?? '24';
   const peak = data?.peakHour != null ? formatHour(data.peakHour, tf) : '–';
-  const GENRE_SHADE = [100, 80, 60, 40, 25, 10];
+  const busiestBar = data?.bars.findIndex(bar => !bar.future && bar.hours > 0 && bar.hours === maxBar) ?? -1;
   const barsAxis = (() => {
     if (!data || !data.bars.length || !data.calendar.days.length) return null;
     const loc = toLocale(language);
@@ -255,99 +251,87 @@ export function StatsScreen(_props: { device: Device }) {
     : data.comparisonPct != null ? `${data.comparisonPct >= 0 ? '+' : '−'}${Math.abs(data.comparisonPct)}% ${t(periodType === 'season' ? 'stats.vsPreviousSeason' : periodType === 'month' ? (offset === 0 ? 'stats.vsLastMonth' : 'stats.vsMonthBefore') : (offset === 0 ? 'stats.vsLastWeek' : 'stats.vsWeekBefore'))}` : '';
 
   return (
-    <>
-      <p className="eyebrow muted">{me.connections.spotify ? t('stats.eyebrowSynced') : t('stats.eyebrow')}</p>
-      <h1 className="big">{t('stats.title')}</h1>
-      <div className="chips" role="group" aria-label={t('recap.periodLabel')}>
-        {PERIOD_TYPES.map((p) => (
-          <button key={p.key} className={`chip${periodType === p.key ? ' on' : ''}`} onClick={() => setPeriodType(p.key)}>{p.label}</button>
-        ))}
-      </div>
-
-      <div className="pnav">
-        {periodType === 'season' ? (
-          <div className="chips" style={{ margin: 0 }} role="group" aria-label={t('stats.periodSeason')}>
-            {(data?.seasonChips ?? []).map((c) => (
-              <button key={c.key} className={`chip${seasonKey === c.key ? ' on' : ''}`} onClick={() => setSeasonKey(c.key)}>
-                {t(`season.${c.key === 'winterd' ? 'winter' : c.key}` as never)}{c.current ? ` · ${t('stats.seasonNow')}` : ''}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="segs" role="group" aria-label={t('recap.periodLabel')}>
-            <button className={`chip${offset === 0 ? ' on' : ''}`} onClick={() => setOffset(0)}>{periodType === 'week' ? t('stats.thisWeek') : t('stats.thisMonth')}</button>
-            <button className={`chip${offset === -1 ? ' on' : ''}`} onClick={() => setOffset(-1)}>{periodType === 'week' ? t('stats.lastWeek') : t('stats.lastMonth')}</button>
-          </div>
-        )}
-        {data && periodText && (
-          <div style={{ marginLeft: 6 }}>
-            <div className="lab">{periodText.label}</div>
-            <small className="muted" style={{ fontWeight: 700 }}>{periodText.sub}</small>
-          </div>
-        )}
+    <section className="stats52" aria-label={t('stats.title')}>
+      <h1>{t('stats.title')}</h1>
+      <div className="stats52controls">
+        <div className="chips" role="group" aria-label={t('recap.periodLabel')}>
+          {PERIOD_TYPES.map((p) => (
+            <button key={p.key} className={`chip${periodType === p.key ? ' on' : ''}`} aria-pressed={periodType === p.key} onClick={() => setPeriodType(p.key)}>{p.label}</button>
+          ))}
+        </div>
+        <div className="pnav">
+          {periodType === 'season' ? (
+            <div className="chips" style={{ margin: 0 }} role="group" aria-label={t('stats.periodSeason')}>
+              {(data?.seasonChips ?? []).map((c) => (
+                <button key={c.key} className={`chip${seasonKey === c.key ? ' on' : ''}`} aria-pressed={seasonKey === c.key} onClick={() => setSeasonKey(c.key)}>
+                  {t(`season.${c.key === 'winterd' ? 'winter' : c.key}` as never)}{c.current ? ` · ${t('stats.seasonNow')}` : ''}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="segs" role="group" aria-label={t('recap.periodLabel')}>
+              <button className={`chip${offset === 0 ? ' on' : ''}`} aria-pressed={offset === 0} onClick={() => setOffset(0)}>{periodType === 'week' ? t('stats.thisWeek') : t('stats.thisMonth')}</button>
+              <button className={`chip${offset === -1 ? ' on' : ''}`} aria-pressed={offset === -1} onClick={() => setOffset(-1)}>{periodType === 'week' ? t('stats.lastWeek') : t('stats.lastMonth')}</button>
+            </div>
+          )}
+        </div>
       </div>
 
       {!data ? (
         failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => setRetry(n => n + 1)}>{t('crash.retry')}</button></div> : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.loading')}</p>
       ) : (
         <>
-          <div className="bento b3">
-            {/* One summary tile (rev 11): hours and the small figures on the left, hours per day or week on the right. */}
-            <div className="tile t-rc s3 sum11" style={recapToneStyle({ topGenres: data.genreSplit, topArtists: data.topArtists })}>
-              <div className="l">
-                <span className="num">{fmtHours(data.hours)}</span>
-                <p>{t('stats.hoursOfMusic')}{deltaTxt ? ` · ${deltaTxt}` : ''}</p>
-                <Phrase parts={[
-                  [data.trackCount.toLocaleString(toLocale(language)), t('stats.tracks')],
-                  [data.artistCount, t('stats.artistsNew', { count: data.newArtistCount })],
-                  ...(data.peakHour != null ? [[peak, t('stats.peakHour')]] as [string, string][] : []),
-                  ...(data.avgRating ? [[`★ ${fmt1(Number(data.avgRating))}`, t('stats.avgRatingIn', { word })]] as [string, string][] : []),
-                ]} />
+          <div className="stats52grid">
+            <section className="stats52card stats52hero">
+              <div>
+                <p className="stats52label">{periodText?.label ?? data.periodLabel}</p>
+                <strong className="stats52total">{(data.minutes ?? data.calendar.days.reduce((total, day) => total + day.minutes, 0)).toLocaleString(toLocale(language))}</strong>
+                <h2>{t('annual.minutes')}</h2>
+                {deltaTxt && <p className="stats52delta">{deltaTxt}</p>}
               </div>
-              <div className="r">
-                <div className="bars" role="img" aria-label={periodType === 'season' ? t('stats.hoursPerWeek') : t('stats.hoursPerDay')}>
-                  {data.bars.map((b, i) => <i key={i} style={{ height: `${Math.max(3, Math.round((b.hours / maxBar) * 100))}%`, opacity: b.future ? 0.25 : 1 }} title={`${b.label}: ${b.hours}h`} />)}
+              {busiestBar >= 0 && <div>
+                <div className="stats52bars" role="img" aria-label={t(periodType === 'season' ? 'stats.hoursPerWeek' : 'stats.hoursPerDay')}>
+                  {data.bars.map((bar, i) => <i key={i} className={i === busiestBar ? 'peak' : undefined} style={{ height: !bar.future && bar.hours ? Math.max(4, bar.hours / maxBar * 100) + '%' : 0 }} title={bar.label + ': ' + bar.hours + t('unit.h')} />)}
                 </div>
                 {barsAxis}
+              </div>}
+            </section>
+
+            {data.trackCount > 0 && <>
+              <div className="stats52metrics">
+                <div className="stats52card"><b>{data.trackCount.toLocaleString(toLocale(language))}</b><span>{t('stats.tracks')}</span></div>
+                <div className="stats52card"><b>{data.artistCount.toLocaleString(toLocale(language))}</b><span>{t('stats.artistsNew', { count: data.newArtistCount })}</span></div>
+                {data.avgRating > 0 && <div className="stats52card"><b>{fmt1(Number(data.avgRating))}</b><span>{t('profile.avgScoreL')}</span></div>}
               </div>
-            </div>
-
-
-
-            {/* Top artists as photos: the first big, the next four in a row. */}
-            <div className={`tile tar13${data.topArtists[0]?.cover ? ' bh15' : ' t-c3'}`} style={blurStyle(data.topArtists[0]?.cover)}>
-              <h2>{t('stats.topArtists')}</h2>
-              {data.topArtists.length ? (() => {
-                const [lead, ...rest] = data.topArtists.slice(0, 5);
-                return (
-                  <>
-                    <button className="lead" onClick={() => openArtist(lead.name, lead.id)}>
-                      <ArtistAvatar name={lead.name} id={lead.id} size={96} />
-                      <span className="g">
-                        <span className="rk">{t('stats.topArtistNo1')}</span>
-                        <b>{lead.name}</b>
-                        <small className="muted" style={{ fontWeight: 700 }}>{fmtHours(lead.hours)}{t('unit.h')} · {t('stats.playsN', { n: lead.plays })}</small>
-                      </span>
+              {(data.topArtists.length > 0 || !!data.topAlbums?.length) && <div className="stats52rankings">
+                {data.topArtists.length > 0 && <section className="stats52card">
+                  <h2>{t('stats.topArtists')}</h2>
+                  <ol>{data.topArtists.slice(0, 5).map((artist, i) => <li key={artist.id || artist.name}>
+                    <button className="stats52rank" onClick={() => openArtist(artist.name, artist.id)}>
+                      <span className="stats52rankNo">{i + 1}</span>
+                      <ArtistAvatar name={artist.name} id={artist.id} size={42} />
+                      <span className="stats52name" title={artist.name}><b>{artist.name}</b><small>{t('stats.playsN', { n: artist.plays })}</small></span>
                     </button>
-                    {rest.length > 0 && (
-                      <div className="rest">
-                        {rest.map((a, i) => (
-                          <button key={a.id || a.name} onClick={() => openArtist(a.name, a.id)}>
-                            <ArtistAvatar name={a.name} id={a.id} size={56} />
-                            <span className="rkb" aria-hidden="true">{i + 2}</span>
-                            <b>{a.name}</b>
-                            <small>{t('stats.playsN', { n: a.plays })}</small>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                );
-              })() : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.notEnough')}</p>}
-            </div>
+                  </li>)}</ol>
+                </section>}
+                {!!data.topAlbums?.length && <section className="stats52card">
+                  <h2>{t('stats.topAlbums')}</h2>
+                  <ol>{data.topAlbums.slice(0, 5).map((album, i) => {
+                    const rating = myRatings.find(r => r.albumId === album.albumId)?.stars;
+                    return <li key={album.albumId}>
+                      <button className="stats52rank" onClick={() => openAlbum(album.albumId)}>
+                        <span className="stats52rankNo">{i + 1}</span>
+                        <CoverArt url={album.cover ?? undefined} fallbackLetter={album.title[0] || '?'} className="cov" px={48} style={{ width: 42, height: 42 }} />
+                        <span className="stats52name" title={album.title}><b>{album.title}</b><small>{album.artist} · {fmtHours(album.hours)}{t('unit.h')}{rating != null && ' · ' + fmt1(rating)}</small></span>
+                      </button>
+                    </li>;
+                  })}</ol>
+                </section>}
+              </div>}
+            </>}
 
             {/* Time of day and genres in one tile. */}
-            <div className="tile t-ink listening25">
+            {data.trackCount > 0 && <div className="stats52card listening25">
               <div className="listening25head"><h2>{t('stats.whenYouListen')}</h2>{data.peakHour != null && <span className="pill">{t('stats.peakHour')} · {peak}</span>}</div>
               <div className="tod" role="img" aria-label={t('stats.todAria', { hour: peak })}>
                 {data.heatmap.map((n, h) => <i key={h} className={h === data.peakHour ? 'pk' : ''} style={{ height: `${n ? Math.max(4, Math.round((n / maxHeat) * 100)) : 0}%` }} title={formatHour(h, tf)} />)}
@@ -356,23 +340,17 @@ export function StatsScreen(_props: { device: Device }) {
               {data.genreSplit.length > 0 && (
                 <>
                   <h2 style={{ marginTop: 22 }}>{t('stats.genreSplit')}</h2>
-                  <div className="gbar" role="img" aria-label={t('stats.genreSplit')}>
-                    {data.genreSplit.map((g, i) => (
-                      <i key={g.genre} style={{ flex: g.pct, background: `color-mix(in srgb, var(--acct) ${GENRE_SHADE[i] ?? 10}%, var(--paper))` }} />
-                    ))}
-                  </div>
                   <div className="glegend">
-                    {data.genreSplit.map((g, i) => (
-                      <span key={g.genre}><i style={{ background: `color-mix(in srgb, var(--acct) ${GENRE_SHADE[i] ?? 10}%, var(--paper))` }} />{g.genre === 'other' ? t('stats.genreOther') : g.genre} <b>{g.pct}%</b></span>
+                    {data.genreSplit.map((g) => (
+                      <span key={g.genre}>{g.genre === 'other' ? t('stats.genreOther') : g.genre} <b>{g.pct}%</b></span>
                     ))}
                   </div>
                 </>
               )}
-            </div>
+            </div>}
 
-            <div className="tile bh15 recent25 s2" style={blurStyle(data.recentPlays.find((p) => p.cover)?.cover, 400)}>
+            {data.recentPlays.length > 0 && <div className="stats52card recent25">
               <div className="recent25head"><h2>{t('stats.recentPlays')}</h2>{data.recentPlays.length > 3 && <button className="btn ghost" aria-expanded={showAllRecent} onClick={() => setShowAllRecent((v) => !v)}>{t(showAllRecent ? 'stats.recentShowLess' : 'stats.recentViewAll')}</button>}</div>
-              {data.recentPlays.length ? (
                 <div className="recent25list">
                   {data.recentPlays.slice(0, showAllRecent ? 8 : 3).map((p, i) => {
                     const loved = lovedItems.some((li) => li.type === 'track' && li.title === p.title && li.artist === p.artist);
@@ -397,23 +375,9 @@ export function StatsScreen(_props: { device: Device }) {
                     );
                   })}
                 </div>
-              ) : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.notEnough')}</p>}
-            </div>
-            <section className="topalbums25 s2">
-              <div className="hd10"><div><h2 style={{ margin: 0 }}>{t('stats.topAlbums')}</h2></div></div>
-              {data.topAlbums?.length ? (
-                <div className="albums25grid">
-                  {data.topAlbums.slice(0, 4).map((a) => {
-                    const mine = myRatings.find((r) => r.albumId === a.albumId)?.stars;
-                    return <AlbumShelfCard key={a.albumId} cover={a.cover} title={a.title} artist={a.artist} albumId={a.albumId}
-                      score={mine} meta={`${fmtHours(a.hours)}${t('unit.h')}`}
-                      onClick={() => openAlbum(a.albumId)} />;
-                  })}
-                </div>
-              ) : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.notEnough')}</p>}
-            </section>
+            </div>}
 
-
+            {data.trackCount === 0 && <div className="tile empty stats52empty" role="status"><p>{t('stats.notEnough')}</p></div>}
             <ListeningCalendar data={data} t={t} language={language} weekStart={me.weekStart ?? 'mon'} />
           </div>
 
@@ -429,6 +393,6 @@ export function StatsScreen(_props: { device: Device }) {
           </div>}
         </>
       )}
-    </>
+    </section>
   );
 }

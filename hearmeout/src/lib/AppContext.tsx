@@ -1,6 +1,6 @@
 'use client';
 
-import { normalizePalette } from './palettes';
+import { DEFAULT_PALETTE } from './palettes';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { setNumberLanguage } from './numberFormat';
@@ -17,7 +17,7 @@ import type {
   Album, AlbumRatingInfo, AppNotification, ArtistState, Device, FeedResponse, FriendRequest, LaterItem, LovedItem, LovedItemType, Me, RatingRecord, RecapData, RecapPeriod, ScreenName, SpotifyArtistAlbum,
 } from './types';
 import type { AlbumDetail } from './spotifyCatalog';
-import { resolveMode, type Design, type Mode, type PaletteId, type TimeFormat, type WeekStart } from './palettes';
+import { resolveMode, type Design, type Mode, type TimeFormat, type WeekStart } from './palettes';
 import { PENDING_INVITE_KEY, PENDING_INVITE_NAME_KEY } from './pendingInvite';
 
 
@@ -236,7 +236,7 @@ type AppContextValue = {
   updateRegionAuto: (regionAuto: boolean) => Promise<void>;
   updateOpenProfile: (isOpenProfile: boolean) => Promise<void>;
   updateAppearance: (updates: Partial<{
-    design: Design; mode: Mode; palette: PaletteId; tickerEnabled: boolean; motionEnabled: boolean;
+    design: Design; mode: Mode; tickerEnabled: boolean; motionEnabled: boolean;
     timeFormat: TimeFormat; weekStart: WeekStart;
   }>) => Promise<void>;
   updatePinnedAlbums: (ids: string[] | null) => Promise<boolean>;
@@ -579,12 +579,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const themeKey = () => `${root.dataset.design}|${root.dataset.palette}|${root.dataset.mode}`;
     const before = themeKey();
     root.dataset.design = me.design;
-    root.dataset.palette = normalizePalette(me.palette);
+    root.dataset.palette = DEFAULT_PALETTE;
     root.dataset.mode = modeNow();
     if (before !== themeKey()) restyleAfterThemeChange();
     try {
       localStorage.setItem('hmo-appearance', JSON.stringify({
-        design: me.design, mode: me.mode, palette: normalizePalette(me.palette), motionEnabled: me.motionEnabled,
+        design: me.design, mode: me.mode, motionEnabled: me.motionEnabled,
       }));
     } catch { /* ignore */ }
 
@@ -987,7 +987,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateAppearance = useCallback(async (updates: Partial<{
-    design: Design; mode: Mode; palette: PaletteId; tickerEnabled: boolean; motionEnabled: boolean;
+    design: Design; mode: Mode; tickerEnabled: boolean; motionEnabled: boolean;
     timeFormat: TimeFormat; weekStart: WeekStart;
   }>) => {
     setMe((prev) => (prev ? { ...prev, ...updates } : prev));

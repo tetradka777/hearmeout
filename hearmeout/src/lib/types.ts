@@ -247,6 +247,7 @@ export type StatsData = {
   comparisonPct: number | null;
   comparisonNote: 'none' | 'first_season' | 'normal';
   hours: number;
+  minutes?: number;
   trackCount: number;
   artistCount: number;
   newArtistCount: number;

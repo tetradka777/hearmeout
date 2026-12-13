@@ -96,8 +96,13 @@ function LovedTab() {
   };
   return (
     <>
-      <div className="acts" style={{ margin: '0 0 14px' }}><button className="btn" onClick={share}>{t('profile.shareLovedTracks')}</button></div>
-      <div className="sec"><h2>{t('profile.lovedTracksTitle')}</h2><LovedTracksColumn /></div>
+      <div className="sec">
+        <div className="profile52sectionhead">
+          <h2>{t('profile.lovedTracksTitle')}</h2>
+          {shareable.length > 0 && <button className="btn ghost" onClick={share}>{t('profile.shareLovedTracks')}</button>}
+        </div>
+        <LovedTracksColumn />
+      </div>
       <div className="sec"><h2>{t('profile.lovedAlbumsTitle')}</h2><LovedAlbumsColumn /></div>
       <div className="sec"><h2>{t('profile.lovedArtistsTitle')}</h2><LovedArtistsColumn /></div>
     </>
