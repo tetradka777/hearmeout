@@ -2240,3 +2240,71 @@ html,body{margin:0}
 /* Keep small copy and scores readable on cream and graphite alike. */
 .rd :is(.diary36-eyebrow,.rmo,.mg23 small,.tl23 li.you .n,.tl23 li.you b,.swap37-gift>small,.swap37-status,.bigscore,.calstats .num,.friendrow span.p,.fpc .num,.trk.cur b,.annual49number){color:inherit}
 .rd .dc22 .dcn:is(:hover,:focus-visible){color:inherit}
+
+/* Home, search, shared artwork chrome and the concert log */
+.rd .home51tabs>button,.rd .dock24 .tabbar>button,.rd .topr>button{-webkit-tap-highlight-color:transparent}
+.rd .home51tabs>button:active,.rd .dock24 .tabbar>button:active{background:transparent}
+.rd .home53panel:not([hidden]){animation:home53enter 220ms ease-out both}
+@keyframes home53enter{from{opacity:.5;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.rd .home53panel:not([hidden]){animation:none}}
+.rd .home53discovery{min-width:0;margin-top:24px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
+
+.rd .search53{width:min(100%,760px);margin-inline:auto}
+.rd .search53 h1{margin:0 0 10px}
+.rd .search53 h2{margin:18px 0 8px}
+.rd .search53 .srch14{width:100%;margin-bottom:10px}
+.rd .search53 .notice47{margin-top:14px}
+.rd .search53 .tile .row{min-width:0}
+.rd .search53 .tile .row>.g{min-width:0;overflow-wrap:anywhere}
+
+.rd:is([data-view=rate],[data-view=artist]){--art53base:#191817;--bg:var(--art53base);--paper:#252321;--paper2:#302d2a;--fg:var(--cream);--tb:rgb(255 255 255/.24);--soft2:#302d2a;--focus:var(--cream)}
+.rd:is([data-view=rate],[data-view=artist]) .artwork53::after{background:linear-gradient(180deg,rgb(17 16 15/.58),rgb(17 16 15/.72) 60%,var(--art53base))}
+.rd:is([data-view=rate],[data-view=artist]) .nav,
+.rd:is([data-view=rate],[data-view=artist]) .mobtop{background:rgb(25 24 23/.26);color:var(--cream)}
+.rd:is([data-view=rate],[data-view=artist]) :is(.artist51tabs,.alp17 .atp23.pinned47){background:rgb(25 24 23/.9)}
+.rd[data-view=rate] .alp17 .atp23 button{background:transparent;color:inherit}
+.rd[data-view=rate] .alp17 .atp23 button.on::after{background:var(--pick)}
+
+.rd .concert53head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rd .concert53head h2{margin:0}
+.rd .concert53form,.rd .concert53list{display:grid;gap:10px;margin:12px 0}
+.rd .concert53form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.rd .concert53form label{display:grid;gap:4px;font-weight:650;font-size:13px;min-width:0}
+.rd .concert53form .field{width:100%;min-width:0;margin:0}
+.rd main .concert53 :is(.concert53form,.concert53list>.tile).tile{--tbg:var(--paper);--tfg:var(--fg);--fg:inherit;--soft2:inherit;background:var(--paper);color:inherit;border:1px solid color-mix(in srgb,var(--fg) 15%,transparent)}
+.rd .concert53list{list-style:none;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.rd .concert53list h3,.rd .concert53list p,.rd .concert53list .acts{margin:0}
+.rd .concert53list time,.rd .concert53list p{font-size:13px;opacity:.8}
+.rd .concert53list .acts{margin-top:10px}
+.rd .concert53list .btn{font-size:12px;min-height:38px;padding:7px 10px}
+
+.rd .stats52 .recent53 .recent25head{margin-bottom:4px}
+.rd .stats52 .recent53 .recent25head h2{margin:0}
+.rd .stats52 .recent53 .recent25head .btn{font-size:12px;min-height:34px;padding:6px 10px}
+.rd .stats52 .recent53 .recent25row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center}
+.rd .stats52 .recent53 .recent25row>.recent25info{min-width:0}
+.rd .stats52 .recent53 .recent25info time{font-size:11px;opacity:.72}
+.rd .stats52 .recent53 .recent25row .acts13{align-items:center;gap:4px}
+.rd .stats52 .recent53 .recent25row .acts13 .ib{width:34px;height:34px}
+@media(min-width:900px){
+  .rd .stats52grid:not(:has(.recent53))>.listening25,.rd .stats52grid:not(:has(.listening25))>.recent53{grid-column:1/-1}
+}
+@media(max-width:899px){
+  .rd .dock24{background:color-mix(in srgb,var(--paper) 49%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+  .rd .dock24 .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rd .dock24 .tabbar>button.on::after{background:currentColor;width:12px;height:2px}
+  .rd .dock24 .tabbar .tbp .avt:not([style*="url"]){background:transparent;color:currentColor}
+  .rd[data-view=rate] .mobtop{position:sticky}
+  .rd[data-view=rate] .mobtop .back47{position:relative;inset:auto}
+  .rd[data-view=rate] .alp17 .atp23.pinned47{top:calc(60px + env(safe-area-inset-top,0px));padding:6px 16px}
+}
+@media(max-width:360px){
+  .rd .stats52 .recent53 .recent25row{gap:5px}
+  .rd .concert53form{grid-template-columns:minmax(0,1fr)}
+}
+
+.rd .concert53schedule h2{margin-bottom:8px}
+.rd .concert53schedule .empty{display:grid;justify-items:center;gap:8px}
+.rd .concert53list .acts{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.rd .concert53 .chips .chip{background:transparent}
+@media(max-width:360px){.rd .stats52rankings{grid-auto-flow:row}}

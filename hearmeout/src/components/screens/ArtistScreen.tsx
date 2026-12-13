@@ -2,7 +2,7 @@
 
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
-import { createPortal } from 'react-dom';
+import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { FanClubPanel } from './FanClubScreen';
 import { useEffect, useMemo, useState } from 'react';
 import { sizedImage } from '@/lib/imageSize';
@@ -351,7 +351,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
     return (
       <>
-        {state.activeScreen === "artist" && <ArtistBackdrop photo={art.photo} />}
+        {state.activeScreen === "artist" && <ArtworkBackdrop image={art.photo} />}
         <div className={`tile artist47 ${art.photo ? 'bh15' : 't-ink glow'}`} style={{ ...blurStyle(art.photo), display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
           <div style={{ flex: 1, minWidth: 200 }}>
@@ -448,7 +448,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
   return (
     <>
-      {state.activeScreen === "artist" && <ArtistBackdrop photo={art.photo} />}
+      {state.activeScreen === "artist" && <ArtworkBackdrop image={art.photo} />}
       <div className="tile t-ink glow artist47" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
         <ArtistAvatar name={art.name} size={86} />
         <div style={{ flex: 1, minWidth: 200 }}>
@@ -473,11 +473,4 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
 function ArtistFriendAvatar({ user }: { user: { name: string; avatarUrl: string | null } }) {
   return <span className="avt" style={userAvatarStyle(user)}>{!user.avatarUrl && <Initial name={user.name} />}</span>;
-}
-
-function ArtistBackdrop({ photo }: { photo?: string | null }) {
-  const root = typeof document === 'undefined' ? null : document.querySelector('.rd');
-  return root ? createPortal(
-    <div className="abg17 artist51backdrop" style={blurStyle(photo, 320)} aria-hidden="true" />, root,
-  ) : null;
 }

@@ -8,7 +8,7 @@ import { ArtistAvatar } from './ui/ArtistName';
 import { useApp } from '@/lib/AppContext';
 import { searchLibrary, type LibraryArtist, type LibraryReleaseGroup } from '@/lib/musicbrainz';
 
-export function LiveLibrarySearch({ query, onResult }: { query: string; onResult?: (hasResults: boolean) => void }) {
+export function LiveLibrarySearch({ query, onResult, quietError }: { query: string; onResult?: (status: 'results' | 'empty' | 'unavailable') => void; quietError?: boolean }) {
   const { t, albums, openArtist, openAlbum, showToast } = useApp();
   const [result, setResult] = useState<{ artists: LibraryArtist[]; groups: LibraryReleaseGroup[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
           setResult(clean);
           setError(r.partial ? t('liveSearch.error') : null);
           setLoading(false);
-          onResult?.(clean.artists.length > 0 || clean.groups.length > 0);
+          onResult?.(clean.artists.length || clean.groups.length ? 'results' : 'empty');
         })
         .catch(() => {
           if (cancelled) return;
@@ -59,7 +59,7 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
           setError(isFileProtocol ? t('liveSearch.fileProtocolError') : t('liveSearch.error'));
           setLoading(false);
           setResult(null);
-          onResult?.(true); // Keep the retry control mounted.
+          onResult?.('unavailable');
         });
     }, 450);
     return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
@@ -67,16 +67,18 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
   }, [query, t, retry]);
 
   if (loading) return <p className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.searching', { query })}</p>;
-  const notice = error && <div role="status" className="notice47"><MascotIcon /><p>{error}</p><button className="btn" onClick={() => setRetry(n => n + 1)}>{t("crash.retry")}</button></div>;
+  const notice = error && !quietError && <div role="status" className="notice47"><MascotIcon /><p>{error}</p><button className="btn" onClick={() => setRetry(n => n + 1)}>{t("crash.retry")}</button></div>;
   if (error && !result) return notice;
   if (!result || (!result.artists.length && !result.groups.length)) {
-    return <p className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.empty')}</p>;
+    return null;
   }
 
   // discoverHtml() "From the open library": one soft tile of rows — letter dot,
   // name, "type · details" and an "open library" tag.
   return (
-    <div className="tile t-soft2">
+    <section>
+      <h2>{t('discover.openLibraryHeading')}</h2>
+      <div className="tile t-soft2">
       {notice}
       {result.artists.map((ar) => (
         <button className="row" key={ar.id} onClick={() => openArtist(ar.id, ar.name)}>
@@ -96,6 +98,7 @@ export function LiveLibrarySearch({ query, onResult }: { query: string; onResult
           </button>
         );
       })}
-    </div>
+      </div>
+    </section>
   );
 }

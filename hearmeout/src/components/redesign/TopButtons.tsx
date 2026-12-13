@@ -2,18 +2,17 @@
 
 import { useState } from 'react';
 import { useApp } from '@/lib/AppContext';
-import { QuickModeToggle } from './QuickModeToggle';
+import { CompassSearchIcon } from '../ui/Icons';
+import { warmScreen } from '../screenModules';
 import { NotificationsModal } from './NotificationsModal';
 import { BellIcon, GearIcon } from './icons';
 
-// The top right corner: three separate round buttons — notifications
-// (with the unread count), light/dark, settings. Profile, friend requests
-// and Listen later live in the profile (the tab bar's photo); signing out
-// is in Settings.
 export function TopButtons() {
   const { t, me, showScreen, notifications, state } = useApp();
   const [showNotifications, setShowNotifications] = useState(false);
   if (!me) return null;
+  if (state.activeScreen === 'profile') return <button className="ib" onClick={() => showScreen('settings')} aria-label={t('settings.menuSettings')}><GearIcon /></button>;
+  if (state.activeScreen === 'settings' || state.activeScreen === 'profileSettings' || state.activeScreen === 'discover') return null;
   const unread = notifications.unread;
   return (
     <>
@@ -23,9 +22,8 @@ export function TopButtons() {
         </button>
         {unread > 0 && <span className="badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
       </span>
-      <QuickModeToggle />
-      <button className={`ib${state.activeScreen === 'settings' ? ' on' : ''}`} onClick={() => showScreen('settings')} aria-label={t('settings.menuSettings')}>
-        <GearIcon />
+      <button className="ib" onPointerEnter={() => warmScreen('discover')} onFocus={() => warmScreen('discover')} onClick={() => showScreen('discover')} aria-label={t('discover.searchAria')}>
+        <CompassSearchIcon />
       </button>
       {showNotifications && <NotificationsModal onClose={() => setShowNotifications(false)} />}
     </>

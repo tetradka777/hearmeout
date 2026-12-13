@@ -21,7 +21,7 @@ const MAX_STORE_CHARS = 3_000_000;
 type Entry = { at: number; data: unknown };
 type ReadOptions = { force?: boolean; sensitive?: boolean; maxAgeMs?: number };
 const isDiaryUrl = (url: string) => /^\/api\/diary(?:\?|$)/.test(url);
-const isPrivateMusicUrl = (url: string) => isDiaryUrl(url) || /^\/api\/album-swaps(?:\?|$)/.test(url);
+const isPrivateMusicUrl = (url: string) => isDiaryUrl(url) || /^\/api\/(?:album-swaps|concert-attendance)(?:\?|$)/.test(url);
 const mem = new Map<string, Entry>();
 const inflight = new Map<string, Promise<unknown>>();
 const listeners = new Map<string, Set<(data: unknown) => void>>();

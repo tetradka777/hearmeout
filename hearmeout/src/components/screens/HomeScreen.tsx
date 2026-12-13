@@ -1,5 +1,9 @@
 'use client';
 import dynamic from 'next/dynamic';
+import { Ticker } from '../redesign/Ticker';
+import { tapFeedback } from '@/lib/tapFeedback';
+import { DeferredSection } from '../DeferredSection';
+import { MyConcerts } from '../MyConcerts';
 import { ConcertsFeed } from '../ConcertsFeed';
 import { ActiveSwapCard } from '../AlbumSwapCards';
 import { ChristmasSection } from '../ChristmasSection';
@@ -404,6 +408,7 @@ function YearCard() {
   </a>;
 }
 
+const HomeDiscovery = dynamic(() => import('./DiscoverScreen').then(m => m.HomeDiscovery));
 const HomeStats = dynamic(() => import('./StatsScreen').then(m => m.StatsScreen));
 const HOME_SECTIONS = [
   ['latest', 'home.latest'], ['stats', 'nav.stats'],
@@ -428,7 +433,7 @@ function HomeReviews() {
 
 export function HomeScreen({ device }: { device: Device }) {
   const [section, setSection] = useState<HomeSection>('latest');
-  const { t, me, ensureRecap, recapCache, openRecap, openDiary, showScreen } = useApp();
+  const { t, me, ensureRecap, recapCache } = useApp();
 
   useEffect(() => { if (me) ensureRecap('me', 'week'); }, [me, ensureRecap]);
   const [seenWeek, setSeenWeek] = useState<string | null>(null);
@@ -452,19 +457,18 @@ export function HomeScreen({ device }: { device: Device }) {
       <h1 className="sr">{t('nav.home')}</h1>
       <nav className="section51tabs home51tabs" aria-label={t('nav.home')}>
         {HOME_SECTIONS.map(([key, label]) => <button key={key} aria-pressed={section === key} onClick={() => {
+          if (section !== key) tapFeedback();
           setSection(key);
           window.scrollTo({ top: 0 });
         }}>{t(label)}</button>)}
       </nav>
-      {section === 'stats' && <HomeStats device={device} />}
-      {section === 'concerts' && <ConcertsFeed showEmpty />}
-      {section === 'reviews' && <HomeReviews />}
-      <div hidden={section !== 'latest'} className="home51latest">
-      <div className="home51shortcuts">
-        <button onClick={() => openRecap('me', 'week')}><i className="ic ic-disc" aria-hidden="true" />{t('recap.lastWeek')}</button>
-        <button onClick={() => openDiary()}><i className="ic ic-note" aria-hidden="true" />{t('diary.title')}</button>
-        <button onClick={() => showScreen('groups')}>{t('nav.groups')}<i className="ic ic-chev" aria-hidden="true" /></button>
-      </div>
+      {section !== 'latest' && <div key={section} className="home53panel">
+        {section === 'stats' && <HomeStats device={device} />}
+        {section === 'concerts' && <><ConcertsFeed showEmpty /><MyConcerts /></>}
+        {section === 'reviews' && <HomeReviews />}
+      </div>}
+      <div hidden={section !== 'latest'} className="home51latest home53panel">
+      {section === 'latest' && <Ticker />}
       <div className="home48highlights">
       <div className="bento b3 home29bento">
         <HeroTile wide={seen || !r?.trackCount} />
@@ -493,6 +497,7 @@ export function HomeScreen({ device }: { device: Device }) {
       <FriendsPicksCard />
       <OnRepeatSection friends />
       <TrendingSection />
+      <DeferredSection screen="catalog"><HomeDiscovery /></DeferredSection>
       <HomeContinuation />
       </div>
     </>
