@@ -3,6 +3,22 @@ import type { Dict } from '../i18n';
 // Loaded on demand (loadLanguage in i18n.ts): only the reader's language
 // reaches the browser.
 const es: Dict = {
+  'annual.firstPlayed': 'primera escucha',
+  'annual.first': "primera canción del año",
+  'annual.minutes': "minutos de escucha",
+  'annual.days': "{n} días con música",
+  'annual.months': "tu mes más musical",
+  'annual.minutesCount': "{n} min",
+  'annual.eras': "tus décadas musicales",
+  'annual.plays': "{n} reproducciones",
+  'annual.trackRank': "canción n.º {n}",
+  'annual.tracks': "{n} canciones distintas",
+  'annual.albums': "{n} álbumes escuchados",
+  'annual.artists': "{n} artistas escuchados",
+  'annual.summary': "tu año de un vistazo",
+  'annual.replay': "volver a empezar",
+  'annual.begin': "empezar",
+  'annual.chapters': "capítulos",
   'sound.profileSettings': "ajustes del perfil",
   'sound.audio': "audio",
   'sound.autoplay': "reproducción automática",

@@ -9,6 +9,22 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 };
 
 const en = {
+  'annual.firstPlayed': 'first played',
+  'annual.first': "first track of the year",
+  'annual.minutes': "minutes listened",
+  'annual.days': "{n} days with music",
+  'annual.months': "your busiest month",
+  'annual.minutesCount': "{n} min",
+  'annual.eras': "the decades you played",
+  'annual.plays': "{n} plays",
+  'annual.trackRank': "track no. {n}",
+  'annual.tracks': "{n} different tracks",
+  'annual.albums': "{n} albums played",
+  'annual.artists': "{n} artists played",
+  'annual.summary': "your year at a glance",
+  'annual.replay': "start again",
+  'annual.begin': "start listening",
+  'annual.chapters': "chapters",
   'sound.profileSettings': "profile settings",
   'sound.audio': "audio",
   'sound.autoplay': "autoplay",

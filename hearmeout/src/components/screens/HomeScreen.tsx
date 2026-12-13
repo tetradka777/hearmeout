@@ -392,15 +392,13 @@ function StreakLine() {
 
 // December and January: the year in review, one tap from Home.
 function YearCard() {
-  const { t, openRecap, language } = useApp();
+  const { t } = useApp();
   const year = yearRecapYear();
-  const [prefix, suffix] = t("recap.yearTitle", { year }).split(String(year));
-  return (
-    <button className="tile yr19" data-original={year === 2026 && language === "en"} onClick={() => openRecap('me', 'year')}>
-      <span className="k">{t('recap.yearKicker')}</span>
-      <b>{prefix}{year}<span>{suffix}</span></b>
-    </button>
-  );
+  return <a className="tile yr19 annual49tile" href={'/year-in-review?year=' + year}>
+    <span className="k">{t('recap.yearKicker')}</span>
+    <b>{t('recap.yearTitle', { year })}</b>
+    <span className="annual49go" aria-hidden="true">→</span>
+  </a>;
 }
 
 export function HomeScreen(_props: { device: Device }) {
