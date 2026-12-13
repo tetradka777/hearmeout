@@ -2,18 +2,15 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
+import { artworkSurface } from './artworkColor';
 
-// The main colour of a picture (an artist's photo), for tinting what's
-// around it: the image drawn tiny on a canvas and averaged, with the
-// greys weighed less so a coloured detail wins over a grey background.
-// Needs the image host to allow cross-origin reads (Spotify does); when
-// it doesn't, or the picture is still loading, the answer is null.
+// Cache the rendered surface per image. Cross-origin failures keep the existing fallback.
 const cache = new Map<string, Promise<string | null>>();
 
 // Colours already worked out, kept in the browser (by picture, so it's the
 // same for every account): a cover's colour no longer costs a download on
 // the next visit. Only real answers are kept, the newest STORE_MAX.
-const STORE_KEY = 'hmo-img-colors-v1';
+const STORE_KEY = 'hmo-img-colors-v2';
 const STORE_MAX = 800;
 let stored: Map<string, string> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -22,7 +19,9 @@ function storedColors(): Map<string, string> {
   stored = new Map();
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) for (const [k, v] of JSON.parse(raw) as [string, string][]) stored.set(k, v);
+    if (raw) for (const [k, v] of JSON.parse(raw) as [string, string][]) {
+      if (/^#[0-9a-f]{6}$/.test(v)) stored.set(k, v);
+    }
   } catch { /* no storage */ }
   return stored;
 }
@@ -38,47 +37,17 @@ function remember(key: string, color: string): void {
   }, 2000);
 }
 
-function average(img: HTMLImageElement): string | null {
-  const c = document.createElement('canvas');
-  c.width = 12;
-  c.height = 12;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  if (!g) return null;
-  g.drawImage(img, 0, 0, 12, 12);
-  const d = g.getImageData(0, 0, 12, 12).data;
-  let r = 0, gr = 0, b = 0, w = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    const max = Math.max(d[i], d[i + 1], d[i + 2]);
-    const min = Math.min(d[i], d[i + 1], d[i + 2]);
-    const weight = 0.25 + (max - min) / 255; // more colourful counts more
-    r += d[i] * weight; gr += d[i + 1] * weight; b += d[i + 2] * weight; w += weight;
-  }
-  if (!w) return null;
-  return vivid(r / w / 255, gr / w / 255, b / w / 255);
+function sampleImage(img: HTMLImageElement): string | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = 24;
+  canvas.height = 24;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return null;
+  context.drawImage(img, 0, 0, 24, 24);
+  return artworkSurface(context.getImageData(0, 0, 24, 24).data);
 }
-
-// The averaged colour made lively enough to tint with: some saturation and
-// a middle lightness (a dark photo would otherwise give a muddy brown).
-function vivid(r: number, g: number, b: number): string {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0;
-  const d = max - min;
-  if (d) {
-    if (max === r) h = ((g - b) / d) % 6;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    h *= 60;
-    if (h < 0) h += 360;
-  }
-  const l0 = (max + min) / 2;
-  const s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0;
-  const s = d < 0.04 ? 0.18 : Math.max(0.5, Math.min(0.85, s0 * 1.4));
-  const l = Math.max(0.5, Math.min(0.68, l0 + 0.15));
-  return `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
-}
-
 export function imageColor(url: string): Promise<string | null> {
-  // The smallest variant is plenty for a 12×12 average (64 px ≈ 3 KB
+  // The smallest variant is plenty for a 24×24 sample (64 px ≈ 3 KB
   // instead of the 300 px ≈ 35 KB cover).
   const src = sizedImage(url, 24) ?? url;
   let p = cache.get(src);
@@ -90,7 +59,7 @@ export function imageColor(url: string): Promise<string | null> {
       img.decoding = 'async';
       img.onload = () => {
         let c: string | null = null;
-        try { c = average(img); } catch { /* unreadable */ }
+        try { c = sampleImage(img); } catch { /* unreadable */ }
         if (c) remember(src, c);
         resolve(c);
       };

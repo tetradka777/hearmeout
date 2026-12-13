@@ -2,18 +2,17 @@
 import { LoopRow } from './LoopRow';
 import { Initial } from './Initial';
 
-import { Children, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Children, useEffect, useRef, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { usePlayer } from '@/lib/PlayerContext';
 import { fmt1 } from '@/lib/numberFormat';
 import { quoted } from '@/lib/i18n';
 import { userAvatarStyle, formatRelative, shortTitle } from '@/lib/format';
 import { isReviewTagId, REVIEW_TAG_LABEL_KEY } from '@/lib/reviewTags';
-import { sizedImage } from '@/lib/imageSize';
 import { CoverArt } from './CoverArt';
 import { PlayRing } from '../redesign/PreviewButton';
 import { ArtistAvatar, ArtistName } from './ArtistName';
-import { blurStyle } from '@/lib/imageColor';
+import { blurStyle, tintStyle, useImageColor } from '@/lib/imageColor';
 import { useArtistPhoto } from '@/lib/artistPhotos';
 import { SocialBar } from './Social';
 import { socialKey } from '@/lib/socialClient';
@@ -34,12 +33,13 @@ export function DarkCard({ cover, head, right, children, onOpen, footLeft, class
 }) {
   const { t } = useApp();
   const [ref, near] = useNearViewport<HTMLElement>();
-  const bg = near && cover ? sizedImage(cover, 150) : null;
+  const picture = near ? cover : null;
+  const tint = useImageColor(picture);
   return (
     <article
       ref={ref}
       className={`dkc13 ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
-      style={bg ? ({ ['--cvbg' as string]: `url('${bg}')` } as CSSProperties) : undefined}
+      style={{ ...blurStyle(picture, 300), ...tintStyle(tint) }}
       // The whole card opens it; its own buttons and links (and windows
       // opened from it, which aren't inside it on the page) do their own thing.
       onClick={onOpen ? (e) => {

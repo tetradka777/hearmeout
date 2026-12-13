@@ -9,7 +9,7 @@ import { ActiveSwapCard } from '../AlbumSwapCards';
 import { ChristmasSection } from '../ChristmasSection';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { blurStyle } from '@/lib/imageColor';
+import { blurStyle, tintStyle, useImageColor } from '@/lib/imageColor';
 import { sizedImage } from '@/lib/imageSize';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
 import { AlbumShelfCard, CardWho, DarkCard, ReviewCard, Shelf } from '../ui/SuperCards';
@@ -82,6 +82,7 @@ function HeroTile({ wide }: { wide: boolean }) {
 
 function RecapCard({ r, week }: { r: RecapData | undefined; week: number }) {
   const { t, openRecap } = useApp();
+  const tint = useImageColor(r && r.trackCount >= RECAP_MIN_TRACKS ? r.topAlbum?.cover : null);
   const recapWeek = r?.range.start ? isoWeekNumber(new Date(r.range.start)) : week;
   const eyebrow = t('recapTeaser.weekEyebrow', { n: recapWeek });
   if (!r || r.trackCount === 0) return null;
@@ -104,7 +105,7 @@ function RecapCard({ r, week }: { r: RecapData | undefined; week: number }) {
   const artist = r?.topArtists[0];
   const song = r?.topSongs[0];
   return (
-    <button className="tile bh15 recap25" style={blurStyle(album?.cover, 400)} onClick={() => openRecap('me', 'week')}>
+    <button className="tile bh15 recap25" style={{ ...blurStyle(album?.cover, 400), ...tintStyle(tint) }} onClick={() => openRecap('me', 'week')}>
       <span className="recap25head"><b>{eyebrow}</b><i className="ic ic-chev" aria-hidden="true" /></span>
       <span className="recap25images" aria-hidden="true">
         <CoverArt url={album?.cover ?? undefined} fallbackLetter="?" className="cov" px={120} />
