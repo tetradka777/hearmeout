@@ -207,6 +207,7 @@ export type RatingRecord = {
 export type Device = 'mobile' | 'desktop';
 
 export type ScreenName =
+  | 'notifications'
   | 'catalog'
   | 'rate'
   | 'history'

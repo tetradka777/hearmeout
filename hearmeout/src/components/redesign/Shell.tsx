@@ -1,7 +1,7 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { userAvatarStyle } from '@/lib/format';
 import type { ScreenName } from '@/lib/types';
@@ -39,6 +39,7 @@ const NAV_GROUP: Record<ScreenName, ScreenName | null> = {
   fanclub: 'groups',
   concerts: 'catalog',
   discover: null,
+  notifications: null,
   profile: 'profile',
   settings: null, profileSettings: null,
   states: null,
@@ -73,6 +74,19 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const brand = root
     ? <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>
     : <button className="back47" aria-label={t('artist.back')} onClick={() => goBack(fallback[screen] ?? 'catalog')}><i className="arr47" /></button>;
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    const html = document.documentElement;
+    const sync = () => { meta.content = html.dataset.mode === 'dark' ? '#191817' : '#F6EFE0'; };
+    sync();
+    const artworkTheme = document.head.querySelector('meta[name="theme-color"]:not([media])');
+    if (artworkTheme) artworkTheme.after(meta); else document.head.prepend(meta);
+    const observer = new MutationObserver(sync);
+    observer.observe(html, { attributes: true, attributeFilter: ['data-mode'] });
+    return () => { observer.disconnect(); meta.remove(); };
+  }, []);
+  const inbox = screen === 'notifications';
   const navItems = useNavItems();
   // History lights up "Rate" only when it was opened from the Rate screen
   // (prototype: histFrom === 'rate').
@@ -85,6 +99,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
 
   return (
     <div data-view={screen} className={`rd${hasPlayer ? ' hasmp' : ''}`}>
+      <div className="status54" aria-hidden="true" />
       {/* Keyboard users skip the menus straight to the screen (shown on focus).
           A button, not an #main link: a hash change would add a history
           entry, and back/forward drive the screen here. */}
@@ -94,13 +109,13 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {!immersive && <>
       <div className="nav">
         {brand}
-        <nav aria-label={t('nav.main')}>
+        {!inbox && <nav aria-label={t('nav.main')}>
           {navItems.map((item) => (
             <button key={item.screen} onPointerEnter={() => warmScreen(item.screen)} onPointerDown={() => warmScreen(item.screen)} onFocus={() => warmScreen(item.screen)} className={activeGroup === item.screen ? 'on' : ''} onClick={() => goToNavItem(item.screen)}>
               {t(item.labelKey)}
             </button>
           ))}
-        </nav>
+        </nav>}
         <div className="topr">
           <TopButtons />
         </div>
@@ -122,7 +137,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {/* Phone: the bottom menu, with the preview bar sliding out of its top
           (one glass block, a thin line between). The mini-player takes
           priority over the now-playing bar while active (spec 13.17.2). */}
-      {!immersive && <div className={`dock24${barShown ? ' on' : ''}`}>
+      {!immersive && !inbox && <div className={`dock24${barShown ? ' on' : ''}`}>
       <GlobalPlayer shown={barShown} />
       {root && <nav className="tabbar" aria-label={t('nav.main')}>
         {TAB_SCREENS.map((screen) => (

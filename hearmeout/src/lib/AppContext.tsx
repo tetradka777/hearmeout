@@ -54,7 +54,7 @@ type AuthStatus = 'loading' | 'anonymous' | 'ready' | 'error';
 // history entry and URL, so the browser's own back/forward buttons work
 // everywhere on the site, not just on "content" pages.
 const ALL_SCREENS = new Set<ScreenName>([
-  'catalog', 'rate', 'history', 'recap', 'profile', 'profileSettings', 'artist', 'friend', 'match', 'stats', 'groups', 'group', 'fanclub', 'concerts', 'discover', 'settings', 'later', 'diary', 'swap',
+  'notifications', 'catalog', 'rate', 'history', 'recap', 'profile', 'profileSettings', 'artist', 'friend', 'match', 'stats', 'groups', 'group', 'fanclub', 'concerts', 'discover', 'settings', 'later', 'diary', 'swap',
 ]);
 
 // What's stored as `history.state` for one entry — enough to restore that
