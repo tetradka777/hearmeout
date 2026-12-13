@@ -87,15 +87,14 @@ export function DiaryScreen(_props: { device: Device }) {
   return (
     <div className="diary36">
       <header className="diary36-header">
-        <span className="diary36-eyebrow">{t(shared ? 'diary.sharedTitle' : 'diary.eyebrow')}</span>
         <h1>{t('diary.title')}</h1>
-        {!shared && !composing && <button className="btn primary" onClick={() => reset(newDraft())}>{t('diary.add')}</button>}
       </header>
       {!shared && composing && <DiaryComposer draft={draft} busy={busy} editing={!!editingId} error={error}
         onChange={(next) => setDraft(next)}
         onAlbum={(albumId) => { if (albumId !== draft.albumId && canDiscard()) reset(newDraft(albumId), editingId); }}
         onSave={save} onCancel={() => { if (!busy && canDiscard()) reset(newDraft(), null, false); }} />}
       <DiaryEntries key={`${me.id}:${shared ? state.diaryUserId : 'self'}:${revision}:${state.activeScreen === 'diary'}`} userId={shared ? state.diaryUserId : undefined}
+        onAdd={!shared && !composing ? () => { reset(newDraft()); window.scrollTo({ top: 0 }); } : undefined}
         isCurrentAccount={() => lifecycle.current.active && account.current === me.id}
         busy={busy || (!!editingId && composing)} onDeleted={() => {
           setRevision((v) => v + 1);
@@ -137,8 +136,8 @@ function DiaryComposer({ draft, busy, editing, error, onChange, onAlbum, onSave,
   );
 }
 
-function DiaryEntries({ userId, busy, onEdit, onDeleted, isCurrentAccount }: {
-  userId?: string; busy: boolean; onEdit: (entry: DiaryEntry) => void; onDeleted: () => void; isCurrentAccount: () => boolean;
+function DiaryEntries({ userId, busy, onEdit, onDeleted, isCurrentAccount, onAdd }: {
+  userId?: string; busy: boolean; onAdd?: () => void; onEdit: (entry: DiaryEntry) => void; onDeleted: () => void; isCurrentAccount: () => boolean;
 }) {
   const { t, language, state, openAlbum } = useApp();
   const url = `/api/diary?from=0${userId ? `&userId=${encodeURIComponent(userId)}` : ''}`;
@@ -176,9 +175,9 @@ function DiaryEntries({ userId, busy, onEdit, onDeleted, isCurrentAccount }: {
     } catch { if (requestScope.current.active && isCurrentAccount()) setDeleteError(true); } finally { if (requestScope.current.active && isCurrentAccount()) setDeleting(null); }
   }
   return <section className="diary36-list" aria-label={t('diary.entries')} aria-busy={!data && !failed}>
-    {data && <p className="muted">{t('diary.count', { n: data.total })}</p>}
-    {!data && <div className="tile t-paper diary36-empty"><p role={failed ? 'alert' : 'status'}>{t(failed ? 'diary.loadFailed' : 'diary.loading')}</p>{failed && <button className="btn" onClick={() => void reload()}>{t('diary.retry')}</button>}</div>}
-    {data && !entries.length && <div className="tile t-paper diary36-empty"><h2>{t(userId ? 'diary.sharedEmpty' : 'diary.empty')}</h2><p className="muted">{t(userId ? 'diary.sharedHint' : 'diary.emptyHint')}</p></div>}
+    {data && entries.length > 0 && <div className="diary50tools"><span>{t('diary.count', { n: data.total })}</span>{onAdd && <button className="btn" onClick={onAdd}>{t('diary.add')}</button>}</div>}
+    {!data && <div className="tile empty diary36-empty"><p role={failed ? 'alert' : 'status'}>{t(failed ? 'diary.loadFailed' : 'diary.loading')}</p>{failed && <button className="btn" onClick={() => void reload()}>{t('diary.retry')}</button>}</div>}
+    {data && !entries.length && <div className="tile empty diary36-empty"><span className="empty50icon"><i className="ic ic-note" aria-hidden="true" /></span><h2>{t(userId ? 'diary.sharedEmpty' : 'diary.empty')}</h2><p className="muted">{t(userId ? 'diary.sharedHint' : 'diary.emptyHint')}</p>{onAdd && <button className="btn" onClick={onAdd}>{t('diary.add')}</button>}</div>}
     {deleteError && <p role="alert">{t('diary.deleteFailed')}</p>}
     {entries.map((entry) => <article className="tile t-paper diary36-entry" key={entry.id}>
       <div className="diary36-entryhead"><time dateTime={entry.listenedOn}>{new Date(`${entry.listenedOn}T12:00:00`).toLocaleDateString(toLocale(language), { day: 'numeric', month: 'long', year: 'numeric' })}</time><span className="muted">{t(entry.visibility === 'private' ? 'diary.private' : 'diary.friends')}</span></div>

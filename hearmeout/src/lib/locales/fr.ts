@@ -4,6 +4,7 @@ import type { Dict } from '../i18n';
 // reaches the browser.
 const fr: Dict = {
   'annual.firstPlayed': 'première écoute',
+  'annual.finish': 'terminer',
   'annual.first': "premier titre de l’année",
   'annual.minutes': "minutes écoutées",
   'annual.days': "{n} jours en musique",

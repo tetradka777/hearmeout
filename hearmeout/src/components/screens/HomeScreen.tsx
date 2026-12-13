@@ -81,9 +81,9 @@ function RecapCard({ r, week }: { r: RecapData | undefined; week: number }) {
   if (!r || r.trackCount === 0) return null;
   if (r.trackCount < RECAP_MIN_TRACKS) {
     return (
-      <div className="tile t-soft2 rc empty" role="group" style={{ alignItems: 'flex-start', textAlign: 'left', minHeight: 250, justifyContent: 'center' }}>
-        <div className="rc-top" style={{ width: '100%' }}><span>{eyebrow}</span></div>
-        <MascotIcon />
+      <div className="tile t-soft2 rc empty recap50empty" role="group">
+        <span className="empty50icon"><i className="ic ic-note" aria-hidden="true" /></span>
+        <span>{eyebrow}</span>
         <h3 style={{ margin: 0 }}>{t('home.rcLowTitle')}</h3>
         <p className="muted" style={{ fontWeight: 600, margin: 0 }}>{t('home.rcLowSub', { min: RECAP_MIN_TRACKS, n: r.trackCount })}</p>
         <div style={{ width: '100%' }}>
@@ -392,11 +392,12 @@ function StreakLine() {
 
 // December and January: the year in review, one tap from Home.
 function YearCard() {
-  const { t } = useApp();
+  const { t, language } = useApp();
   const year = yearRecapYear();
-  return <a className="tile yr19 annual49tile" href={'/year-in-review?year=' + year}>
+  const [before, after] = t('recap.yearTitle', { year }).split(String(year));
+  return <a className="tile yr19 annual49tile" data-original={year === 2026 && language === "en"} href={'/year-in-review?year=' + year}>
     <span className="k">{t('recap.yearKicker')}</span>
-    <b>{t('recap.yearTitle', { year })}</b>
+    <b>{before}{year}<span>{after}</span></b>
     <span className="annual49go" aria-hidden="true">→</span>
   </a>;
 }

@@ -44,6 +44,7 @@ export type RecapGenreShare = { genre: string; pct: number };
 
 export type RecapData = {
   annual?: YearHighlights;
+  topAlbums?: ReturnType<typeof import("./designMetrics").rankRecapAlbums>;
   topAlbum?: { albumId: string; cover: string | null; plays: number } | null;
   topArtists: RecapArtistRef[];
   topSongs: RecapTrackRef[];

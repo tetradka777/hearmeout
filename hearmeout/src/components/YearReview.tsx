@@ -23,6 +23,7 @@ function trackKey(track: Sound) {
 export function YearReviewPage({ language: initialLanguage, year: requestedYear, user, chapter }: {
   language: Language; year?: number; user?: string; chapter?: string;
 }) {
+  const [accountId, setAccountId] = useState<string>();
   const [language, setLanguage] = useState(initialLanguage);
   const [result, setResult] = useState<RequestState | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -45,6 +46,7 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
     fetch('/api/me', { signal: controller.signal }).then(async response => {
       if (!response.ok) return;
       const me = await response.json();
+      if (typeof me.id === "string" && !controller.signal.aborted) setAccountId(me.id);
       const lang = me.language;
       if (lang === 'en' || lang === 'fr' || lang === 'es' || lang === 'de') {
         await loadLanguage(lang);
@@ -54,7 +56,7 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
     return () => controller.abort();
   }, [requestedYear, user, attempt]);
 
-  if (result && 'data' in result) return <YearReview data={result.data} language={language} initialChapter={chapter} />;
+  if (result && 'data' in result) return <YearReview data={result.data} language={language} initialChapter={chapter} accountId={accountId} subject={user} />;
   return <main className="rd annual49">
     <div className="annual49message">
       <a href="/" className="annual49brand"><span className="logo"><i className="mk" />hearmeout</span></a>
@@ -67,8 +69,8 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
   </main>;
 }
 
-export function YearReview({ data, language, initialChapter }: {
-  data: RecapData; language: Language; initialChapter?: string;
+export function YearReview({ data, language, initialChapter, accountId, subject }: {
+  data: RecapData; language: Language; initialChapter?: string; accountId?: string; subject?: string;
 }) {
   const t = (key: TranslationKey, vars?: Record<string, string | number>) => translate(language, key, vars);
   const locale = toLocale(language);
@@ -131,9 +133,22 @@ export function YearReview({ data, language, initialChapter }: {
     if (track) { used.add(trackKey(track)); soundByChapter.set(c.id, track); }
   }
 
-  const [activeId, setActiveId] = useState(initialChapter ?? '');
-  const [entered, setEntered] = useState(!!initialChapter && data.trackCount > 0);
-  const [hasViewed, setHasViewed] = useState(!!initialChapter);
+  const [activeId, setActiveId] = useState('');
+  const [entered, setEntered] = useState(false);
+  const [hasViewed, setHasViewed] = useState(false);
+  const completionKey = accountId ? 'hmo:annual-complete:' + accountId + ':' + (subject ?? accountId) + ':' + year : null;
+  const visited = useRef(new Set<string>());
+  useEffect(() => {
+    if (!completionKey) return;
+    try {
+      if (localStorage.getItem(completionKey) !== '1') return;
+      setHasViewed(true);
+      if (initialChapter && data.trackCount > 0) {
+        setActiveId(initialChapter);
+        setEntered(true);
+      }
+    } catch { /* local storage can be disabled */ }
+  }, [completionKey, initialChapter, data.trackCount]);
   const [clipChoice, setClipChoice] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
   const [manualSound, setManualSound] = useState(false);
@@ -181,7 +196,7 @@ export function YearReview({ data, language, initialChapter }: {
   function open(id: string) {
     setActiveId(id);
     setEntered(true);
-    setHasViewed(true);
+    visited.current.add(id);
     setUnavailable(false);
     setClipChoice(null);
     setManualSound(false);
@@ -192,7 +207,15 @@ export function YearReview({ data, language, initialChapter }: {
   function step(delta: number) {
     const next = chapters[index + delta];
     if (next) open(next.id);
-    else { setEntered(false); setActiveId(''); }
+    else {
+      if (delta > 0 && chapters.every(chapter => visited.current.has(chapter.id))) {
+        setHasViewed(true);
+        try { if (completionKey) localStorage.setItem(completionKey, '1'); } catch { /* storage disabled */ }
+      }
+      setEntered(false);
+      setActiveId('');
+      setManualSound(false);
+    }
   }
 
   function toggleSound() {
@@ -264,19 +287,19 @@ export function YearReview({ data, language, initialChapter }: {
     </header>
     {!current ? <div className="annual49landing">
       <div className="annual49hero">
-        <p>{t('recap.yearKicker')}</p><h1>{year}</h1>
+        <p>{t('recap.yearKicker')}</p><h1>{t('recap.yearTitle', { year })}</h1>
         {data.trackCount > 0 ? <button className="annual49button" onClick={() => open(chapters[0].id)}>{t(hasViewed ? 'annual.replay' : 'annual.begin')} <span aria-hidden="true">→</span></button>
           : <p>{t('recap.vibeEmpty')}</p>}
       </div>
-      {data.trackCount > 0 && <section className="annual49chapters">
+      {hasViewed && data.trackCount > 0 && <section className="annual49chapters">
         <h2>{t('annual.chapters')}</h2>
-        <div>{chapters.map((c, i) => <button key={c.id} data-tone={c.style} onClick={() => open(c.id)}>
-          <span>{String(i + 1).padStart(2, '0')}</span><b>{c.label}</b><span aria-hidden="true">↗</span>
+        <div>{chapters.map(c => <button key={c.id} data-tone={c.style} onClick={() => open(c.id)}>
+          <b>{c.label}</b><span aria-hidden="true">↗</span>
         </button>)}</div>
       </section>}
     </div> : <div className="annual49body">
       <div className="annual49progress" aria-hidden="true">{chapters.map((c, i) => <i key={c.id} data-done={i <= index} />)}</div>
-      <article key={current.id} className="annual49chapter">
+      <article key={current.id} className="annual49chapter" data-chapter={current.id}>
         <h1>{current.label}</h1>
         {current.value && <strong className="annual49number">{current.value}</strong>}
         {current.caption && <p>{current.caption}</p>}
@@ -305,7 +328,7 @@ export function YearReview({ data, language, initialChapter }: {
       <footer className="annual49footer">
         <button className="annual49nav" onClick={() => step(-1)} aria-label={t('artist.back')}><i className="arr47" /></button>
         <button className="annual49button" onClick={() => void share()}>{t('recap.shareImage')}</button>
-        <button className="annual49button" onClick={() => step(1)}>{t(index === chapters.length - 1 ? 'annual.chapters' : 'onboarding.next')} <span aria-hidden="true">→</span></button>
+        <button className="annual49button" onClick={() => step(1)}>{t(index === chapters.length - 1 ? 'annual.finish' : 'onboarding.next')} <span aria-hidden="true">→</span></button>
         {shareError && <p role="status">{t('generic.loadError')}</p>}
       </footer>
     </div>}

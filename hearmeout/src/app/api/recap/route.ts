@@ -1,6 +1,6 @@
 import { yearHighlights } from '@/lib/yearHighlights';
 import { labelArtists } from '@/lib/artistLabels';
-import { leadingAlbum } from '@/lib/designMetrics';
+import { rankRecapAlbums } from '@/lib/designMetrics';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
@@ -187,9 +187,12 @@ export async function GET(request: NextRequest) {
       return annual.artistTracks[key] ? [[key, annual.artistTracks[key]]] : [];
     }));
   }
+  const rankedAlbums = rankRecapAlbums(rows).slice(0, 5);
+  const firstAlbum = rankedAlbums[0];
   const recap: RecapData = {
     annual,
-    topAlbum: leadingAlbum(rows), topArtists, topSongs, topGenres, minutes, listeningMs, uniqueArtists, trackCount: rows.length,
+    topAlbum: firstAlbum ? { albumId: firstAlbum.albumId, plays: firstAlbum.plays, cover: firstAlbum.cover } : null,
+    topAlbums: rankedAlbums, topArtists, topSongs, topGenres, minutes, listeningMs, uniqueArtists, trackCount: rows.length,
     newArtists, avgScore, awards, range: labelRange, daily,
   };
   if (RECAP_MEMO.size > 500) for (const [k, v] of RECAP_MEMO) if (Date.now() - v.at > MEMO_TTL_MS) RECAP_MEMO.delete(k);

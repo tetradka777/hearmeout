@@ -17,7 +17,6 @@ import { toLocale, type Language, type TranslationKey } from '@/lib/i18n';
 import { recapLine } from '@/lib/recapLine';
 import { completedWeekRange, isoWeekNumber } from '@/lib/weeks';
 import { markRecapSeen } from '@/lib/recapSeen';
-import { yearRecapOpen, yearRecapYear } from '@/lib/yearRecap';
 import { parseSeasonKey } from '@/lib/seasons';
 import { drawStoryCard } from '@/lib/posterCanvas';
 import { CoverArt } from '../ui/CoverArt';
@@ -63,18 +62,13 @@ function rangeLabel(r: RecapData | undefined, period: RecapPeriod, seasonKey: st
 export function RecapScreen(_props: { device: Device }) {
   const {
     state, t, language, me, albums, liveAlbums, ensureRecap, recapCache, recapLocked, closeRecap,
-    setRecapPeriod, setRecapSeasonKey, openAlbum, openSpotifyArtist,
+    setRecapSeasonKey, openAlbum, openSpotifyArtist,
     viewFriend, openRecap, showScreen, showToast, shareRecapWithFriends,
   } = useApp();
   const { currentTrack, playing, quiet, toggle, playQueue, close } = usePlayer();
   const targetId = state.recapViewUserId === 'me' ? me?.id : state.recapViewUserId;
   const isMe = state.recapViewUserId === 'me' || (!!me && state.recapViewUserId === me.id);
   const period = state.recapPeriod;
-  const annualHref = '/year-in-review?year=' + yearRecapYear()
-    + (!isMe && targetId ? '&user=' + encodeURIComponent(targetId) : '');
-  useEffect(() => {
-    if (state.activeScreen === 'recap' && period === 'year' && targetId) window.location.replace(annualHref);
-  }, [state.activeScreen, period, targetId, annualHref]);
   const isSeason = period === 'season';
   const seasonKey = isSeason ? state.recapSeasonKey : null;
   const offset = isSeason ? 0 : state.recapOffset;
@@ -157,7 +151,7 @@ export function RecapScreen(_props: { device: Device }) {
   const weekNumber = (o: number) => isoWeekNumber(completedWeekRange(o, me.weekStart).start);
   const range = rangeLabel(r, period, seasonKey, language, t);
   const line = r ? recapLine(r, language, t) : null;
-  const pill = period === 'week' ? t('recap.weekPill', { n: weekNumber(offset) }) : period === 'year' ? t('recap.yearPill', { year: yearRecapYear() }) : t(PERIOD_KEY[period]).toLowerCase();
+  const pill = period === 'week' ? t('recap.weekPill', { n: weekNumber(offset) }) : t(PERIOD_KEY[period]).toLowerCase();
   const hours = r ? Math.round(r.minutes / 60) : 0;
 
   const storyNumbers = r ? [
@@ -198,14 +192,6 @@ export function RecapScreen(_props: { device: Device }) {
   // recap (same period and window) — migration 021.
   const sendToFriends = () => { shareRecapWithFriends(period, offset); };
 
-  // Last week only; in December and January a switch to the year too.
-  const subChips = yearRecapOpen() ? (
-    <div className="chips" role="group" aria-label={t('recap.week')} style={{ marginTop: 8 }}>
-      <button className={`chip${period === 'week' ? ' on' : ''}`} onClick={() => setRecapPeriod('week')}>{t('recap.lastWeek')}</button>
-      <a className="chip" href={annualHref}>{t('recap.yearChip', { year: yearRecapYear() })}</a>
-    </div>
-  ) : null;
-
   const top = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
       <button className="back47" aria-label={t("artist.back")} onClick={closeRecap}><i className="arr47" /></button>
@@ -216,8 +202,8 @@ export function RecapScreen(_props: { device: Device }) {
     return (
       <>
         {top}
-        <div className="tile t-soft2 empty" style={{ marginTop: 12 }}>
-          <span className="num" style={{ fontSize: 54 }}><i className="ic ic-lock" /></span>
+        <div className="tile empty recap50empty">
+          <span className="empty50icon"><i className="ic ic-lock" aria-hidden="true" /></span>
           <h3>{t('recap.lockedTitle', { name })}</h3>
           <p className="muted" style={{ fontWeight: 600 }}>{t('recap.lockedHint')}</p>
         </div>
@@ -236,28 +222,32 @@ export function RecapScreen(_props: { device: Device }) {
       ))}
     </div>
   );
-  // Viewing a friend's recap: the next friend's is one tap away.
-  const nextFriend = !isMe && me.friends.length > 1 ? (() => {
-    const i = me.friends.findIndex((f) => f.id === targetId);
-    return me.friends[(i + 1) % me.friends.length];
-  })() : null;
+  const readyFriends = friends.filter(f => {
+    const key = recapKey(f.id, period, seasonKey, offset);
+    return !recapLocked[key] && (recapCache[key]?.trackCount ?? 0) > 0;
+  });
   // The recap's colour behind the whole page (fixed to the screen, so on the
   // shell, not inside the moving screen) while it's open.
-  const backdrop = state.activeScreen === 'recap' && r && typeof document !== 'undefined' && document.querySelector('.rd')
+  const backdrop = state.activeScreen === 'recap' && r?.trackCount && typeof document !== 'undefined' && document.querySelector('.rd')
     ? createPortal(<div className="rbg19" style={recapToneStyle(r)} aria-hidden="true" />, document.querySelector('.rd')!)
     : null;
-  if (period === 'year') return <a className="btn" href={annualHref}>{t('recap.yearKicker')}</a>;
+  if (period === 'year') return top;
   const vibeTitle = line ? `${line.lead}${line.em ? ` ${line.em}` : ''}` : undefined;
 
   return (
     <>
       <h1 className="sr">{t('recap.pageTitle')}</h1>
       {top}
-      {subChips}
       {backdrop}
 
       {!r || !line ? (
         <p className="muted" style={{ marginTop: 14 }}>{t('recap.loading')}</p>
+      ) : !r.trackCount ? (
+        <div className="tile empty recap50empty">
+          <span className="empty50icon"><i className="ic ic-play" aria-hidden="true" /></span>
+          <h2>{t('recap.friendQuiet')}</h2>
+          <p>{range}</p>
+        </div>
       ) : (
         <div className="rcp13">
           {/* The recap as one coloured sheet (after Superfan): who and when, the
@@ -292,6 +282,39 @@ export function RecapScreen(_props: { device: Device }) {
 
             {r.topGenres.length > 0 && cloud(r.topGenres)}
 
+            {r.topSongs.length > 0 && (
+              <div className="sc">
+                <h3 className="k">{t('recap.topSongs')}</h3>
+                {r.topSongs.map((s, i) => {
+                  const album = s.albumId ? (liveAlbums[s.albumId] || albums.find((x) => x.id === s.albumId)) : undefined;
+                  return (
+                    <button className="ln" key={`${s.albumId ?? s.title}-${i}`} onClick={() => s.albumId && openAlbum(s.albumId)} style={{ cursor: s.albumId ? 'pointer' : 'default' }}>
+                      <span className="rk">{i + 1}</span>
+                      <CoverArt as="span" url={s.cover ?? undefined} fallbackLetter={s.artist[0] || '?'} className="cov" px={48} style={{ width: 48, height: 48 }} />
+                      <span className="g"><b>{s.title}</b><small><ArtistName name={s.artist} id={album?.artistId} size={16} /></small></span>
+                      <span className="x">{s.plays}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {!!r.topAlbums?.length && (
+              <div className="sc">
+                <h3 className="k">{t('recap.topAlbumsL')}</h3>
+                {r.topAlbums.map((album, i) => {
+                  const local = liveAlbums[album.albumId] || albums.find(item => item.id === album.albumId || item.spotifyId === album.albumId);
+                  const title = album.title || local?.title || t('discover.albumsHeading');
+                  return <button className="ln" key={album.albumId} onClick={() => openAlbum(album.albumId)}>
+                    <span className="rk">{i + 1}</span>
+                    <CoverArt as="span" className="cov" url={album.cover ?? local?.cover} fallbackLetter={title[0]} px={48} style={{ width: 48, height: 48 }} />
+                    <span className="g"><b>{title}</b><small>{album.artist || local?.artist}</small></span>
+                    <span className="x">{num(album.plays)}</span>
+                  </button>;
+                })}
+              </div>
+            )}
+
             {r.topArtists.length > 0 && (
               <div className="sc">
                 <h3 className="k">{t('recap.topArtists')}</h3>
@@ -303,23 +326,6 @@ export function RecapScreen(_props: { device: Device }) {
                     <span className="x">{a.plays}</span>
                   </button>
                 ))}
-              </div>
-            )}
-
-            {r.topSongs.length > 0 && (
-              <div className="sc">
-                <h3 className="k">{t('recap.topSongs')}</h3>
-                {r.topSongs.map((s, i) => {
-                  const album = s.albumId ? (liveAlbums[s.albumId] || albums.find((x) => x.id === s.albumId)) : undefined;
-                  return (
-                    <button className="ln" key={`${s.albumId ?? s.title}-${i}`} onClick={() => s.albumId && openAlbum(s.albumId)} style={{ cursor: s.albumId ? 'pointer' : 'default' }}>
-                      <span className="rk">{i + 1}</span>
-                      <CoverArt url={s.cover ?? undefined} fallbackLetter={s.artist[0] || '?'} className="cov" px={48} style={{ width: 48, height: 48 }} />
-                      <span className="g"><b>{s.title}</b><small><ArtistName name={s.artist} id={album?.artistId} size={16} /></small></span>
-                      <span className="x">{s.plays}</span>
-                    </button>
-                  );
-                })}
               </div>
             )}
 
@@ -357,13 +363,13 @@ export function RecapScreen(_props: { device: Device }) {
           </section>
 
           <div className="stack">
-            {isMe && friends.length > 0 && (
+            {isMe && readyFriends.length > 0 && (
               <>
                 <h2 style={{ margin: '4px 0 0' }}>{t('recap.friendsRecaps')}</h2>
-                {friends.map((f) => {
+                {readyFriends.map((f) => {
                   const fk = recapKey(f.id, period, seasonKey, offset);
                   const fr = recapCache[fk];
-                  const text = recapLocked[fk] ? t('recap.friendPrivate') : !fr ? t('recap.loading') : !fr.trackCount ? t('recap.friendQuiet') : null;
+
                   return (
                     <div className={`tile rcf13 ${fr && fr.trackCount ? 't-rc' : 't-ink'}`} style={fr && fr.trackCount ? recapToneStyle(fr) : undefined} key={f.id}>
                       <button className="rh" onClick={() => openRecap(f.id)}>
@@ -371,7 +377,7 @@ export function RecapScreen(_props: { device: Device }) {
                         <span className="g"><b>{f.name}</b><small>{range}</small></span>
                         {fr && fr.minutes > 0 && <span className="mp">{num(fr.minutes)} <small>{t('recap.minShort')}</small></span>}
                       </button>
-                      {text ? <span className="sm">{text}</span> : fr && (() => {
+                      {fr && (() => {
                         const fl = recapLine(fr, language, t);
                         return (
                           <>
@@ -393,19 +399,8 @@ export function RecapScreen(_props: { device: Device }) {
               </>
             )}
 
-            {nextFriend && (
-              <button className="tile t-soft2 nx13" onClick={() => openRecap(nextFriend.id)}>
-                <span className="k">{t('recap.upNext')}</span>
-                <span className="rh">
-                  <span className="dot" style={{ ...userAvatarStyle(nextFriend), backgroundSize: 'cover' }}>{!nextFriend.avatarUrl && <Initial name={nextFriend.name} />}</span>
-                  <b>{nextFriend.name}</b>
-                  <span className="ar">→</span>
-                </span>
-              </button>
-            )}
-
             {isMe ? (
-              <div className="acts" style={{ margin: 0 }}>
+              <div className="acts recap50actions">
                 <button className="btn lg" style={{ ['--bb' as string]: 'var(--acc)', ['--bf' as string]: 'var(--onacc)' }} onClick={shareImage}>{t('recap.shareImage')}</button>
                 <button className="btn ghost lg" onClick={sendToFriends}>{t('recap.sendFriends')}</button>
                 <button className="btn ghost lg" onClick={() => showScreen('stats')}>{t('recap.listeningStats')}</button>

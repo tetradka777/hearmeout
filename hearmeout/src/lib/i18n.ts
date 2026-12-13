@@ -10,6 +10,7 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 
 const en = {
   'annual.firstPlayed': 'first played',
+  'annual.finish': 'finish',
   'annual.first': "first track of the year",
   'annual.minutes': "minutes listened",
   'annual.days': "{n} days with music",
