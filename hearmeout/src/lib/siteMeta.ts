@@ -37,6 +37,10 @@ export function siteMetadata(lang: PreviewLang): Metadata {
     title: c.title,
     description: c.description,
     // Installed to an iPhone home screen: opens full-screen like an app.
+    icons: {
+      icon: [{ url: '/brand/red-loop-favicon.png', sizes: '48x48', type: 'image/png' }],
+      apple: [{ url: '/brand/red-loop-touch.png', sizes: '180x180', type: 'image/png' }],
+    },
     appleWebApp: { capable: true, title: 'HearMeOut', statusBarStyle: 'default' },
     openGraph: {
       type: 'website',
