@@ -3,7 +3,7 @@ import { MatchSwapCard } from '../AlbumSwapCards';
 import { CoverArt } from '../ui/CoverArt';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import type { ApiUser, Device, DiscoverMatchPerson, PublicProfile, StatsData } from '@/lib/types';
@@ -19,6 +19,7 @@ import { PersonCards } from '../ui/Visual';
 import { ArtistShelfCard, Shelf } from '../ui/SuperCards';
 import { ArtistName, useOpenArtist } from '../ui/ArtistName';
 import { PROFILE_TAB_EVENT } from '@/lib/uiEvents';
+import { activateHorizontalTab } from '../ui/horizontalTabs';
 
 type RawInfo = { profile: PublicProfile | null; stats6m: StatsData | null; weekHours: number | null };
 type FriendInfo = RawInfo & { score: number | null };
@@ -64,6 +65,7 @@ export function MatchScreen(_props: { device: Device }) {
   const myWeek = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const myWeekHours = myWeek ? myWeek.hours : null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const comparisonId = useId();
   // "Compare with …" / Taste match rows elsewhere pick the friend here.
   useEffect(() => {
     const onPick = (e: Event) => setSelectedId((e as CustomEvent<string>).detail);
@@ -227,11 +229,11 @@ export function MatchScreen(_props: { device: Device }) {
       <h1 className="big">{t('match.title')}</h1>
 
       {/* Your friends as round faces, each ringed by how close your taste is. */}
-      <div className="hrow fp24 friendpick25" role="tablist" aria-label={t('match.title')}>
+      <div className="hrow fp24 friendpick25" role="tablist" aria-label={t('match.title')} onKeyDown={event => activateHorizontalTab(event)}>
         {ranked.map((f) => {
           const score = info[f.id]?.score ?? null;
           return (
-            <button key={f.id} role="tab" aria-selected={f.id === activeId} className={f.id === activeId ? 'on' : ''} onClick={() => setSelectedId(f.id)}>
+            <button key={f.id} id={`${comparisonId}-${f.id}`} role="tab" aria-controls={comparisonId} tabIndex={f.id === activeId ? 0 : -1} aria-selected={f.id === activeId} className={f.id === activeId ? 'on' : ''} onClick={() => setSelectedId(f.id)}>
               <span className="rg">
                 <span className="avt" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span>
               </span>
@@ -243,13 +245,13 @@ export function MatchScreen(_props: { device: Device }) {
       </div>
 
       {/* The two of you over a picture: both faces, the %, how it moved. */}
-      <div className="tile t-paper match25 match41">
+      <div role="tabpanel" id={comparisonId} aria-labelledby={`${comparisonId}-${activeId}`} className="tile t-paper match25 match41">
         <div className="match25head"><h2>{t('match.youAndName', { name: active?.name ?? '' })}</h2><button className="btn ghost" onClick={() => active && viewFriend(active.id)}>{t('match.viewProfile', { name: active?.name ?? '' })}<i className="ic ic-chev" /></button></div>
         <div className="duo">{[me, active].map((u, i) => u && <span key={i} className="avt" style={{ ...userAvatarStyle(u), backgroundSize: 'cover' }}>{!u.avatarUrl && <Initial name={u.name} />}</span>)}</div>
-        <div className="match25numbers"><div><b className="num">{shownPct ?? '–'}{shownPct != null && '%'}</b><span>{t('match.title')}</span></div><div><b>{sharedArt.length}</b><span>{t('match.sharedArtistsTitle')}</span>
+        <div className="match25numbers"><div><b className="num" aria-hidden="true">{shownPct ?? '–'}{shownPct != null && '%'}</b><span className="sr">{activeInfo?.score == null ? '–' : `${activeInfo.score}%`}</span><span>{t('match.title')}</span></div><div><b>{sharedArt.length}</b><span>{t('match.sharedArtistsTitle')}</span>
           {trendDelta != null && trendDelta !== 0 && <small className="pill">{t(trendDelta >= 0 ? 'match.pctUpSince' : 'match.pctDownSince', { delta: Math.abs(trendDelta), date: trendDate })}</small>}
         </div></div>
-        <div className="match25meter" role="meter" aria-label={t('match.title')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={shownPct ?? undefined}><i style={{ width: `${shownPct ?? 0}%` }} /><span>{shownPct != null ? `${shownPct} / 100` : '–'}</span></div>
+        <div className="match25meter" role={activeInfo?.score == null ? undefined : 'meter'} aria-label={activeInfo?.score == null ? undefined : t('match.title')} aria-valuemin={activeInfo?.score == null ? undefined : 0} aria-valuemax={activeInfo?.score == null ? undefined : 100} aria-valuenow={activeInfo?.score ?? undefined}><i style={{ width: `${shownPct ?? 0}%` }} /><span>{shownPct != null ? `${shownPct} / 100` : '–'}</span></div>
       </div>
       {activeId && <div className="match41swap"><MatchSwapCard friendId={activeId} /></div>}
 

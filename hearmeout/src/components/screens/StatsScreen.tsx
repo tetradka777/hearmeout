@@ -236,6 +236,11 @@ export function StatsScreen(_props: { device: Device }) {
   const tf = me.timeFormat ?? '24';
   const peak = data?.peakHour != null ? formatHour(data.peakHour, tf) : '–';
   const busiestBar = data?.bars.findIndex(bar => !bar.future && bar.hours > 0 && bar.hours === maxBar) ?? -1;
+  const barsLabel = t(periodType === 'season' ? 'stats.hoursPerWeek' : 'stats.hoursPerDay');
+  const barLabel = (index: number, fallback: string) => {
+    const date = data?.calendar.days[index * (periodType === 'season' ? 7 : 1)]?.date;
+    return date ? dayLabelOf(new Date(`${date}T12:00:00Z`), language) : fallback;
+  };
   const barsAxis = (() => {
     if (!data || !data.bars.length || !data.calendar.days.length) return null;
     const loc = toLocale(language);
@@ -290,10 +295,13 @@ export function StatsScreen(_props: { device: Device }) {
                 {deltaTxt && <p className="stats52delta">{deltaTxt}</p>}
               </div>
               {busiestBar >= 0 && <div>
-                <div className="stats52bars" role="img" aria-label={t(periodType === 'season' ? 'stats.hoursPerWeek' : 'stats.hoursPerDay')}>
+                <div className="stats52bars" aria-hidden="true">
                   {data.bars.map((bar, i) => <i key={i} className={i === busiestBar ? 'peak' : undefined} style={{ height: !bar.future && bar.hours ? Math.max(4, bar.hours / maxBar * 100) + '%' : 0 }} title={bar.label + ': ' + bar.hours + t('unit.h')} />)}
                 </div>
                 {barsAxis}
+                <ul className="sr" aria-label={barsLabel}>
+                  {data.bars.map((bar, i) => !bar.future && <li key={i}>{barLabel(i, bar.label)}: {bar.hours.toLocaleString(toLocale(language))} {t('unit.h')}</li>)}
+                </ul>
               </div>}
             </section>
 
@@ -333,10 +341,13 @@ export function StatsScreen(_props: { device: Device }) {
             {/* Time of day and genres in one tile. */}
             {data.trackCount > 0 && <div className="stats52card listening25">
               <div className="listening25head"><h2>{t('stats.whenYouListen')}</h2>{data.peakHour != null && <span className="pill">{t('stats.peakHour')} · {peak}</span>}</div>
-              <div className="tod" role="img" aria-label={t('stats.todAria', { hour: peak })}>
+              <div className="tod" aria-hidden="true">
                 {data.heatmap.map((n, h) => <i key={h} className={h === data.peakHour ? 'pk' : ''} style={{ height: `${n ? Math.max(4, Math.round((n / maxHeat) * 100)) : 0}%` }} title={formatHour(h, tf)} />)}
               </div>
               <div className="todax" aria-hidden="true">{[0, 6, 12, 18, 23].map((h) => <span key={h}>{formatHour(h, tf)}</span>)}</div>
+              <ul className="sr" aria-label={t('stats.whenYouListen')}>
+                {data.heatmap.map((plays, hour) => <li key={hour}>{formatHour(hour, tf)}: {t('stats.playsN', { n: plays })}</li>)}
+              </ul>
               {data.genreSplit.length > 0 && (
                 <>
                   <h2 style={{ marginTop: 22 }}>{t('stats.genreSplit')}</h2>

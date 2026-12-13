@@ -1,7 +1,7 @@
 import { DEFAULT_PALETTE } from "@/lib/palettes";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { loadLanguage, pickLanguage, translate } from "@/lib/i18n";
+import { loadLanguage, pickLanguage } from "@/lib/i18n";
 import { previewLang, siteMetadata } from "@/lib/siteMeta";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -19,35 +19,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return siteMetadata(previewLang((await headers()).get("accept-language")));
 }
 
-// Keep the app at its intended touch scale, including while it hydrates.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  minimumScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   // The phone's status bar / browser chrome in the site's background colour.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F6EFE0" },
     { media: "(prefers-color-scheme: dark)", color: "#15120F" },
   ],
 };
-
-// Safari can ignore viewport zoom limits. Register before hydration; ordinary
-// one-finger scrolling, horizontal shelves and input selection remain native.
-const TOUCH_VIEWPORT_SCRIPT = `
-(function () {
-  function stopGesture(event) {
-    if (event.cancelable) event.preventDefault();
-  }
-  document.addEventListener('gesturestart', stopGesture, { passive: false });
-  document.addEventListener('gesturechange', stopGesture, { passive: false });
-  document.addEventListener('touchmove', function (event) {
-    if (event.touches.length > 1) stopGesture(event);
-  }, { passive: false });
-})();
-`;
 
 const THEME_INIT_SCRIPT = `
 try {
@@ -85,7 +66,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={lang}
-      style={{ touchAction: "pan-x pan-y" }}
       data-design="cream-pop"
       data-mode="light"
       data-palette={DEFAULT_PALETTE}
@@ -94,7 +74,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: DEV_HOST_SCRIPT }} />}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: TOUCH_VIEWPORT_SCRIPT }} />
         {/* Covers and 30-second previews come from these hosts: the
             connection is opened while the page starts, not at the first
             picture or the first press of play. */}
@@ -107,13 +86,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ErrorReporter />
         <ServiceWorkerRegister />
         {children}
-        {/* A phone turned sideways: the site is made for upright only, and a
-            browser tab can't lock the rotation (styles: rev15.css .rot19). */}
-        <div className="rot19" aria-hidden="true">
-          <i className="rot19i" />
-          <b>{translate(lang, "rotate.title")}</b>
-          <span>{translate(lang, "rotate.body")}</span>
-        </div>
       </body>
     </html>
   );

@@ -111,7 +111,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
         {brand}
         {!inbox && <nav aria-label={t('nav.main')}>
           {navItems.map((item) => (
-            <button key={item.screen} onPointerEnter={() => warmScreen(item.screen)} onPointerDown={() => warmScreen(item.screen)} onFocus={() => warmScreen(item.screen)} className={activeGroup === item.screen ? 'on' : ''} onClick={() => goToNavItem(item.screen)}>
+            <button key={item.screen} onPointerEnter={() => warmScreen(item.screen)} onPointerDown={() => warmScreen(item.screen)} onFocus={() => warmScreen(item.screen)} className={activeGroup === item.screen ? 'on' : ''} aria-current={activeGroup === item.screen ? 'page' : undefined} onClick={() => goToNavItem(item.screen)}>
               {t(item.labelKey)}
             </button>
           ))}

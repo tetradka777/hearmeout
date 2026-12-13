@@ -12,6 +12,7 @@ import { RegionInput } from '../RegionInput';
 import { SETTINGS_SECTION_EVENT, takeRecentEvent } from '@/lib/uiEvents';
 import { PushToggle } from '../PushToggle';
 import { SettingsAside } from '../SettingsAside';
+import { activateHorizontalTab } from '../ui/horizontalTabs';
 
 type Section = 'audio' | 'appearance' | 'language' | 'account' | 'connections' | 'privacy';
 
@@ -301,6 +302,7 @@ function PrivacyTab() {
 }
 
 export function SettingsScreen(_props: { device: Device }) {
+  const panelId = useId();
   const { t, me } = useApp();
   const [section, setSection] = useState<Section>('appearance');
   // Home's "import your history" lands on Connections.
@@ -327,12 +329,12 @@ export function SettingsScreen(_props: { device: Device }) {
       <p className="eyebrow muted">{t('settings.eyebrow')}</p>
       <h1 className="big">{t('settings.title')}</h1>
       <div className={`setgrid${section === 'appearance' ? '' : ' has3'}`}>
-        <div className="stabs" role="tablist" aria-label={t('settings.sectionsAria')}>
+        <div className="stabs" role="tablist" aria-label={t('settings.sectionsAria')} onKeyDown={event => activateHorizontalTab(event)}>
           {NAV.map((n) => (
-            <button key={n.key} role="tab" aria-selected={section === n.key} className={section === n.key ? 'on' : ''} onClick={() => setSection(n.key)}>{n.label}</button>
+            <button key={n.key} id={`${panelId}-${n.key}`} role="tab" aria-controls={panelId} tabIndex={section === n.key ? 0 : -1} aria-selected={section === n.key} className={section === n.key ? 'on' : ''} onClick={() => setSection(n.key)}>{n.label}</button>
           ))}
         </div>
-        <div>
+        <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${section}`}>
           {section === 'appearance' && <AppearanceTab />}
           {section === 'language' && <LanguageTab />}
           {section === 'account' && <AccountTab />}

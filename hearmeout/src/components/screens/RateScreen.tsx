@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { activateHorizontalTab } from '../ui/horizontalTabs';
 import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { ArtistName } from '../ui/ArtistName';
 import { fmt1 } from '@/lib/numberFormat';
@@ -53,6 +54,7 @@ function FriendsWhoRated({ data }: { data: { ratings: { userId: string; stars: n
 // widget itself — there's no click-through from "browse" to "rate". This
 // screen matches that: it's always live, not a form you submit and leave.
 export function RateScreen({ device: _device }: { device: Device }) {
+  const panelId = useId();
   const {
     state, t, albums, liveAlbums, failedAlbumIds, albumRatings, myRatings, spotifyCovers,
     reviewsVersion, ensureLiveAlbum, lovedItems, toggleLoved, laterItems, toggleLaterAlbum, toggleLaterTrack, me,
@@ -240,26 +242,13 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
       <div style={{ height: 1 }} ref={anchorRef} aria-hidden="true" />
       <div className="atp23" ref={switchRef}>
-        <div className="btab14" role="tablist" aria-label={a.title} onKeyDown={event => {
-          const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-          let index: number;
-          switch (event.key) {
-            case 'Home': index = 0; break;
-            case 'End': index = 1; break;
-            case 'ArrowRight':
-            case 'ArrowLeft': index = tab === 'rate' ? 1 : 0; break;
-            default: return;
-          }
-          event.preventDefault();
-          buttons[index].focus({ preventScroll: true });
-          pickTab(index === 0 ? 'rate' : 'tracks');
-        }}>
-          <button role="tab" tabIndex={tab === 'rate' ? 0 : -1} aria-selected={tab === 'rate'} className={tab === 'rate' ? 'on' : ''} onClick={() => pickTab('rate')}>{t('album.tabRate')}</button>
-          <button role="tab" tabIndex={tab === 'tracks' ? 0 : -1} aria-selected={tab === 'tracks'} className={tab === 'tracks' ? 'on' : ''} onClick={() => pickTab('tracks')}>{t('album.tracklist')}</button>
+        <div className="btab14" role="tablist" aria-label={a.title} onKeyDown={event => activateHorizontalTab(event, true)}>
+          <button id={`${panelId}-rate`} role="tab" aria-controls={panelId} tabIndex={tab === 'rate' ? 0 : -1} aria-selected={tab === 'rate'} className={tab === 'rate' ? 'on' : ''} onClick={() => pickTab('rate')}>{t('album.tabRate')}</button>
+          <button id={`${panelId}-tracks`} role="tab" aria-controls={panelId} tabIndex={tab === 'tracks' ? 0 : -1} aria-selected={tab === 'tracks'} className={tab === 'tracks' ? 'on' : ''} onClick={() => pickTab('tracks')}>{t('album.tracklist')}</button>
         </div>
       </div>
 
-      <div className="asc23">
+      <div className="asc23" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${tab}`}>
 
         {tab === 'tracks' ? (
           <TintBox className="tile" picture={cover} fallbackKey={a.id}>

@@ -36,3 +36,20 @@
   --tk-bg:var(--pick);--tk-fg:var(--pick-on);--tk-b:transparent
 }
 [data-design][data-mode="dark"][data-palette]{--acc:#F1E8D8}
+
+/* Contrast pilot: local consumers in Awards and Match. */
+:root {
+  --award-surface: #263650;
+  --award-locked-surface: #232B3D;
+  --award-text: #FFF4E4;
+  --award-secondary: #C5CEDF;
+  --award-status-surface: #394624;
+  --award-status-text: #E1ECA9;
+  --award-locked-status-surface: #364155;
+  --match-data: #516607;
+}
+:root[data-mode="dark"] {
+  --award-surface: #263248;
+  --award-locked-surface: #222938;
+  --match-data: var(--pick);
+}

@@ -114,8 +114,8 @@ export function GroupListenRace({ rows, period, onPeriod, meId, onOpen }: {
       <div className="hd">
         <h2>{t('groups.leaderboard')}</h2>
         <div className="chips" style={{ margin: 0 }} role="group" aria-label={t('recap.periodLabel')}>
-          <button className={`chip${period === 'week' ? ' on' : ''}`} onClick={() => onPeriod('week')}>{t('stats.thisWeek')}</button>
-          <button className={`chip${period === 'month' ? ' on' : ''}`} onClick={() => onPeriod('month')}>{t('stats.thisMonth')}</button>
+          <button className={`chip${period === 'week' ? ' on' : ''}`} aria-pressed={period === 'week'} onClick={() => onPeriod('week')}>{t('stats.thisWeek')}</button>
+          <button className={`chip${period === 'month' ? ' on' : ''}`} aria-pressed={period === 'month'} onClick={() => onPeriod('month')}>{t('stats.thisMonth')}</button>
         </div>
       </div>
       <div className="tile nt23 crd">

@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
-import { usePlayer, usePlayerProgress } from '@/lib/PlayerContext';
+import { useLayoutEffect, useRef } from 'react';
+import { trackKey, usePlayer, usePlayerProgress } from '@/lib/PlayerContext';
 import { ArtistName } from './ui/ArtistName';
 import { useApp } from '@/lib/AppContext';
 import { PreviewButton } from './redesign/PreviewButton';
@@ -23,6 +23,21 @@ function PlayerElapsed({ unavailable }: { unavailable: boolean }) {
 const SWIPE = 56;   // px to switch the track
 const FLICK = 0.35; // or a fast flick, px/ms (from 24px)
 
+function restorePlayerFocus(host: HTMLElement, key?: string) {
+  if (!host.contains(document.activeElement)) return;
+  for (const control of document.querySelectorAll<HTMLElement>('[data-pl]')) {
+    if (control.dataset.pl !== key || host.contains(control)) continue;
+    const button = control.closest<HTMLButtonElement>('button:not(:disabled)');
+    if (!button) continue;
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    if (!button.contains(hit)) continue;
+    button.focus({ preventScroll: true });
+    return;
+  }
+  document.getElementById('main')?.focus({ preventScroll: true });
+}
+
 // The global preview mini-player (spec 13.1, Appendix A .mplay): one bar,
 // mounted once (in #plhost, outside the route outlet) so it survives
 // every navigation. On a phone it slides out of the bottom menu as its top
@@ -36,9 +51,18 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
   const { currentTrack, quiet, status, queue, index, next, prev, close, playQueue } = usePlayer();
   const atEnd = queue.length > 0 && index >= queue.length - 1;
   const nextAlbum = useNextAlbum(currentTrack, atEnd);
+  const host = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; t: number; dx: number; axis: 'x' | 'y' | null } | null>(null);
   const swiped = useRef(false);
+  const key = currentTrack && !quiet ? trackKey(currentTrack) : null;
+  useLayoutEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    // Move focus before inert or the browser can move it to the document body.
+    if (!shown) restorePlayerFocus(element, key ?? undefined);
+    element.inert = !shown;
+  }, [shown, key]);
   // Quiet playback (the recap's song of the period) has no bar.
   if (!currentTrack || quiet) return null;
   const openSpotifyUrl = currentTrack.spotifyId ? `https://open.spotify.com/album/${currentTrack.spotifyId}` : null;
@@ -60,7 +84,7 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
     el.style.opacity = dx ? String(Math.max(0.35, 1 - Math.abs(dx) / 260)) : '';
   };
   const onDown = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, axis: null };
     swiped.current = false;
   };
@@ -80,8 +104,9 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
   };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (!d || d.id !== e.pointerId || d.axis !== 'x') return;
+    if (d.axis !== 'x') return;
     const speed = Math.abs(d.dx) / Math.max(1, performance.now() - d.t);
     const go = Math.abs(d.dx) >= SWIPE || (Math.abs(d.dx) >= 24 && speed >= FLICK);
     if (!go) { move(0, true); return; }
@@ -96,7 +121,7 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
   };
 
   return (
-    <div id="plhost" className={shown ? 'on' : 'off'} aria-hidden={!shown}>
+    <div ref={host} id="plhost" className={shown ? 'on' : 'off'}>
       <div className="pls">
         <div
           ref={bar}
@@ -104,13 +129,17 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={onUp}
+          onPointerCancel={e => {
+            if (drag.current?.id !== e.pointerId) return;
+            drag.current = null;
+            swiped.current = false;
+            move(0, false);
+          }}
           // A swipe isn't also a tap on whatever it started on.
-          onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}
+          onClickCapture={(e) => { if (e.detail && swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}
         >
-          <div className="mp-np" role={albumId ? 'button' : undefined} tabIndex={albumId ? 0 : undefined} aria-label={albumId ? t('player.openAlbum') : undefined}
-            onClick={albumId ? () => openAlbum(albumId) : undefined}
-            onKeyDown={albumId ? (e) => { if (e.key === 'Enter') openAlbum(albumId); } : undefined}>
+          <div className="mp-np">
+            {albumId && <button type="button" className="mp57album" aria-label={t('player.openAlbum')} onClick={() => openAlbum(albumId)} />}
             <div className="cov" style={{ width: 40, height: 40, flex: 'none', ...(currentTrack.cover ? { backgroundImage: `url('${sizedImage(currentTrack.cover, 40)}')`, backgroundSize: 'cover' } : {}) }} />
             <div className="mp-tt">
               <b>{currentTrack.title}</b>
@@ -124,7 +153,7 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
           <div className="mp-act">
             <button className="ib" onClick={() => forward()} aria-label={t('player.next')}><NextIcon /></button>
             {openSpotifyUrl && <a className="btn ghost sp" href={openSpotifyUrl} target="_blank" rel="noreferrer">{t('album.openInSpotify')}</a>}
-            <button className="ib" onClick={close} aria-label={t('player.close')}><CloseIcon /></button>
+            <button className="ib" onClick={() => { if (host.current) restorePlayerFocus(host.current, key ?? undefined); close(); }} aria-label={t('player.close')}><CloseIcon /></button>
           </div>
         </div>
       </div>
