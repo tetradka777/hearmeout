@@ -125,8 +125,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'HearMeOut';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/maskable-192.png',
+    icon: '/brand/red-loop-192.png',
+    badge: '/brand/red-loop-favicon.png',
     tag: data.tag || undefined,
     data: { url: data.url || '/' },
   }));

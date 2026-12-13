@@ -21,6 +21,16 @@ const nextConfig: NextConfig = {
   // loopback address (not localhost) since April 2025, so local dev is
   // driven from that origin — the dev server needs to trust it too.
   allowedDevOrigins: ["127.0.0.1"],
+  async redirects() {
+    // Next still publishes file-based icon links for the legacy paths.
+    // Send those requests to the same artwork as the versioned icon links.
+    return [
+      { source: "/apple-icon.png", destination: "/brand/red-loop-touch.png", permanent: false },
+      { source: "/apple-touch-icon.png", destination: "/brand/red-loop-touch.png", permanent: false },
+      { source: "/favicon.ico", destination: "/brand/red-loop-favicon.png", permanent: false },
+      { source: "/icon.svg", destination: "/brand/red-loop-favicon.png", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
