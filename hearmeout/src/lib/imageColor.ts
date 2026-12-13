@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
-import { artworkMaterial, extractArtworkColors } from './artworkColor';
+import { artworkBlurMaterial, artworkCaptionTone, artworkMaterial, extractArtworkColors } from './artworkColor';
 import { createArtworkColorCache } from './artworkColorCache';
 
 // Colours already worked out, kept in the browser (by picture, so it's the
@@ -101,9 +101,9 @@ export function useImageColor(url: string | null | undefined): string | null {
 
 // Make one choice for this presentation of the image. Keep the neutral
 // material on a slow/failed request; late results still warm the shared cache.
-export function useImageMaterial(url: string | null | undefined, enabled = true) {
+export function useImageMaterial(url: string | null | undefined, enabled = true, treatment?: 'blur' | 'photo') {
   const src = url ? sizedImage(url, 24) ?? url : null;
-  const [result, setResult] = useState<ImageColors | null>();
+  const [result, setResult] = useState<{ src: string; color: ImageColors | null }>();
   useEffect(() => {
     if (!src || !enabled) return;
     let waiting = true;
@@ -111,21 +111,26 @@ export function useImageMaterial(url: string | null | undefined, enabled = true)
       if (!waiting) return;
       waiting = false;
       clearTimeout(deadline);
-      setResult(color);
+      setResult({ src, color });
     };
     const deadline = setTimeout(() => settle(null), 360);
     void loadColor(src).then(settle);
     return () => { waiting = false; clearTimeout(deadline); };
   }, [src, enabled]);
-  const color = src ? result : null;
-  const material = color ? artworkMaterial(color.surface) : null;
-  const style = material ? ({
+  const color = result?.src === src ? result.color : null;
+  const blurred = color && treatment === 'blur' ? artworkBlurMaterial(color.surface) : null;
+  const material = blurred ?? (color ? artworkMaterial(color.surface) : null);
+  const style = material && color ? ({
     '--material-bg': material.surface,
     '--material-ink': material.text,
     '--material-muted': material.secondary,
     '--material-inset': material.inset,
+    '--material-action': material.darkText ? 'var(--material-dark)' : 'var(--material-dark-ink)',
+    '--material-action-ink': material.darkText ? 'var(--material-dark-ink)' : 'var(--material-dark)',
+    ...(blurred && { '--material-blur-opacity': blurred.opacity }),
+    ...(treatment === 'photo' && { '--material-caption-tone': artworkCaptionTone(color.source) }),
   } as CSSProperties) : undefined;
-  return { style, pending: !!src && result === undefined };
+  return { style, pending: !!src && result?.src !== src };
 }
 
 // Inline styles for the two ways a card takes a picture's look: a plate

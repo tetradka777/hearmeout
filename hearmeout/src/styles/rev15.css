@@ -2507,7 +2507,7 @@ html,body{margin:0}
 .rd #plhost .mplay,.rd .stars.rs{touch-action:pan-y pinch-zoom}
 .rd .fp20 .cv{touch-action:pinch-zoom}
 
-/* 58 · Explicit opaque surfaces for the Recap, Groups and Friends pilot. */
+/* 58 · Explicit materials for the Recap, Groups and Friends pilot. */
 .rd .tile.t-material58{
   --material-fill:var(--material-bg,var(--material-neutral));
   --material-on:var(--material-ink,var(--material-neutral-ink));
@@ -2533,21 +2533,62 @@ html,body{margin:0}
 .rd .t-material58 .vb22.on .ic,.rd .t-material58 .cnt .ic{color:inherit}
 .rd .t-material58 .dots button{background:var(--material-well);border:1px solid var(--material-sub)}
 .rd .t-material58 .dots button.on{background:var(--material-on)}
-.rd .tile.recap25.t-material58,.rd .tile.friend25.t-solid58{
+.rd .tile.recap25.t-material58,.rd .tile.friend25.t-material58{
   --material-neutral:var(--material-dark);
   --material-neutral-ink:var(--material-dark-ink);
   --material-neutral-muted:var(--material-dark-muted);
   --material-neutral-inset:var(--material-dark-inset);
 }
-.rd .tile.friend25.t-material58{display:grid!important;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;gap:0}
-.rd .tile.friend25.t-material58 .photo25{width:100%;height:100%;object-fit:cover}
-.rd .tile.friend25.t-material58 .initial25{position:relative;grid-row:1;inset:auto;min-height:0;color:var(--material-on)}
-.rd .tile.friend25.t-material58 .friend25text{position:relative;grid-row:2;inset:auto;background:var(--material-fill);color:var(--material-on)}
+.rd .tile.recap25.t-material58{position:relative;isolation:isolate;overflow:hidden}
+.rd .tile.recap25.t-material58::before{
+  content:"";position:absolute;inset:-28px;z-index:-1;pointer-events:none;
+  background:var(--cvbg,none) center/cover no-repeat;
+  filter:blur(14px);opacity:var(--material-blur-opacity,.18);
+}
+.rd .recap25.t-material58 .recap28discovery{color:var(--material-on)}
+.rd .recap25.t-material58 .recap25images>:is(.cov,.aav){
+  outline:1px solid color-mix(in srgb,var(--material-on) 45%,transparent);
+  outline-offset:0;
+}
+.rd .tile:is(.gc23,.gh23,.s3).t-material58{
+  --material-well:color-mix(in oklab,var(--material-fill) 42%,var(--material-inset,var(--material-neutral-inset)));
+}
+.rd .gh23.t-material58 .acts :is(.btn:not(.ghost),.btn.ghost[aria-pressed=true]),
+.rd .gv22 .t-material58 .vb22:not(.on){
+  background:var(--material-action,var(--material-on));color:var(--material-action-ink,var(--material-fill));
+  border-color:var(--material-action,var(--material-on));
+}
+.rd .tile.friend25.t-material58{overflow:hidden}
+.rd .tile.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))){
+  --material-fill:var(--friend-fallback,var(--material-dark));
+  --material-on:var(--material-dark-ink);
+  --material-sub:var(--material-dark-muted);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--material-on) 23%,transparent);
+}
+.rd .tile.friend25.t-material58 .photo25{visibility:hidden;width:100%;height:100%;object-fit:cover}
+.rd .tile.friend25.t-material58 .photo25[data-ready]:not([hidden]){visibility:visible}
+.rd .tile.friend25.t-material58 .initial25{inset:-34px 0 0;color:var(--material-on)}
+.rd .tile.friend25:has(>.photo25[data-ready]:not([hidden])) .initial25{visibility:hidden}
+.rd .tile.friend25.t-material58 .friend25text{color:var(--material-dark-ink)}
 .rd .tile.friend25.t-material58 .friend25text::before,.rd .tile.friend25.t-material58 .friend25text::after{content:none}
-.rd .tile.friend25.t-material58 .friend25meta{color:var(--material-sub)}
+.rd .tile.friend25.t-material58 .friend25meta{color:var(--material-dark-muted)}
+.rd .tile.friend25:has(>.photo25[data-ready]:not([hidden])) .friend25text::before{
+  content:"";inset:-42px 0 0;
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+  -webkit-mask-image:linear-gradient(transparent,#000 60px);
+  mask-image:linear-gradient(transparent,#000 60px);
+}
+.rd .tile.friend25:has(>.photo25[data-ready]:not([hidden])) .friend25text::after{
+  content:"";inset:-42px 0 0;
+  /* Full tint strength starts where the caption's first line begins. */
+  background:linear-gradient(transparent,
+    color-mix(in srgb,var(--material-caption-tone,var(--material-dark)) 25%,transparent) 25px,
+    color-mix(in srgb,var(--material-caption-tone,var(--material-dark)) 80%,transparent) 60px,
+    color-mix(in srgb,var(--material-caption-tone,var(--material-dark)) 86%,transparent));
+}
 .rd .profile40 .profile44art{background:var(--material-accent)}
 .rd .profile44art .profile44photo{background-color:transparent}
-.rd .t-material58 .recap28discovery,.rd .fp20 .t-material58 .l .ar,.rd .gh23.t-material58 .g small{color:var(--material-sub)}
+.rd .fp20 .t-material58 .l .ar,.rd .gh23.t-material58 .g small{color:var(--material-sub)}
 .rd .gv22 .t-material58 .r .cnt{background:var(--material-well);color:var(--material-sub)}
 .rd .gv22 .t-material58 .r .cnt .ic{color:inherit}
 .rd .t-material58 .recap25head>.ic{opacity:1}

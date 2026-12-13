@@ -135,7 +135,44 @@ export function artworkMaterial(surface: string) {
   const textLab = darkText ? .15 : .97;
   const soft = surfaceHex(textLab + (lightness - textLab) * .19, a * .18, b * .18);
   const secondary = Math.min(contrast(soft, surface), contrast(soft, inset)) >= 4.5 ? soft : text;
-  return { surface, inset, text, secondary };
+  return { surface, inset, text, secondary, darkText };
+}
+
+export function artworkBlurOpacity(surface: string, ink: string): number {
+  const extreme = luminance(ink) < luminance(surface) ? 0 : 255;
+  const base = [1, 3, 5].map(i => parseInt(surface.slice(i, i + 2), 16));
+  // Every image pixel falls between the two sRGB endpoints. Bound the blend
+  // against the endpoint that drives the surface toward the selected ink.
+  for (let percent = 45; percent > 0; percent--) {
+    const composite = '#' + base.map(channel =>
+      Math.round(channel + (extreme - channel) * percent / 100).toString(16).padStart(2, '0')
+    ).join('');
+    if (contrast(ink, composite) >= 4.55) return percent / 100;
+  }
+  return 0;
+}
+
+export function artworkBlurMaterial(surface: string) {
+  const base = artworkMaterial(surface);
+  const opacity = artworkBlurOpacity(surface, base.text);
+  if (opacity >= .18) return { ...base, opacity };
+  const [r, g, b] = [1, 3, 5].map(i => linear[parseInt(surface.slice(i, i + 2), 16)]);
+  const lab = toLab(r, g, b);
+  // Midtones near the ink-switch boundary leave no room for any layering.
+  // Move only as far as needed along the original hue to reveal the artwork.
+  for (let step = 1; step <= 12; step++) {
+    const lightness = lab.lightness + (base.darkText ? 1 : -1) * step * .01;
+    const candidate = artworkMaterial(surfaceHex(lightness, lab.a, lab.b));
+    const opacity = artworkBlurOpacity(candidate.surface, candidate.text);
+    if (opacity >= .18) return { ...candidate, opacity };
+  }
+  return { ...base, opacity };
+}
+
+export function artworkCaptionTone(surface: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => linear[parseInt(surface.slice(i, i + 2), 16)]);
+  const lab = toLab(r, g, b);
+  return surfaceHex(.29, lab.a * .72, lab.b * .72);
 }
 
 export function artworkChrome(surface: string | null): string {

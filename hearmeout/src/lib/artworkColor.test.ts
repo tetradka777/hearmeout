@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artworkChrome, artworkMaterial, artworkSurface, extractArtworkColors } from './artworkColor';
+import { artworkBlurMaterial, artworkCaptionTone, artworkChrome, artworkMaterial, artworkSurface, extractArtworkColors } from './artworkColor';
 import { recapColors } from './recapTone';
 
 function swatch(colors: [number, number, number, number][]) {
@@ -17,6 +17,13 @@ function luminance(hex: string) {
 
 const ratio = (foreground: string, background: string) =>
   (luminance(foreground) + .05) / (luminance(background) + .05);
+
+function compositeOverExtreme(surface: string, opacity: number, extreme: number) {
+  return '#' + [1, 3, 5].map(i => {
+    const channel = parseInt(surface.slice(i, i + 2), 16);
+    return Math.round(channel * opacity + extreme * (1 - opacity)).toString(16).padStart(2, '0');
+  }).join('');
+}
 
 test('dominant complementary hues remain colourful rather than averaging to grey', () => {
   const red: [number, number, number, number] = [224, 52, 48, 255];
@@ -70,6 +77,17 @@ test('adaptive materials keep light covers light and maintain contrast in both s
         assert(Math.max(ratio(fg, bg), ratio(bg, fg)) >= 4.5, `${sample}: ${fg} on ${bg}`);
       }
     }
+    // A black or white pixel under the cover blur bounds every other blend.
+    const recap = artworkBlurMaterial(surface);
+    const reveal = recap.opacity;
+    assert(reveal >= .18, `${sample}: blurred artwork remains visible`);
+    for (const extreme of [0, 255]) {
+      const composite = compositeOverExtreme(recap.surface, 1 - reveal, extreme);
+      assert(Math.max(ratio(recap.text, composite), ratio(composite, recap.text)) >= 4.5, `${sample}: recap over ${extreme}`);
+    }
+    // The local caption reaches 80% tint before any type starts.
+    const caption = compositeOverExtreme(artworkCaptionTone(extracted.source), .80, 255);
+    assert(ratio('#D4CABC', caption) >= 4.5, `${sample}: caption over white`);
   }
   for (const sample of [warm, pastel]) {
     const { surface, legacy } = extractArtworkColors(new Uint8ClampedArray(sample))!;

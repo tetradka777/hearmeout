@@ -21,14 +21,16 @@ export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?:
   const { data: profile, failed } = useCachedJson<PublicProfile>(near ? `/api/users/${user.id}` : null);
   // Hooks before the early return: a hook after it crashed the page (React
   // #300) when a demo profile turned out missing.
-  const { style, pending } = useImageMaterial(user.avatarUrl, near);
+  const { style, pending } = useImageMaterial(user.avatarUrl, near, 'photo');
   if (demo && failed) return null; // a demo profile missing from this database
   const pct = profile && me ? computeMatch(me.genres, profile.genres) : null;
   const play = profile?.nowPlaying || profile?.lastPlayed || null;
   return (
-    <button ref={ref} className={`tile fc20 friend25 t-material58${user.avatarUrl ? '' : ' t-solid58'}`} style={style ?? (!user.avatarUrl ? { '--material-bg': toneColor(user.id || user.name) } as CSSProperties : undefined)} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
+    <button ref={ref} className="tile fc20 friend25 t-material58" style={{ ...style, '--friend-fallback': toneColor(user.id || user.name) } as CSSProperties} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
       <span className="initial25"><Initial name={user.name} /></span>
-      {near && user.avatarUrl && <img key={user.avatarUrl} className="photo25" src={user.avatarUrl} alt="" decoding="async" onError={event => { event.currentTarget.hidden = true; }} />}
+      {near && user.avatarUrl && <img key={user.avatarUrl} className="photo25" src={user.avatarUrl} alt="" decoding="async" draggable={false}
+        onLoad={event => { event.currentTarget.dataset.ready = ''; }}
+        onError={event => { event.currentTarget.hidden = true; }} />}
       <span className="friend25text">
         <b className="nm">{user.name}</b>
         <span className="friend25meta">{pct != null && <span className="mt">{pct}% {t('home.matchWord')}</span>}{play && <time dateTime={play.startedAt}>{formatRelative(play.startedAt, language)}</time>}</span>
