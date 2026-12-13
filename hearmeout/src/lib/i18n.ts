@@ -9,6 +9,8 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 };
 
 const en = {
+  'home.latest': "latest",
+  'profile.overview': "overview",
   'annual.firstPlayed': 'first played',
   'annual.finish': 'finish',
   'annual.first': "first track of the year",

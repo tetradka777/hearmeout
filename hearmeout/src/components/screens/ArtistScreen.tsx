@@ -2,6 +2,8 @@
 
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
+import { createPortal } from 'react-dom';
+import { FanClubPanel } from './FanClubScreen';
 import { useEffect, useMemo, useState } from 'react';
 import { sizedImage } from '@/lib/imageSize';
 import { blurStyle } from '@/lib/imageColor';
@@ -18,11 +20,13 @@ import { CoverArt } from '../ui/CoverArt';
 import { ReviewCard } from '../ui/SuperCards';
 import { BookmarkIcon, HeartIcon, PlayIcon } from '../ui/Icons';
 import { Stars } from '../redesign/Stars';
+import { Initial } from '../ui/Initial';
+import { userAvatarStyle } from '@/lib/format';
 import { ArtistAvatar } from '../ui/ArtistName';
 import { MascotIcon } from '../redesign/icons';
-import { PersonCards, Phrase } from '../ui/Visual';
+import { Phrase } from '../ui/Visual';
 
-type ArtistTab = 'popular' | 'albums' | 'reviews' | 'concerts';
+type ArtistTab = 'club' | 'popular' | 'albums' | 'reviews' | 'concerts';
 type FriendReview = { user: ApiUser; albumId: string; stars: number; review: string; createdAt: string };
 
 function SpotifyAlbumCard({ album, fallbackLetter, onOpen, unreleasedLabel, score, scoreLabel }: {
@@ -60,7 +64,8 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const art = state.currentArtist;
   const [resolvingGroup, setResolvingGroup] = useState<string | null>(null);
   const [trackRetry, setTrackRetry] = useState(0);
-  const [tab, setTab] = useState<ArtistTab>('popular');
+  const [savingMembership, setSavingMembership] = useState(false);
+  const [tab, setTab] = useState<ArtistTab>(state.viewingFanClub?.id === art?.id && !!art ? 'club' : 'popular');
   const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(null);
   // null = not loaded; configured=false = no Ticketmaster key on the server.
   const [concerts, setConcerts] = useState<{ configured: boolean; list: Concert[] } | 'error' | null>(null);
@@ -77,7 +82,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const following = !!useCachedJson<{ following: boolean }>(followUrl).data?.following;
   const setFollowing = (v: boolean) => { if (followUrl) storeJson(followUrl, { following: v }); };
 
-  useEffect(() => { setTab('popular'); }, [art?.id]);
+  useEffect(() => { setTab(art && state.viewingFanClub?.id === art.id ? 'club' : 'popular'); }, [art?.id, state.viewingFanClub]);
 
 
   const artistId = art?.id, artistName = art?.name;
@@ -170,18 +175,24 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     const lovedTrack = (title: string) => lovedItems.some((li) => li.type === 'track' && li.title === title && li.artist === art.name);
 
     const toggleFollow = async () => {
+      if (savingMembership) return;
+      setSavingMembership(true);
       const next = !following;
       setFollowing(next);
       const res = await fetch(`/api/artist/${art.id}/follow`, next
         ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: art.name }) }
-        : { method: 'DELETE' });
-      if (!res.ok) { setFollowing(!next); showToast(t('artist.followFailed')); return; }
+        : { method: 'DELETE' }).catch(() => null);
+      setSavingMembership(false);
+      if (!res?.ok) { setFollowing(!next); showToast(t('artist.followFailed')); return; }
       showToast(t(next ? 'artist.followedToast' : 'artist.unfollowedToast', { name: art.name }));
-      cachedJson('/api/fanclubs', { force: true });
+      void cachedJson('/api/fanclubs', { force: true });
+      void cachedJson(`/api/fanclubs/${art.id}?name=${encodeURIComponent(art.name)}`, { force: true });
     };
 
     let body;
-    if (art.loading) {
+    if (tab === 'club') {
+      body = <FanClubPanel key={art.id} id={art.id} name={art.name} />;
+    } else if (art.loading) {
       body = <p className="muted">{t('artist.loadingAlbums')}</p>;
     } else if (art.error) {
       body = (
@@ -331,6 +342,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     }
 
     const TABS: { key: ArtistTab; label: string }[] = [
+      { key: 'club', label: t('fanclub.eyebrow') },
       { key: 'popular', label: t('artist.tabPopular') },
       { key: 'albums', label: t('artist.tabAlbums') },
       { key: 'reviews', label: t('artist.tabReviews') },
@@ -339,6 +351,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
     return (
       <>
+        {state.activeScreen === "artist" && <ArtistBackdrop photo={art.photo} />}
         <div className={`tile artist47 ${art.photo ? 'bh15' : 't-ink glow'}`} style={{ ...blurStyle(art.photo), display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
           <div style={{ flex: 1, minWidth: 200 }}>
@@ -367,8 +380,8 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
             <button className={`btn ghost love${isLoved ? ' on' : ''}`} aria-pressed={isLoved} aria-label={isLoved ? t('album.removeFromLoved') : t('album.addToLoved')} onClick={() => toggleLoved('artist', art.name, null, art.id, art.photo ?? null)}>
               <HeartIcon />
             </button>
-            <button className={`btn lg${following ? '' : ' ghost'}`} aria-pressed={following} onClick={toggleFollow}>
-              {following ? t('artist.following') : t('artist.follow')}
+            <button className={`btn lg${following ? '' : ' ghost'}`} disabled={savingMembership} aria-pressed={following} onClick={toggleFollow}>
+              {following ? t('fanclub.leave') : t('fandoms.join')}
             </button>
           </div>
         </div>
@@ -383,19 +396,21 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
           </div>
         )}
 
-        <div className="chips" style={{ margin: '18px 0' }} role="tablist">
+        <div className="section51tabs artist51tabs" role="group" aria-label={art.name}>
           {TABS.map((tb) => (
-            <button key={tb.key} role="tab" aria-selected={tab === tb.key} className={`chip${tab === tb.key ? ' on' : ''}`} onClick={() => setTab(tb.key)}>{tb.label}</button>
+            <button key={tb.key} aria-pressed={tab === tb.key} onClick={() => setTab(tb.key)}>{tb.label}</button>
           ))}
         </div>
         {body}
 
         {/* Friends who listen: at the end, after the music itself. */}
         {fans.length > 0 && (
-          <div className="tile t-soft2 sec">
+          <section className="artist51friends">
             <h2>{t('artist.friendsWhoListen', { name: art.name })}</h2>
-            <PersonCards people={fans.map((f) => ({ id: f.id, name: f.name, avatarUrl: f.avatarUrl, value: `${fmtHours(f.hours)} ${t('unit.h')}`, onClick: () => viewFriend(f.id) }))} />
-          </div>
+            <ul>{fans.map(f => <li key={f.id}>
+              <button onClick={() => viewFriend(f.id)}><ArtistFriendAvatar user={f} /><b>{f.name}</b><span>{fmtHours(f.hours)} {t('unit.h')}</span><i className="ic ic-chev" aria-hidden="true" /></button>
+            </li>)}</ul>
+          </section>
         )}
       </>
     );
@@ -433,6 +448,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
 
   return (
     <>
+      {state.activeScreen === "artist" && <ArtistBackdrop photo={art.photo} />}
       <div className="tile t-ink glow artist47" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
         <ArtistAvatar name={art.name} size={86} />
         <div style={{ flex: 1, minWidth: 200 }}>
@@ -453,4 +469,15 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       {body}
     </>
   );
+}
+
+function ArtistFriendAvatar({ user }: { user: { name: string; avatarUrl: string | null } }) {
+  return <span className="avt" style={userAvatarStyle(user)}>{!user.avatarUrl && <Initial name={user.name} />}</span>;
+}
+
+function ArtistBackdrop({ photo }: { photo?: string | null }) {
+  const root = typeof document === 'undefined' ? null : document.querySelector('.rd');
+  return root ? createPortal(
+    <div className="abg17 artist51backdrop" style={blurStyle(photo, 320)} aria-hidden="true" />, root,
+  ) : null;
 }

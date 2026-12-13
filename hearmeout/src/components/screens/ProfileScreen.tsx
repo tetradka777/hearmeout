@@ -27,9 +27,10 @@ import { cachedJson, peekJson, useCachedJson } from '@/lib/cachedJson';
 import { AwardGallery } from '../AwardGallery';
 import { CoverWall, GenreMix, PersonCards, Phrase, ScoreBars } from '../ui/Visual';
 
-type ProfileTab = 'ratings' | 'reviews' | 'loved' | 'later' | 'taste' | 'awards' | 'listening' | 'friends';
-const TAB_ORDER: ProfileTab[] = ['ratings', 'reviews', 'loved', 'later', 'taste', 'awards', 'listening', 'friends'];
+type ProfileTab = 'overview' | 'ratings' | 'reviews' | 'loved' | 'later' | 'taste' | 'awards' | 'listening' | 'friends';
+const TAB_ORDER: ProfileTab[] = ['overview', 'ratings', 'reviews', 'loved', 'later', 'taste', 'awards', 'listening', 'friends'];
 const TAB_KEY: Record<ProfileTab, TranslationKey> = {
+  overview: 'profile.overview',
   ratings: 'profile.tabRatings', reviews: 'profile.tabReviews', loved: 'profile.tabLoved', later: 'profile.tabLater',
   taste: 'profile.tabTaste', awards: 'profile.tabAwards', listening: 'profile.tabListening', friends: 'profile.tabFriends',
 };
@@ -420,7 +421,7 @@ function FriendsTab() {
 export function ProfileScreen(_props: { device: Device }) {
   const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, showToast } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
-  const [tab, setTab] = useState<ProfileTab>('ratings');
+  const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
   const closeAvatar = useCallback(() => setViewingAvatar(false), []);
   const nameInput = useRef<HTMLTextAreaElement>(null);
@@ -474,7 +475,7 @@ export function ProfileScreen(_props: { device: Device }) {
       <h1 className="sr">{me.name}</h1>
       {/* Header: a coloured block with the photo, name, handle and region,
           then friends / edit profile / share. */}
-      <div className="profile48overview">
+      <div className="profile51header">
       <div className="phd14 ph16 profile40">
         <div className="profile40art profile44art" aria-hidden="true">
           <span className="profile44photo" style={userAvatarStyle(me)}>{!me.avatarUrl && <Initial name={me.name} />}</span>
@@ -533,6 +534,15 @@ export function ProfileScreen(_props: { device: Device }) {
       </div>
 
       {viewingAvatar && <AvatarViewer onClose={closeAvatar} />}
+      </div>
+
+      <div className="section51tabs profile51tabs" ref={tabsRef} role="group" aria-label={t("nav.profile")}>
+        {TAB_ORDER.map(k => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t(TAB_KEY[k])}
+          {k === "friends" && incomingRequests > 0 && <span className="badge" aria-label={t("friends.newRequestsAria", { count: incomingRequests })}>{incomingRequests}</span>}
+        </button>)}
+      </div>
+      {tab === "overview" && <div className="profile51overview">
+      <div className="profile51shelves"><ProfileTopArtists /><ProfileTopRated list={list} /><ProfileOnRepeat /></div>
       <div className="profile48links">
       <button className="tile t-c5 sst14" onClick={() => showScreen('stats')}>
         <i className="ic ic-bolt" aria-hidden="true" />
@@ -542,21 +552,9 @@ export function ProfileScreen(_props: { device: Device }) {
 
       <MusicDiaryCard />
       </div>
-      </div>
-      <ProfileTopArtists />
-      <ProfileTopRated list={list} />
-      <ProfileOnRepeat />
+      </div>}
 
-      <div className="sec" style={{ marginTop: 30 }} ref={tabsRef}>
-        <div className="btab14" role="tablist" aria-label={t('nav.profile')}>
-          {TAB_ORDER.map((k) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-              {t(TAB_KEY[k])}
-              {k === 'friends' && incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
-            </button>
-          ))}
-        </div>
-        {tab === 'ratings' && <RatingsTab list={list} />}
+      <div className="sec profile51content">        {tab === 'ratings' && <RatingsTab list={list} />}
         {tab === 'reviews' && <ReviewsTab list={list} />}
         {tab === 'loved' && <LovedTab />}
         {tab === 'later' && <LaterTab />}

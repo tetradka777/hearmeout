@@ -3,6 +3,8 @@ import type { Dict } from '../i18n';
 // Loaded on demand (loadLanguage in i18n.ts): only the reader's language
 // reaches the browser.
 const es: Dict = {
+  'home.latest': "novedades",
+  'profile.overview': "resumen",
   'annual.firstPlayed': 'primera escucha',
   'annual.finish': 'terminar',
   'annual.first': "primera canción del año",
