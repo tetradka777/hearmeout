@@ -13,23 +13,19 @@ export type WeekStart = 'mon' | 'sun';
 export type PaletteInfo = { id: PaletteId; name: string; group: 'classic' | 'neon' };
 
 export const PALETTES: PaletteInfo[] = [
-  { id: 'lemons', name: 'lemon', group: 'classic' },
-  { id: 'tangerine', name: 'orange', group: 'classic' },
-  { id: 'autumn', name: 'red', group: 'classic' },
-  { id: 'cherry', name: 'cherry', group: 'classic' },
-  { id: 'rude-olive', name: 'wine', group: 'classic' },
-  { id: 'idea', name: 'pink', group: 'classic' },
+  { id: 'acid', name: 'green', group: 'classic' },
+  { id: 'sky', name: 'blue', group: 'classic' },
+  { id: 'lemons', name: 'amber', group: 'classic' },
   { id: 'bloom', name: 'violet', group: 'classic' },
-  { id: 'grape', name: 'indigo', group: 'classic' },
-  { id: 'periwinkle', name: 'periwinkle', group: 'classic' },
-  { id: 'sky', name: 'sky', group: 'classic' },
-  { id: 'forest', name: 'green', group: 'classic' },
-  { id: 'acid', name: 'lime', group: 'classic' },
-  { id: 'moss', name: 'olive', group: 'classic' },
-  { id: 'coffee', name: 'brown', group: 'classic' },
+  { id: 'idea', name: 'pink', group: 'classic' },
+  { id: 'moss', name: 'teal', group: 'classic' },
 ];
 
-export const DEFAULT_PALETTE: PaletteId = 'lemons';
+export const DEFAULT_PALETTE: PaletteId = 'acid';
+export function normalizePalette(value: unknown): PaletteId {
+  if (typeof value === 'string' && isPaletteId(value)) return value;
+  return DEFAULT_PALETTE;
+}
 export const DEFAULT_DESIGN: Design = 'cream-pop';
 export const DEFAULT_MODE: Mode = 'light';
 

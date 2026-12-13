@@ -53,18 +53,18 @@
    avatar letter, the ticker and small marks (dots, stars, numbers) through
    --acct. Buttons and filled accents are the text colour; the tab bar is
    glass. The palette ids stay (saved on accounts); each is now one colour. */
-[data-palette="lemons"]{--pick:#F2C230;--pick-on:#2A2205}
-[data-palette="idea"]{--pick:#E0307F;--pick-on:#FFFFFF}
-[data-palette="bloom"]{--pick:#8B3FC4;--pick-on:#FFFFFF}
+[data-palette="lemons"]{--pick:#FFB300;--pick-on:#261A00}
+[data-palette="idea"]{--pick:#F84876;--pick-on:#201018}
+[data-palette="bloom"]{--pick:#7746F5;--pick-on:#FFFFFF}
 [data-palette="autumn"]{--pick:#D8342A;--pick-on:#FFFFFF}
 [data-palette="rude-olive"]{--pick:#9C1B3A;--pick-on:#FFFFFF}
 [data-palette="periwinkle"]{--pick:#5A60D8;--pick-on:#FFFFFF}
-[data-palette="moss"]{--pick:#8C8A2C;--pick-on:#FFFFFF}
+[data-palette="moss"]{--pick:#1CBBA7;--pick-on:#092622}
 [data-palette="forest"]{--pick:#2F9A5A;--pick-on:#FFFFFF}
-[data-palette="sky"]{--pick:#2C8BE0;--pick-on:#FFFFFF}
+[data-palette="sky"]{--pick:#2C65F5;--pick-on:#FFFFFF}
 [data-palette="coffee"]{--pick:#8A5A3A;--pick-on:#FFFFFF}
 [data-palette="tangerine"]{--pick:#EE7A2E;--pick-on:#2A1305}
-[data-palette="acid"]{--pick:#B5E61D;--pick-on:#1A2200}
+[data-palette="acid"]{--pick:#A7C414;--pick-on:#182100}
 [data-palette="grape"]{--pick:#5B34C7;--pick-on:#FFFFFF}
 [data-palette="cherry"]{--pick:#E8364F;--pick-on:#FFFFFF}
 [data-design][data-mode][data-palette]{

@@ -1,3 +1,4 @@
+import { DEFAULT_PALETTE, PALETTES } from "@/lib/palettes";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { loadLanguage, pickLanguage, translate } from "@/lib/i18n";
@@ -52,7 +53,7 @@ try {
   var a = JSON.parse(localStorage.getItem('hmo-appearance') || 'null');
   var root = document.documentElement;
   if (a && a.design) root.dataset.design = a.design;
-  if (a && a.palette) root.dataset.palette = a.palette;
+  if (a && ${JSON.stringify(PALETTES.map(palette => palette.id))}.includes(a.palette)) root.dataset.palette = a.palette;
   var mode = a && a.mode;
   if (mode === 'system' || !mode) {
     mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -87,7 +88,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       style={{ touchAction: "pan-x pan-y" }}
       data-design="cream-pop"
       data-mode="light"
-      data-palette="lemons"
+      data-palette={DEFAULT_PALETTE}
       suppressHydrationWarning
     >
       <head>

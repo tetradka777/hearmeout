@@ -8,7 +8,7 @@ import { readMeProfileRows } from '@/lib/meProfileRows';
 import { slugifyHandle } from '@/lib/slug';
 import type { ApiUser, Me } from '@/lib/types';
 import { isInternalEmail } from '@/lib/authInternalEmail';
-import { isDesign, isMode, isPaletteId } from '@/lib/palettes';
+import { isDesign, isMode, isPaletteId, normalizePalette } from '@/lib/palettes';
 import { DEFAULT_REGION, detectRegionFromSpotify, fetchRegionAuto } from '@/lib/regionDetect';
 import { spotifyUserToken } from '@/lib/spotifySync';
 import { forgetFriendIds } from '@/lib/friendIds';
@@ -79,7 +79,7 @@ export async function GET() {
     isOpenProfile,
     design: (prefs?.design as Me['design']) || 'cream-pop',
     mode: (prefs?.mode as Me['mode']) || 'light',
-    palette: (prefs?.palette as Me['palette']) || 'lemons',
+    palette: normalizePalette(prefs?.palette),
     tickerEnabled: prefs?.ticker_enabled !== false,
     motionEnabled: prefs?.motion_enabled !== false,
     timeFormat: (prefs?.time_format as Me['timeFormat']) || '24',

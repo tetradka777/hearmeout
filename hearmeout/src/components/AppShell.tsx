@@ -25,7 +25,6 @@ const loadArtistScreen = () => import('./screens/ArtistScreen').then((m) => m.Ar
 const loadFriendScreen = () => import('./screens/FriendScreen').then((m) => m.FriendScreen);
 const loadStatsScreen = () => import('./screens/StatsScreen').then((m) => m.StatsScreen);
 const loadGroupScreen = () => import('./screens/GroupScreen').then((m) => m.GroupScreen);
-const loadFanClubScreen = () => import('./screens/FanClubScreen').then((m) => m.FanClubScreen);
 const loadSettingsScreen = () => import('./screens/SettingsScreen').then((m) => m.SettingsScreen);
 const loadStatesScreen = () => import('./screens/StatesScreen').then((m) => m.StatesScreen);
 const loadConcertsScreen = () => import('./screens/ConcertsScreen').then((m) => m.ConcertsScreen);
@@ -41,7 +40,6 @@ const StatsScreen = dynamic(loadStatsScreen);
 const MatchScreen = dynamic(loadMatchScreen);
 const GroupsScreen = dynamic(loadGroupsScreen);
 const GroupScreen = dynamic(loadGroupScreen);
-const FanClubScreen = dynamic(loadFanClubScreen);
 const DiscoverScreen = dynamic(loadDiscoverScreen);
 const ProfileSettingsScreen = dynamic(() => import("./screens/ProfileSettingsScreen").then(m => m.ProfileSettingsScreen));
 const SettingsScreen = dynamic(loadSettingsScreen);
@@ -66,7 +64,6 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'match', Component: MatchScreen },
   { name: 'groups', Component: GroupsScreen },
   { name: 'group', Component: GroupScreen },
-  { name: 'fanclub', Component: FanClubScreen },
   { name: 'concerts', Component: ConcertsScreen },
   { name: 'discover', Component: DiscoverScreen },
   { name: 'profileSettings', Component: ProfileSettingsScreen },
@@ -103,7 +100,6 @@ export function AppShell() {
     : state.activeScreen === 'diary' ? `diary:${state.diaryUserId}:${state.diaryAlbumId}`
     : state.activeScreen === 'swap' ? `swap:${state.swapFriendId}:${state.currentSwapId}`
     : state.activeScreen === 'group' ? `group:${state.viewingGroupId ?? ''}`
-    : state.activeScreen === 'fanclub' ? `fanclub:${state.viewingFanClub?.id ?? ''}`
     : state.activeScreen === 'concerts' ? `concerts:${state.viewingConcerts?.name ?? ''}`
     : state.activeScreen === 'artist' ? `artist:${state.currentArtist?.id ?? ''}`
     : state.activeScreen === 'recap' ? `recap:${state.recapViewUserId}`

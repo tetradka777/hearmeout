@@ -1,4 +1,6 @@
 'use client';
+import dynamic from 'next/dynamic';
+import { ConcertsFeed } from '../ConcertsFeed';
 import { ActiveSwapCard } from '../AlbumSwapCards';
 import { ChristmasSection } from '../ChristmasSection';
 
@@ -6,7 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { blurStyle } from '@/lib/imageColor';
 import { sizedImage } from '@/lib/imageSize';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
-import { AlbumShelfCard, CardWho, DarkCard, Shelf } from '../ui/SuperCards';
+import { AlbumShelfCard, CardWho, DarkCard, ReviewCard, Shelf } from '../ui/SuperCards';
 import { SocialBar } from '../ui/Social';
 import { socialKey } from '@/lib/socialClient';
 import { fmt1 } from '@/lib/numberFormat';
@@ -392,18 +394,41 @@ function StreakLine() {
 
 // December and January: the year in review, one tap from Home.
 function YearCard() {
-  const { t, language } = useApp();
+  const { t } = useApp();
   const year = yearRecapYear();
   const [before, after] = t('recap.yearTitle', { year }).split(String(year));
-  return <a className="tile yr19 annual49tile" data-original={year === 2026 && language === "en"} href={'/year-in-review?year=' + year}>
+  return <a className="tile yr19 annual49tile" href={'/year-in-review?year=' + year}>
     <span className="k">{t('recap.yearKicker')}</span>
     <b>{before}{year}<span>{after}</span></b>
     <span className="annual49go" aria-hidden="true">→</span>
   </a>;
 }
 
-export function HomeScreen(_props: { device: Device }) {
-  const { t, me, ensureRecap, recapCache } = useApp();
+const HomeStats = dynamic(() => import('./StatsScreen').then(m => m.StatsScreen));
+const HOME_SECTIONS = [
+  ['latest', 'home.latest'], ['stats', 'nav.stats'],
+  ['concerts', 'concerts.title'], ['reviews', 'profile.tabReviews'],
+] as const;
+type HomeSection = typeof HOME_SECTIONS[number][0];
+
+function HomeReviews() {
+  const { t } = useApp();
+  const response = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0');
+  const reviews = response.data?.reviews ?? [];
+  useAlbums(reviews.map(review => review.albumId));
+  return <>
+    <RateQueueCard />
+    <RateTile />
+    <h2>{t('profile.tabReviews')}</h2>
+    {reviews.length ? <div className="home51reviews">{reviews.map(review => <ReviewCard key={review.user.id + '|' + review.albumId} {...review} />)}</div>
+      : <div className="tile empty"><p>{t(response.failed ? 'generic.loadError' : response.data ? 'artist.reviewsEmpty' : 'app.loading')}</p>
+        {response.failed && <button className="btn" onClick={() => void response.reload()}>{t('crash.retry')}</button>}</div>}
+  </>;
+}
+
+export function HomeScreen({ device }: { device: Device }) {
+  const [section, setSection] = useState<HomeSection>('latest');
+  const { t, me, ensureRecap, recapCache, openRecap, openDiary, showScreen } = useApp();
 
   useEffect(() => { if (me) ensureRecap('me', 'week'); }, [me, ensureRecap]);
   const [seenWeek, setSeenWeek] = useState<string | null>(null);
@@ -425,6 +450,21 @@ export function HomeScreen(_props: { device: Device }) {
     <>
       {/* the page heading for screen readers (the hot take, when there is one, has its own) */}
       <h1 className="sr">{t('nav.home')}</h1>
+      <nav className="section51tabs home51tabs" aria-label={t('nav.home')}>
+        {HOME_SECTIONS.map(([key, label]) => <button key={key} aria-pressed={section === key} onClick={() => {
+          setSection(key);
+          window.scrollTo({ top: 0 });
+        }}>{t(label)}</button>)}
+      </nav>
+      {section === 'stats' && <HomeStats device={device} />}
+      {section === 'concerts' && <ConcertsFeed showEmpty />}
+      {section === 'reviews' && <HomeReviews />}
+      <div hidden={section !== 'latest'} className="home51latest">
+      <div className="home51shortcuts">
+        <button onClick={() => openRecap('me', 'week')}><i className="ic ic-disc" aria-hidden="true" />{t('recap.lastWeek')}</button>
+        <button onClick={() => openDiary()}><i className="ic ic-note" aria-hidden="true" />{t('diary.title')}</button>
+        <button onClick={() => showScreen('groups')}>{t('nav.groups')}<i className="ic ic-chev" aria-hidden="true" /></button>
+      </div>
       <div className="home48highlights">
       <div className="bento b3 home29bento">
         <HeroTile wide={seen || !r?.trackCount} />
@@ -454,6 +494,7 @@ export function HomeScreen(_props: { device: Device }) {
       <OnRepeatSection friends />
       <TrendingSection />
       <HomeContinuation />
+      </div>
     </>
   );
 }

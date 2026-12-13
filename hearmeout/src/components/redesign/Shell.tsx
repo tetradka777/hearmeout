@@ -80,7 +80,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const immersive = screen === 'recap' || state.justRegistered;
   const fallback: Partial<Record<ScreenName, ScreenName>> = {
     diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
-    swap: 'match', group: 'groups', fanclub: 'groups', artist: 'discover', concerts: 'discover',
+    swap: 'match', group: 'groups', fanclub: 'groups', artist: state.viewingFanClub?.id === state.currentArtist?.id && state.viewingFanClub ? 'groups' : 'discover', concerts: 'discover',
     history: state.historyOrigin === 'rate' ? 'rate' : state.historyOrigin === 'profile' ? 'profile' : 'catalog',
     profileSettings: 'profile', stats: 'profile', later: 'profile',
   };
@@ -155,7 +155,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
         {TAB_SCREENS.map((screen) => (
           <button key={screen} onPointerEnter={() => warmScreen(screen)} onPointerDown={() => warmScreen(screen)} onFocus={() => warmScreen(screen)} className={activeGroup === screen ? 'on' : ''} aria-current={activeGroup === screen ? 'page' : undefined} onClick={() => showScreen(screen)}>
             {TAB_ICON[screen]}
-            <span>{t(TAB_LABEL[screen]!)}</span>
+            <span className="sr">{t(TAB_LABEL[screen]!)}</span>
           </button>
         ))}
         {/* Your profile, as your photo, at the end of the bar. */}

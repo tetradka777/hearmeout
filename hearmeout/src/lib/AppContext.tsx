@@ -1,5 +1,7 @@
 'use client';
 
+import { normalizePalette } from './palettes';
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { setNumberLanguage } from './numberFormat';
 import { ALBUMS } from './data';
@@ -98,7 +100,7 @@ function urlForSnapshot(snap: Omit<ScreenSnapshot, 'hmoDepth'>): string {
     case 'fanclub': return `/?screen=fanclub&id=${encodeURIComponent(snap.fanClubId || '')}&name=${encodeURIComponent(snap.fanClubName || '')}`;
     case 'concerts': return `/?screen=concerts&name=${encodeURIComponent(snap.concertsName || '')}${snap.concertsArtistId ? `&id=${encodeURIComponent(snap.concertsArtistId)}` : ''}`;
     case 'recap': return `/?screen=recap&id=${encodeURIComponent(snap.recapViewUserId || '')}${snap.recapPeriod ? '&period=' + snap.recapPeriod : ''}`;
-    case 'artist': return `/?screen=artist&id=${encodeURIComponent(snap.artistId || '')}&source=${snap.artistSource}&name=${encodeURIComponent(snap.artistName || '')}`;
+    case 'artist': return `/?screen=artist&id=${encodeURIComponent(snap.artistId || '')}&source=${snap.artistSource}&name=${encodeURIComponent(snap.artistName || '')}${snap.fanClubId ? '&tab=club' : ''}`;
     default: return `/?screen=${snap.activeScreen}`;
   }
 }
@@ -255,7 +257,7 @@ type AppContextValue = {
   onSpotifyConnected: () => Promise<void>;
   importStreamingHistory: (files: File[]) => Promise<{ imported: number; skipped: number; errors: string[] } | null>;
   openArtist: (mbid: string, name: string, fromHistory?: boolean) => Promise<void>;
-  openSpotifyArtist: (id: string, name?: string, fromHistory?: boolean) => Promise<void>;
+  openSpotifyArtist: (id: string, name?: string, fromHistory?: boolean, club?: boolean) => Promise<void>;
   ensureLiveAlbum: (id: string, spotifyId?: string) => void;
   showToast: (msg: string) => void;
 };
@@ -577,12 +579,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const themeKey = () => `${root.dataset.design}|${root.dataset.palette}|${root.dataset.mode}`;
     const before = themeKey();
     root.dataset.design = me.design;
-    root.dataset.palette = me.palette;
+    root.dataset.palette = normalizePalette(me.palette);
     root.dataset.mode = modeNow();
     if (before !== themeKey()) restyleAfterThemeChange();
     try {
       localStorage.setItem('hmo-appearance', JSON.stringify({
-        design: me.design, mode: me.mode, palette: me.palette, motionEnabled: me.motionEnabled,
+        design: me.design, mode: me.mode, palette: normalizePalette(me.palette), motionEnabled: me.motionEnabled,
       }));
     } catch { /* ignore */ }
 
@@ -798,10 +800,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const viewFriend = useCallback((id: string) => {
     patch({ viewingUserId: id, activeScreen: 'friend', navAction: 'push' });
     pushScreenHistory({ activeScreen: 'friend', viewingUserId: id });
-  }, [patch]);
-  const openFanClub = useCallback((id: string, name: string) => {
-    patch({ viewingFanClub: { id, name }, activeScreen: 'fanclub', navAction: 'push' });
-    pushScreenHistory({ activeScreen: 'fanclub', fanClubId: id, fanClubName: name });
   }, [patch]);
   const openConcerts = useCallback((name: string, id: string | null) => {
     patch({ viewingConcerts: { name, id }, activeScreen: 'concerts', navAction: 'push' });
@@ -1190,14 +1188,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // push *another* entry on top of the one the user just navigated to.
   // The caller passes the artist's name when it has one, so the page header
   // (and the URL, for reloads) shows it even if Spotify then fails.
-  const openSpotifyArtist = useCallback(async (id: string, knownName?: string, fromHistory = false) => {
+  const openSpotifyArtist = useCallback(async (id: string, knownName?: string, fromHistory = false, club = false) => {
     setState((s) => ({
       ...s,
+      viewingFanClub: club ? { id, name: knownName ?? '' } : null,
       currentArtist: { id, name: knownName || (s.currentArtist?.id === id ? s.currentArtist.name : ''), source: 'spotify', albums: null, loading: true, error: null },
       activeScreen: 'artist',
       navAction: 'push',
     }));
-    if (!fromHistory) pushScreenHistory({ activeScreen: 'artist', artistId: id, artistName: knownName || '', artistSource: 'spotify' });
+    if (!fromHistory) pushScreenHistory({ activeScreen: 'artist', artistId: id, artistName: knownName || '', artistSource: 'spotify', fanClubId: club ? id : undefined });
     // The last copy of this artist's page (kept in the browser) shows at
     // once; the request below refreshes it.
     type ArtistData = { name: string; photo?: string | null; genres?: string[]; fans?: number | null; releasedAlbums?: SpotifyArtistAlbum[]; upcomingAlbums?: SpotifyArtistAlbum[]; limited?: boolean };
@@ -1222,7 +1221,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (stored) apply(stored);
     // A copy under a minute old needs no request at all.
     if (stored && (jsonAge(storeKey) ?? Infinity) < 60_000) {
-      replaceScreenHistory({ activeScreen: 'artist', artistId: id, artistName: stored.name, artistSource: 'spotify' });
+      replaceScreenHistory({ activeScreen: 'artist', artistId: id, artistName: stored.name, artistSource: 'spotify', fanClubId: club ? id : undefined });
       return;
     }
     try {
@@ -1242,7 +1241,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // A partial page (Spotify busy) doesn't replace a full copy.
       if (!(data.limited && stored)) apply(data);
       if (!data.limited) storeJson(storeKey, data);
-      replaceScreenHistory({ activeScreen: 'artist', artistId: id, artistName: data.name, artistSource: 'spotify' });
+      if (stateRef.current.activeScreen === 'artist' && stateRef.current.currentArtist?.id === id) replaceScreenHistory({ activeScreen: 'artist', artistId: id, artistName: data.name, artistSource: 'spotify', fanClubId: club ? id : undefined });
     } catch (err) {
       if (stored) return;
       const message = err instanceof Error && err.message === 'rate_limited' ? t('artist.rateLimited') : t('artist.loadError');
@@ -1254,6 +1253,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }));
     }
   }, [t]);
+
+  const openFanClub = useCallback((id: string, name: string) => {
+    void openSpotifyArtist(id, name, false, true);
+  }, [openSpotifyArtist]);
 
   const openArtist = useCallback(async (mbid: string, name: string, fromHistory = false) => {
     setState((s) => ({
@@ -1299,9 +1302,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // data, and the very first entry (from before this app ever touched
       // history) only has that, not a ScreenSnapshot.
       if (!snap?.activeScreen) { setState((s) => ({ ...s, activeScreen: 'catalog', diaryAlbumId: '', diaryUserId: '', currentSwapId: '', swapFriendId: '', navAction: 'pop' })); return; }
+      if (snap.activeScreen === 'fanclub' && snap.fanClubId) {
+        replaceScreenHistory({ activeScreen: 'artist', artistId: snap.fanClubId, artistName: snap.fanClubName, artistSource: 'spotify', fanClubId: snap.fanClubId });
+        openSpotifyArtist(snap.fanClubId, snap.fanClubName, true, true);
+        return;
+      }
       if (snap.activeScreen === 'artist' && snap.artistId) {
         if (snap.artistSource === 'musicbrainz') openArtist(snap.artistId, snap.artistName || '', true);
-        else openSpotifyArtist(snap.artistId, snap.artistName, true);
+        else openSpotifyArtist(snap.artistId, snap.artistName, true, !!snap.fanClubId);
         return;
       }
       setState((s) => ({
@@ -1352,7 +1360,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           swapFriendId: screen === 'swap' ? params.get('friend') ?? '' : '',
           viewingUserId: only('friend'),
           viewingGroupId: only('group'),
-          fanClubId: only('fanclub'),
+          fanClubId: only('fanclub') ?? (screen === 'artist' && params.get('tab') === 'club' ? id : undefined),
           fanClubName: screen === 'fanclub' ? params.get('name') ?? undefined : undefined,
           concertsName: screen === 'concerts' ? params.get('name') ?? undefined : undefined,
           concertsArtistId: only('concerts'),

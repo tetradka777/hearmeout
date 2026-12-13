@@ -12,13 +12,13 @@ import type { ConcertFeedItem } from '@/app/api/concerts/route';
 // Discover → "Concerts": your most-listened artists first, then the most
 // popular ones; your country's shows lead within each artist. Hidden when
 // the server has no TICKETMASTER_API_KEY or nothing is announced.
-export function ConcertsFeed() {
+export function ConcertsFeed({ showEmpty = false }: { showEmpty?: boolean } = {}) {
   const { t, me } = useApp();
   const region = me?.region ?? null;
   // Through the browser's shared cache: shown at once on a later visit.
   const data = useCachedJson<{ configured: boolean; items: ConcertFeedItem[] }>(me ? `/api/concerts${region ? `?country=${encodeURIComponent(region)}` : ''}` : null).data;
 
-  if (!data || !data.configured || !data.items.length) return null;
+  if (!data || !data.configured || !data.items.length) return showEmpty ? <div className="tile empty"><p>{t(data ? 'artist.concertsEmpty' : 'artist.concertsLoading')}</p></div> : null;
   const groups: ['yours' | 'popular', string][] = [['yours', t('concerts.yours')], ['popular', t('concerts.popular')]];
 
   return (
