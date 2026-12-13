@@ -139,7 +139,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {root && !(screen === "discover" && state.searchQuery.trim()) && <Ticker />}
+      {screen === 'catalog' && <Ticker />}
       </>}
 
       <main className="fade" id="main" tabIndex={-1}>{children}</main>
@@ -153,14 +153,14 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {/* Mobile tab bar: 5 tabs and your profile photo */}
       {root && <nav className="tabbar" aria-label={t('nav.main')}>
         {TAB_SCREENS.map((screen) => (
-          <button key={screen} onPointerEnter={() => warmScreen(screen)} onPointerDown={() => warmScreen(screen)} onFocus={() => warmScreen(screen)} className={activeGroup === screen ? 'on' : ''} onClick={() => showScreen(screen)}>
+          <button key={screen} onPointerEnter={() => warmScreen(screen)} onPointerDown={() => warmScreen(screen)} onFocus={() => warmScreen(screen)} className={activeGroup === screen ? 'on' : ''} aria-current={activeGroup === screen ? 'page' : undefined} onClick={() => showScreen(screen)}>
             {TAB_ICON[screen]}
             <span>{t(TAB_LABEL[screen]!)}</span>
           </button>
         ))}
         {/* Your profile, as your photo, at the end of the bar. */}
         {me && (
-          <button onPointerEnter={() => warmScreen('profile')} onPointerDown={() => warmScreen('profile')} onFocus={() => warmScreen('profile')} className={`tbp${activeGroup === 'profile' ? ' on' : ''}`} onClick={() => showScreen('profile')} aria-label={t('nav.profile')}>
+          <button onPointerEnter={() => warmScreen('profile')} onPointerDown={() => warmScreen('profile')} onFocus={() => warmScreen('profile')} className={`tbp${activeGroup === 'profile' ? ' on' : ''}`} onClick={() => showScreen('profile')} aria-label={t('nav.profile')} aria-current={activeGroup === 'profile' ? 'page' : undefined}>
             <span className="avt" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
             {friendRequests.incoming.length > 0 && <span className="badge" aria-hidden="true">{friendRequests.incoming.length}</span>}
           </button>

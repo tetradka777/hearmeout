@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { setNumberLanguage } from './numberFormat';
 import { ALBUMS } from './data';
 import { normalizeLanguage, pickLanguage, translate, type Language, type TranslationKey } from './i18n';
-import { yearRecapOffset, yearRecapOpen } from './yearRecap';
 import { useLoadedLanguage } from './useLoadedLanguage';
 import { clearStatsCache } from './statsClientCache';
 import { cachedJson, jsonAge, peekJson, setJsonCacheOwner, storeJson } from './cachedJson';
@@ -321,8 +320,7 @@ function restyleAfterThemeChange(): void {
 // review in December and January: any other period asked for — a Home or
 // Stats tile, a ?period= link — opens last week.
 function recapWindow(p: RecapPeriod): { recapPeriod: RecapPeriod; recapSeasonKey: null; recapOffset: number } {
-  if (p === 'year' && yearRecapOpen()) return { recapPeriod: 'year', recapSeasonKey: null, recapOffset: yearRecapOffset() };
-  return { recapPeriod: 'week', recapSeasonKey: null, recapOffset: 0 };
+  return { recapPeriod: p === 'year' ? 'week' : p, recapSeasonKey: null, recapOffset: 0 };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
