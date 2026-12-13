@@ -1,7 +1,7 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
@@ -10,8 +10,6 @@ import { userAvatarStyle } from '@/lib/format';
 import { CoverArt } from '../ui/CoverArt';
 import { AlbumShelfCard, Shelf } from '../ui/SuperCards';
 import { FanClubsForYou } from '../FanClubs';
-import { FanClubReleases } from '../FanClubReleases';
-import { ComingSoon } from '../ComingSoon';
 import { LiveLibrarySearch } from '../LiveLibrarySearch';
 import { PopularNowSection } from '../PopularNowSection';
 import { ConcertsFeed } from '../ConcertsFeed';
@@ -19,14 +17,6 @@ import { RisingArtists } from '../RisingArtists';
 import { MascotIcon } from '../redesign/icons';
 import { cachedJson, peekJson } from '@/lib/cachedJson';
 import { DeferredSection } from '../DeferredSection';
-import { HomeContinuation } from '../HomeContinuation';
-
-// Discover: this is where the old Home/catalog-browser content lives now
-// (redesign spec 13.3 — "Discover is where the old catalog lives"). Empty
-// query shows the browse sections (genre chips, popular now, top rated,
-// lesser-known artists, genre tops, full catalog+sort, reviews worth
-// reading); a query shows album/artist/people/open-library results.
-
 
 type PersonResult = { id: string; name: string; handle: string; avatarUrl: string | null; score?: number; sharedAlbums?: number };
 
@@ -166,42 +156,45 @@ function TopRatedShelf({ genre }: { genre: string }) {
   );
 }
 
+function foldSearch(text: string) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").trim();
+}
+
 export function DiscoverScreen(_props: { device: Device }) {
   const { t, me, state, albums, albumRatings, setSearchQuery } = useApp();
-  const [people, setPeople] = useState<PersonResult[] | null>(null);
-  const [peopleFailed, setPeopleFailed] = useState(false);
+  const [peopleResult, setPeopleResult] = useState<{ query: string; attempt: number; results: PersonResult[] | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [mbFound, setMbFound] = useState<boolean | null>(null);
-  const [discoverPeople, setDiscoverPeople] = useState<DiscoverMatchPerson[] | null>(() => peekJson<{ people: DiscoverMatchPerson[] }>('/api/match/discover')?.people ?? null);
+  const [library, setLibrary] = useState<{ query: string; status: 'results' | 'empty' | 'unavailable' } | null>(null);
 
   const query = state.searchQuery;
-  const q = query.trim().toLowerCase();
-  const showLive = q.length >= 2;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const active = state.activeScreen === 'discover';
+  useEffect(() => { if (active && !inputRef.current?.value) inputRef.current?.focus({ preventScroll: true }); }, [active]);
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const showLive = active && q.length >= 2;
 
   useEffect(() => {
-    setMbFound(null);
-    setPeople(null);
-    setPeopleFailed(false);
     if (!showLive) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      cachedJson<PersonResult[]>(`/api/users/search?q=${encodeURIComponent(query.trim())}`)
-        .then((d) => { if (!cancelled) { setPeopleFailed(!d); setPeople(d ?? []); } });
+      cachedJson<PersonResult[]>(`/api/users/search?q=${encodeURIComponent(q)}`)
+        .then(results => { if (!cancelled) setPeopleResult({ query: q, attempt, results }); });
     }, 220);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, showLive, attempt]);
+  }, [q, showLive, attempt]);
 
-  useEffect(() => {
-    if (!me || showLive) return;
-    let cancelled = false;
-    cachedJson<{ people: DiscoverMatchPerson[] }>('/api/match/discover').then((d) => { if (!cancelled) setDiscoverPeople(d?.people ?? []); });
-    return () => { cancelled = true; };
-  }, [me, showLive]);
 
   const albumResults = useMemo(() => {
-    if (!q) return [];
-    return albums.filter((a) => a.title.toLowerCase().includes(q) || a.artist.toLowerCase().includes(q));
-  }, [albums, q]);
+    if (!showLive) return [];
+    const term = foldSearch(q);
+    const rank = (a: Album) => {
+      const title = foldSearch(a.title);
+      const artist = foldSearch(a.artist);
+      return title === term ? 0 : title.startsWith(term) ? 1 : title.includes(term) ? 2 : artist.includes(term) ? 3 : 4;
+    };
+    return albums.map(album => ({ album, rank: rank(album) })).filter(row => row.rank < 4)
+      .sort((a, b) => a.rank - b.rank).map(row => row.album);
+  }, [albums, q, showLive]);
 
   const artistResults = useMemo(() => {
     if (!q) return [];
@@ -214,33 +207,36 @@ export function DiscoverScreen(_props: { device: Device }) {
       byName.set(key, entry);
     }
     return [...byName.values()]
-      .filter((e) => e.name.toLowerCase().includes(q))
+      .filter((e) => foldSearch(e.name).includes(foldSearch(q)))
       .map((e) => ({ name: e.name, avg: e.count ? e.sum / e.count : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [albums, albumRatings, q]);
+  }, [albums, albumRatings, q, showLive]);
 
   if (!me) return null;
 
-  const stillLoading = people === null || mbFound === null;
+  const libraryStatus = library?.query === q ? library.status : null;
+  const currentPeople = peopleResult?.query === q && peopleResult.attempt === attempt ? peopleResult : null;
+  const people = currentPeople?.results ?? [];
+  const peopleFailed = currentPeople !== null && currentPeople.results === null;
+  const stillLoading = currentPeople === null || libraryStatus === null;
   const hasAlbums = albumResults.length > 0;
   const hasArtists = artistResults.length > 0;
-  const hasPeople = !!people && people.length > 0;
-  const hasMb = mbFound === true;
+  const hasPeople = people.length > 0;
+  const hasMb = libraryStatus === 'results';
   const anyResults = hasAlbums || hasArtists || hasPeople || hasMb;
-  const showNothingFound = showLive && !stillLoading && !anyResults && !peopleFailed;
+  const showNothingFound = showLive && !stillLoading && !anyResults && !peopleFailed && libraryStatus === 'empty';
 
   return (
-    <>
-      {/* Search first (after Superfan); the page title stays for screen readers. */}
-      <h1 className="sr">{t('discover.title')}</h1>
-      <input className="field srch14" type="search" placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={query} onChange={(e) => setSearchQuery(e.target.value)} />
+    <section className="search53">
+      <h1>{t('discover.searchAria')}</h1>
+      <input ref={inputRef} className="field srch14" enterKeyHint="search" type="search" maxLength={120} placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={query} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
 
       {showLive ? (
         <>
           {hasAlbums && (
             <>
               <h2>{t('discover.albumsHeading')}</h2>
-              <div className="tile">{albumResults.map((a) => <AlbumRow key={a.id} album={a} />)}</div>
+              <div className="tile">{albumResults.slice(0, 12).map((a) => <AlbumRow key={a.id} album={a} />)}</div>
             </>
           )}
           {hasArtists && (
@@ -252,44 +248,43 @@ export function DiscoverScreen(_props: { device: Device }) {
           {hasPeople && (
             <>
               <h2 style={{ marginTop: 26 }}>{t('discover.people')}</h2>
-              <div className="tile">{(people as PersonResult[]).map((p) => <PersonRow key={p.id} person={p} />)}</div>
+              <div className="tile">{people.map((p) => <PersonRow key={p.id} person={p} />)}</div>
             </>
           )}
-          {mbFound !== false && (
-            <>
-              <h2 style={{ marginTop: 26 }}>{t('discover.openLibraryHeading')}</h2>
-              <LiveLibrarySearch key={query.trim()} query={query.trim()} onResult={setMbFound} />
-            </>
-          )}
+          <LiveLibrarySearch key={q} query={q} onResult={status => setLibrary({ query: q, status })} quietError={hasAlbums || hasArtists || hasPeople} />
           {peopleFailed && !stillLoading && <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t("discover.people")} · {t("crash.retry")}</button>}
           {showNothingFound && (
             <div className="notice47" role="status">
               <MascotIcon />
               <h3>{t('discover.nothingFoundTitle')}</h3>
-              <button className="btn" onClick={() => { setSearchQuery(""); document.querySelector<HTMLInputElement>(".srch14")?.focus(); }}>{t("discover.title")}</button>
+              <p>{t('discover.nothingFoundDesc', { query: query.trim() })}</p>
             </div>
           )}
         </>
-      ) : (
-        <>
-          {/* Shelves of big cards. */}
-          <PopularNowSection genre="all" />
-          <DeferredSection screen="discover" warmUrl="/api/fanclubs?suggest=0"><FanClubsForYou /></DeferredSection>
-          <DeferredSection screen="discover" warmUrl="/api/fanclubs/releases"><FanClubReleases /></DeferredSection>
-          <DeferredSection screen="discover" warmUrl="/api/fanclubs/upcoming"><ComingSoon /></DeferredSection>
-          <DeferredSection screen="discover" warmUrl={`/api/concerts${me?.region ? '?country=' + encodeURIComponent(me.region) : ''}`}><ConcertsFeed /></DeferredSection>
-          <DeferredSection screen="discover"><TopRatedShelf genre="all" /></DeferredSection>
-          <DeferredSection screen="discover" warmUrl="/api/rising"><RisingArtists /></DeferredSection>
-          {/* People you may know (it was behind the "people" chip). */}
-          {discoverPeople && discoverPeople.length > 0 && (
-            <section className="sh14">
-              <div className="hd"><h2>{t('discover.peopleYouMayKnow')}</h2></div>
-              <div className="tile">{discoverPeople.slice(0, 8).map((p) => <PersonRow key={p.id} person={p} />)}</div>
-            </section>
-          )}
-          <HomeContinuation surface="discover" />
-        </>
-      )}
-    </>
+      ) : null}
+    </section>
   );
+}
+
+export function HomeDiscovery() {
+  const { t, me } = useApp();
+  const [discoverPeople, setDiscoverPeople] = useState<DiscoverMatchPerson[] | null>(() => peekJson<{ people: DiscoverMatchPerson[] }>('/api/match/discover')?.people ?? null);
+  useEffect(() => {
+    let alive = true;
+    cachedJson<{ people: DiscoverMatchPerson[] }>('/api/match/discover').then(d => { if (alive && d) setDiscoverPeople(d.people); });
+    return () => { alive = false; };
+  }, []);
+  return <section className="home53discovery" aria-label={t('nav.discover')}>
+    <PopularNowSection genre="all" />
+    <DeferredSection screen="catalog" warmUrl="/api/fanclubs?suggest=0"><FanClubsForYou /></DeferredSection>
+    <DeferredSection screen="catalog" warmUrl={`/api/concerts${me?.region ? '?country=' + encodeURIComponent(me.region) : ''}`}><ConcertsFeed /></DeferredSection>
+    <DeferredSection screen="catalog"><TopRatedShelf genre="all" /></DeferredSection>
+    <DeferredSection screen="catalog" warmUrl="/api/rising"><RisingArtists /></DeferredSection>
+    {discoverPeople && discoverPeople.length > 0 && (
+      <section className="sh14">
+        <div className="hd"><h2>{t('discover.peopleYouMayKnow')}</h2></div>
+        <div className="tile">{discoverPeople.slice(0, 8).map((p) => <PersonRow key={p.id} person={p} />)}</div>
+      </section>
+    )}
+  </section>;
 }

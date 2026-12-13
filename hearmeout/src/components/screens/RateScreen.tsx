@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { blurStyle } from '@/lib/imageColor';
+import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { ArtistName } from '../ui/ArtistName';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
@@ -199,11 +198,6 @@ export function RateScreen({ device: _device }: { device: Device }) {
     <p className="muted">{t('album.tracklistEmpty')}</p>
   );
 
-  // The cover, blurred, behind the whole page (fixed to the screen, so it's
-  // put on the shell, not inside the moving screen) while this page is open.
-  const backdrop = state.activeScreen === 'rate' && cover && typeof document !== 'undefined' && document.querySelector('.rd')
-    ? createPortal(<div className="abg17" style={blurStyle(cover, 320)} aria-hidden="true" />, document.querySelector('.rd')!)
-    : null;
   // "open in" Spotify, at the very end of both tabs.
   const spotifyLink = openSpotifyUrl ? (
     <a className="osp24" href={openSpotifyUrl} target="_blank" rel="noreferrer" aria-label={t('album.openInSpotify')}><span>{t('album.openIn')}</span><SpotifyLogo /><b>Spotify</b></a>
@@ -212,7 +206,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   return (
     <div className="alp17">
-      {backdrop}
+      {state.activeScreen === 'rate' && <ArtworkBackdrop image={cover} />}
       {shareModal}
       {chips}
       {/* The album in the middle: cover, artist and title centred, then the

@@ -349,7 +349,7 @@ export function StatsScreen(_props: { device: Device }) {
               )}
             </div>}
 
-            {data.recentPlays.length > 0 && <div className="stats52card recent25">
+            {data.recentPlays.length > 0 && <div className="stats52card recent25 recent53">
               <div className="recent25head"><h2>{t('stats.recentPlays')}</h2>{data.recentPlays.length > 3 && <button className="btn ghost" aria-expanded={showAllRecent} onClick={() => setShowAllRecent((v) => !v)}>{t(showAllRecent ? 'stats.recentShowLess' : 'stats.recentViewAll')}</button>}</div>
                 <div className="recent25list">
                   {data.recentPlays.slice(0, showAllRecent ? 8 : 3).map((p, i) => {
@@ -361,9 +361,10 @@ export function StatsScreen(_props: { device: Device }) {
                         <span className="recent25info">
                         <b>{p.title}</b>
                         <small className="muted" style={{ fontWeight: 600 }}><ArtistName name={p.artist} albumId={p.albumId} size={16} /></small>
-                        </span><time dateTime={p.playedAt}>{formatRelative(p.playedAt, language)}</time>
-                        <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={30} />
+                          <time dateTime={p.playedAt}>{formatRelative(p.playedAt, language)}</time>
+                        </span>
                         <span className="acts13">
+                          <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={34} />
                           <button className={`ib love${loved ? ' on' : ''}`} aria-pressed={loved} onClick={() => toggleLoved('track', p.title, p.artist, p.trackId, p.cover)} aria-label={loved ? t('album.removeFromLoved') : t('album.addToLoved')}>
                             <HeartIcon />
                           </button>

@@ -16,9 +16,17 @@ export function ConcertsFeed({ showEmpty = false }: { showEmpty?: boolean } = {}
   const { t, me } = useApp();
   const region = me?.region ?? null;
   // Through the browser's shared cache: shown at once on a later visit.
-  const data = useCachedJson<{ configured: boolean; items: ConcertFeedItem[] }>(me ? `/api/concerts${region ? `?country=${encodeURIComponent(region)}` : ''}` : null).data;
+  const { data, failed, reload } = useCachedJson<{ configured: boolean; items: ConcertFeedItem[] }>(me ? `/api/concerts${region ? `?country=${encodeURIComponent(region)}` : ''}` : null);
 
-  if (!data || !data.configured || !data.items.length) return showEmpty ? <div className="tile empty"><p>{t(data ? 'artist.concertsEmpty' : 'artist.concertsLoading')}</p></div> : null;
+  if (!data || !data.configured || !data.items.length) return showEmpty ? (
+    <section className="concert53schedule">
+      <h2>{t('concertLog.schedule')}</h2>
+      <div className="tile empty">
+        <p>{t(failed ? 'generic.loadError' : data ? 'artist.concertsNoneAnywhere' : 'artist.concertsLoading')}</p>
+        {failed && <button className="btn ghost" onClick={() => void reload()}>{t('crash.retry')}</button>}
+      </div>
+    </section>
+  ) : null;
   const groups: ['yours' | 'popular', string][] = [['yours', t('concerts.yours')], ['popular', t('concerts.popular')]];
 
   return (
