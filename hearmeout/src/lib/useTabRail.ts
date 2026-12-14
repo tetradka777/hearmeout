@@ -7,17 +7,17 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
   useLayoutEffect(() => {
     const rail = ref.current;
     if (!active || !rail) return;
+    let clippedTab: Element | undefined;
     const updateEdge = () => {
       const { left } = rail.getBoundingClientRect();
       const clipped = Array.from(rail.children).find(button => {
         const bounds = button.getBoundingClientRect();
         return bounds.left < left - 1 && bounds.right > left + 1;
       });
-      if (clipped) {
-        rail.style.setProperty('--tab-clipped-edge', `${clipped.getBoundingClientRect().right - left}px`);
-      } else {
-        rail.style.removeProperty('--tab-clipped-edge');
-      }
+      if (clipped === clippedTab) return;
+      clippedTab?.removeAttribute('data-clipped-start62');
+      clipped?.setAttribute('data-clipped-start62', '');
+      clippedTab = clipped;
     };
     const reveal = (button: HTMLElement | null) => {
       if (!button) return;
@@ -44,6 +44,7 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
     rail.addEventListener('mousedown', onMouseDown);
     rail.addEventListener('scroll', updateEdge, { passive: true });
     return () => {
+      clippedTab?.removeAttribute('data-clipped-start62');
       observer.disconnect();
       rail.removeEventListener('focusin', onFocus);
       rail.removeEventListener('mousedown', onMouseDown);
