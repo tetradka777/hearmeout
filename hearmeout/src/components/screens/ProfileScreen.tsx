@@ -276,7 +276,7 @@ function AwardsTab({ onGoToFriends }: { onGoToFriends: () => void }) {
         <h2>{t('profile.yourAwards')}</h2>
         {data === null ? <span className="muted">{t('awards.computing')}</span> : <AwardGallery earned={data.mine} showLocked />}
       </div>
-      <div className="tile t-soft2">
+      <div className="tile t-material58">
         <h2>{t('profile.monthAwards')}</h2>
         {data && data.minutes && data.niche ? (
           <PersonCards grid people={[
@@ -325,7 +325,7 @@ function ListeningTab() {
         sub: formatRelative(p.playedAt, language), onClick: p.albumId ? () => openAlbum(p.albumId!) : undefined,
       }))} />
     ) : (
-      <div className="tile t-soft2">
+      <div className="tile t-material58">
         <p className="muted" style={{ fontWeight: 600 }}>{t('profile.notEnoughData')}</p>
         {/* No plays and no Spotify: offer the connection right here. */}
         {me && !me.connections.spotify && <div className="acts"><a className="btn" href="/api/auth/spotify">{t('profile.connectSpotify')}</a></div>}

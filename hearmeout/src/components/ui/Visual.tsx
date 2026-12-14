@@ -6,7 +6,7 @@ import { LoopRow } from './LoopRow';
 import { CoverArt } from './CoverArt';
 import { ArtistName } from './ArtistName';
 import { Initial } from './Initial';
-import { tintStyle, useImageColor } from '@/lib/imageColor';
+import { tintStyle, useImageColor, useImageMaterial } from '@/lib/imageColor';
 import { useNearViewport } from '@/lib/useNearViewport';
 import { fmt1 } from '@/lib/numberFormat';
 
@@ -37,9 +37,11 @@ export function CoverWall({ items, small, row, loop }: { items: WallItem[]; smal
 // One cover as the whole card, the title and artist over its lower part
 // (like the album shelf cards, .ab23), the score in a small pill above them.
 function WallCell({ it, small }: { it: WallItem; small?: boolean }) {
+  const [ref, near] = useNearViewport<HTMLDivElement>();
+  const { style } = useImageMaterial(it.cover, near, 'photo');
   return (
-    <div className="it wall28">
-      <div className="it ow23">
+    <div ref={ref} className="it wall28">
+      <div className="it ow23 material60caption" style={style}>
       <button className="im" onClick={it.onClick} aria-label={it.title} disabled={!it.onClick}>
         <CoverArt url={it.cover ?? undefined} fallbackLetter={(it.artist || it.title)[0] || '?'} className="cov" px={small ? 120 : 190} />
       </button>
@@ -187,11 +189,4 @@ export function toneClass(key: string): string {
 // The same tone as a colour value (for --tint and the like).
 export function toneColor(key: string): string {
   return `var(--c${toneClass(key).slice(3)})`;
-}
-
-// Any block on a plate of a picture's colour (a vote candidate, …).
-export function TintBox({ picture, fallbackKey, className = '', children }: { picture?: string | null; fallbackKey: string; className?: string; children: ReactNode }) {
-  const [ref, near] = useNearViewport<HTMLDivElement>();
-  const tint = useImageColor(near ? picture : null);
-  return <div ref={ref} className={`tn15 ${className}`.trim()} style={tintStyle(tint ?? toneColor(fallbackKey))}>{children}</div>;
 }

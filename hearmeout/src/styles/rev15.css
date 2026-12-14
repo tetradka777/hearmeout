@@ -473,16 +473,15 @@
 .rd .cnh19 .btn{--bb:#fff;--bf:#141414}
 .rd .cnh19 .aav{box-shadow:0 0 0 4px rgba(255,255,255,.2)}
 .rd .cnl19{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:16px}
-.rd .cnl19 .cn{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r);background:#1e1d1c;color:#fff;text-decoration:none;min-width:0}
-.rd .cnl19 a.cn:hover{background:#2a2826}
+.rd .cnl19 .cn{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r);background:var(--material-dark);color:var(--material-dark-ink);text-decoration:none;min-width:0}
+.rd .cnl19 a.cn:hover{background:var(--material-dark-inset)}
 .rd .cnl19 .dt{flex:none;width:58px;height:62px;border-radius:14px;background:var(--acc);color:var(--onacc);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .rd .cnl19 .dt b{font:800 26px/1 var(--font-display)}
 .rd .cnl19 .dt small{font-weight:800;font-size:12px;margin-top:2px}
 .rd .cnl19 .g{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .rd .cnl19 .g b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rd .cnl19 .g small{font-weight:600;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rd .cnl19 .g .vn{opacity:.55}
-.rd .cnl19 .tk{flex:none;font-weight:800;font-size:13px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12)}
+.rd .cnl19 .g small{font-weight:600;color:var(--material-dark-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd .cnl19 .tk{flex:none;font-weight:800;font-size:13px;padding:6px 12px;border-radius:99px;background:var(--material-dark-inset)}
 @media (max-width:420px){.rd .cnl19{grid-template-columns:minmax(0,1fr)}.rd .cnl19 .tk{display:none}}
 
 /* Recap: its colour over the whole page while it's open. */
@@ -491,7 +490,7 @@
 .rd:has(.rbg19) .rsh13{padding-left:0;padding-right:0;background:transparent!important}
 /* The numbers: one darker strip with dividers (each number had its own
    square box inside the rounded strip). */
-.rd:has(.rbg19) .rsh13 .st{background:rgba(0,0,0,.16);border:0;overflow:hidden}
+.rd:has(.rbg19) .rsh13 .st{background:var(--recap-inset,var(--material-dark-inset));border:0;overflow:hidden}
 .rd:has(.rbg19) .rsh13 .st>div{background:none}
 /* Friends' recaps on a recap-coloured page: a darker card with a light
    edge, so one in the same colour (two pop weeks) doesn't melt into it. */
@@ -2166,7 +2165,7 @@ html,body{margin:0}
 }
 
 /* Listening stats dashboard */
-.rd .stats52{--stats52ink:#141413;--stats52text:var(--cream);--stats52line:rgb(255 255 255/.14);min-width:0}
+.rd .stats52{--stats52ink:var(--material-dark);--stats52text:var(--material-dark-ink);--stats52line:color-mix(in srgb,var(--material-dark-ink) 14%,transparent);min-width:0}
 .rd .stats52>h1{font:800 clamp(25px,6vw,41px)/1.07 var(--font-display);letter-spacing:-.035em;margin:10px 0 4px}
 .rd .stats52controls{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:12px}
 .rd .stats52controls>.chips,.rd .stats52controls>.pnav{margin:0;justify-content:flex-start}
@@ -2178,7 +2177,7 @@ html,body{margin:0}
 .rd .stats52 .chip{margin:0;padding-inline:9px}
 .rd .stats52grid,.rd .stats52metrics,.rd .stats52rankings{display:grid;min-width:0;gap:9px}
 .rd .stats52card{min-width:0;background:var(--stats52ink);color:var(--stats52text);--fg:var(--stats52text);--bg:var(--stats52ink);
-  --paper:var(--stats52ink);--soft2:rgb(255 255 255/.10);border:1px solid var(--stats52line);border-radius:18px;padding:clamp(12px,3vw,24px)}
+  --paper:var(--stats52ink);--soft2:var(--material-dark-inset);border:1px solid var(--stats52line);border-radius:18px;padding:clamp(12px,3vw,24px)}
 .rd .stats52card h2{color:inherit;margin:0 0 8px;font-size:clamp(15px,4vw,23px);line-height:1.13}
 .rd .stats52hero{display:grid;align-items:end;gap:16px;padding:clamp(16px,4vw,36px)}
 .rd .stats52hero h2,.rd .stats52hero p{margin:0}
@@ -2373,24 +2372,18 @@ html,body{margin:0}
 .rd .tile.nt23 .pc15 .pb.tn15{background:var(--tint,var(--c3))!important}
 .rd .pd13:not(.p1) .st13.tn15{background:color-mix(in oklab,var(--tint,var(--c3)) 86%,black)}
 
-.rd .bh15,.rd .dkc13.rvc15,.rd .cnh19,.rd .tile.fc20.hasbg{
+.rd .bh15,.rd .tile.fc20.hasbg{
   --tbg:var(--tint,var(--cdk));--tfg:var(--on-media);
   background:var(--tbg);color:var(--on-media);
 }
-.rd .bh15,.rd .dkc13.rvc15{--fg:var(--on-media)}
-.rd .bh15::before,.rd .dkc13.rvc15::before,.rd .cnh19::before,.rd .tile.fc20.hasbg::before,
-.rd .ac23::before,.rd .shared25 .ac23 .at::before{
+.rd .bh15{--fg:var(--on-media)}
+.rd .bh15::before,.rd .tile.fc20.hasbg::before{
   opacity:var(--media-opacity,1);
   filter:blur(var(--media-blur,18px)) brightness(var(--media-brightness));
 }
-.rd .dkc13.rvc15::before{--media-blur:12px}
-.rd .recap25::before{--media-blur:10px}
-.rd .cnh19::before{--media-blur:20px}
-.rd .tile.fc20.hasbg::before,.rd .ac23::before,.rd .shared25 .ac23 .at::before{--media-blur:22px}
-.rd :is(.recap25,.dkc13.rvc15)[style*="--tint"]::before{--media-opacity:.73}
-.rd .bh15::after,.rd .dkc13.rvc15::after,.rd .cnh19::after,.rd .tile.fc20.hasbg::after{background:none}
-.rd :is(.bh15,.dkc13.rvc15,.cnh19) :is(.muted,small,.op.txt){color:var(--on-media-secondary);opacity:1}
-.rd .dkc13.rvc15 .ft{border-top-color:color-mix(in oklab,var(--on-media) 27%,transparent)}
+.rd .tile.fc20.hasbg::before{--media-blur:22px}
+.rd .bh15::after,.rd .tile.fc20.hasbg::after{background:none}
+.rd .bh15 :is(.muted,small){color:var(--on-media-secondary);opacity:1}
 
 .rd .tile.mh16{background:linear-gradient(115deg,var(--g1),var(--g2))}
 .rd .tile.pt19{background:linear-gradient(135deg,var(--g1),var(--g2))}
@@ -2410,31 +2403,27 @@ html,body{margin:0}
 }
 .rd :is(.phd14.ph16,.tile.lb19) .muted,.rd .phd14.ph16 small{color:var(--on-media-secondary);opacity:1}
 
-.rd .abg17.artwork53{background-color:var(--art54-chrome,var(--cdk));filter:none}
+.rd .abg17.artwork53{background:var(--art54-chrome,var(--material-dark));filter:none}
 .rd .abg17.artwork53::before{
   content:"";position:absolute;inset:0;background:var(--cvbg,none) center/cover no-repeat;
-  filter:blur(42px) brightness(var(--media-brightness));
+  filter:blur(42px);opacity:.28;
 }
 .rd:is([data-view=rate],[data-view=artist]) .artwork53::after{
   background:linear-gradient(180deg,transparent 25%,var(--art54-chrome,var(--cdk)));
 }
-.rd .alp17 .tile.tile{--tbg:color-mix(in oklab,var(--art54-chrome,var(--paper)) 78%,transparent);
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.rd .alp17 .tile.tile{
+  --tbg:var(--material-dark);--fg:var(--material-dark-ink);--soft2:var(--material-dark-inset);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+[data-mode=dark] .rd .alp17 .tile.tile{--tbg:var(--material-dark)}
 
-.rd .ab23::after,.rd .cw15 .it.ow23::after{background:rgb(0 0 0/.61)}
 .rd .friend25text::after{background:linear-gradient(transparent,color-mix(in oklab,var(--tint,var(--cdk)) 88%,transparent) 58%,var(--tint,var(--cdk)))}
 @supports ((backdrop-filter:brightness(.4)) or (-webkit-backdrop-filter:brightness(.4))){
-  .rd .ab23::after,.rd .cw15 .it.ow23::after{
-    background:none;
-    -webkit-backdrop-filter:blur(var(--album-blur28,6px)) brightness(var(--media-brightness));
-    backdrop-filter:blur(var(--album-blur28,6px)) brightness(var(--media-brightness));
-  }
   .rd .friend25text::before{-webkit-backdrop-filter:blur(6px) brightness(.53);backdrop-filter:blur(6px) brightness(.53)}
   .rd .friend25text::after{
     background:linear-gradient(transparent,color-mix(in oklab,var(--tint,var(--cdk)) 55%,transparent) 58%,var(--tint,var(--cdk)));
   }
 }
-.rd .friend25meta,.rd .ab23 small,.rd .cw15 .it.ow23 .tx small{color:var(--on-media-secondary);opacity:1}
+.rd .friend25meta{color:var(--on-media-secondary);opacity:1}
 .rd:has(.rbg19) .tile.rcf13.t-rc{background:var(--rc2,var(--rc1))}
 .rd .tile.t-rc .muted{color:var(--on-media-secondary);opacity:1}
 .rd .calendar42 .cd.l1{--day42tone:#E4EAB6}
@@ -2483,7 +2472,7 @@ html,body{margin:0}
 .rd .fp20 .cv{touch-action:pinch-zoom}
 
 /* 58 · Explicit materials for the Recap, Groups and Friends pilot. */
-.rd .tile.t-material58{
+.rd .t-material58,.rd .tile.t-material58{
   --material-fill:var(--material-bg,var(--material-neutral));
   --material-on:var(--material-ink,var(--material-neutral-ink));
   --material-sub:var(--material-muted,var(--material-neutral-muted));
@@ -2567,6 +2556,59 @@ html,body{margin:0}
 .rd .gv22 .t-material58 .r .cnt{background:var(--material-well);color:var(--material-sub)}
 .rd .gv22 .t-material58 .r .cnt .ic{color:inherit}
 .rd .t-material58 .recap25head>.ic{opacity:1}
+
+/* 60 · One picture layer behind content, or a local caption over sharp art. */
+.rd .material60dark{
+  --material-neutral:var(--material-dark);--material-neutral-inset:var(--material-dark-inset);
+  --material-neutral-ink:var(--material-dark-ink);--material-neutral-muted:var(--material-dark-muted);
+}
+.rd .t-material58.material60blur{
+  position:relative;isolation:isolate;overflow:hidden;
+  --material-sub:var(--material-layer-muted,var(--material-neutral-muted));
+}
+.rd .t-material58.material60blur::before{
+  content:"";position:absolute;inset:-28px;z-index:-1;pointer-events:none;
+  background:var(--cvbg,none) center/cover no-repeat;
+  filter:blur(15px);opacity:var(--material-blur-opacity,0);transform:none;
+}
+.rd .dkc13.rvc15.t-material58,.rd .tile.rqc19.t-material58,.rd .cnh19.t-material58,
+.rd .repeat35 .sr14>.repeat35card.t-material58{
+  background:var(--material-fill);color:var(--material-on);
+}
+.rd :is(.dkc13.rvc15,.cnh19,.ac23).t-material58::after,
+.rd :is(.dkc13.material60solid,.cnh19,.ac23).t-material58::before{content:none}
+.rd .dkc13.rvc15.t-material58 :is(.hd,.bd,.ex){text-shadow:none}
+.rd .dkc13.rvc15.t-material58 :is(.tt,.q13,.sc13,.ft15,.s15,.cnn,.cna,.ft .ic),.rd .ac23.t-material58 .at{color:inherit}
+.rd .dkc13.rvc15.t-material58 :is(.wp,.m15,.op.txt,.alb13 small :is(.arl,.arn),.m15 :is(.arl,.arn)),
+.rd .ac23.t-material58 .at small{color:var(--material-sub)}
+.rd .dkc13.rvc15.t-material58 .ft{background:none}
+.rd .dkc13.rvc15.t-material58 .ft::before{border-color:color-mix(in srgb,var(--material-on) 22%,transparent)}
+.rd .dkc13.rvc15.t-material58 .tg13 span{background:var(--material-well);color:var(--material-on)}
+.rd .dkc13.rvc15.t-material58 .pl13{background:var(--material-on);color:var(--material-fill)}
+.rd .cnh19.t-material58 :is(.k,.m){color:var(--material-sub);opacity:1}
+.rd .cnh19.t-material58 .btn{--bb:var(--material-on);--bf:var(--material-fill)}
+.rd .artist51friends,.rd .club51summary,.rd .club51card,.rd[data-view=artist] .tile.nt23{
+  background:var(--material-dark);color:var(--material-dark-ink);
+}
+.rd[data-view=artist] .tile.nt23{--tbg:var(--material-dark)!important;background:var(--material-dark)!important;--soft2:var(--material-dark-inset)}
+.rd :is(.material60caption,.shared25 .ac23){
+  --caption-base:var(--material-caption-tone,var(--material-dark));
+  --caption-wash:linear-gradient(transparent,color-mix(in srgb,var(--caption-base) 82%,transparent) 12px,color-mix(in srgb,var(--caption-base) 88%,transparent));
+}
+.rd :is(.ab23.material60caption,.cw15 .it.ow23.material60caption)::after{
+  height:calc(27% + 12px);background:var(--caption-wash);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px);
+}
+.rd :is(.ab23.material60caption,.cw15 .it.ow23.material60caption) .tx{color:var(--material-dark-ink);text-shadow:none}
+.rd :is(.material60caption .tx,.shared25 .ac23 .at) small{color:var(--material-dark-muted);opacity:1}
+.rd .shared25 .ac23.t-material58 .at{overflow:visible;color:var(--material-dark-ink)}
+.rd .shared25 .ac23.t-material58 .at::before{content:none}
+.rd .shared25 .ac23.t-material58 .at::after{
+  inset:-12px 0 0;background:var(--caption-wash);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(transparent,#000 12px);mask-image:linear-gradient(transparent,#000 12px);
+}
 
 /* 59 · Shell geometry is shared by safe areas, sticky controls and dock. */
 :root{

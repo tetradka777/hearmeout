@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artworkBlurMaterial, artworkCaptionTone, artworkChrome, artworkMaterial, artworkSurface, extractArtworkColors } from './artworkColor';
+import { artworkBlurMaterial, artworkBlurSecondary, artworkCaptionTone, artworkChrome, artworkMaterial, artworkSurface, extractArtworkColors } from './artworkColor';
 import { recapColors } from './recapTone';
 
 function swatch(colors: [number, number, number, number][]) {
@@ -84,6 +84,8 @@ test('adaptive materials keep light covers light and maintain contrast in both s
     for (const extreme of [0, 255]) {
       const composite = compositeOverExtreme(recap.surface, 1 - reveal, extreme);
       assert(Math.max(ratio(recap.text, composite), ratio(composite, recap.text)) >= 4.5, `${sample}: recap over ${extreme}`);
+      const supportingText = artworkBlurSecondary(recap);
+      assert(Math.max(ratio(supportingText, composite), ratio(composite, supportingText)) >= 4.5, `${sample}: secondary over ${extreme}`);
     }
     // The local caption reaches 80% tint before any type starts.
     const caption = compositeOverExtreme(artworkCaptionTone(extracted.source), .80, 255);

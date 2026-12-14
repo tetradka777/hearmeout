@@ -12,7 +12,7 @@ import { isReviewTagId, REVIEW_TAG_LABEL_KEY } from '@/lib/reviewTags';
 import { CoverArt } from './CoverArt';
 import { PlayRing } from '../redesign/PreviewButton';
 import { ArtistAvatar, ArtistName } from './ArtistName';
-import { blurStyle, tintStyle, useImageColor } from '@/lib/imageColor';
+import { blurStyle, useImageMaterial } from '@/lib/imageColor';
 import { useArtistPhoto } from '@/lib/artistPhotos';
 import { SocialBar } from './Social';
 import { socialKey } from '@/lib/socialClient';
@@ -23,23 +23,24 @@ type Person = { id?: string; name: string; avatarUrl: string | null };
 // The card the feed and reviews share: the palette's ink with a glow of
 // the cover in one corner, who and when on top, the content, and at the
 // foot comments / reactions and a round "open" button.
-export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra }: {
+export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra, solid = false }: {
   cover?: string | null; head: ReactNode; right?: ReactNode; children: ReactNode; onOpen?: () => void; footLeft?: ReactNode; className?: string;
   // "open →" as words (the review card) instead of the round button.
   openText?: boolean;
   // A big framed cover on the right, beside who and the text (feed cards),
   // and a full-width part under both (a quote).
-  aside?: ReactNode; extra?: ReactNode;
+  aside?: ReactNode; extra?: ReactNode; solid?: boolean;
 }) {
   const { t } = useApp();
   const [ref, near] = useNearViewport<HTMLElement>();
   const picture = near ? cover : null;
-  const tint = useImageColor(picture);
+  const material = useImageMaterial(picture, true, solid ? undefined : 'blur');
   return (
     <article
       ref={ref}
-      className={`dkc13 ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
-      style={{ ...blurStyle(picture, 300), ...tintStyle(tint) }}
+      className={`dkc13 t-material58 material60dark ${solid ? 'material60solid' : 'material60blur'} ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
+      style={{ ...blurStyle(solid ? null : picture, 300), ...material.style }}
+      data-material-pending={material.pending || undefined}
       // The whole card opens it; its own buttons and links (and windows
       // opened from it, which aren't inside it on the page) do their own thing.
       onClick={onOpen ? (e) => {
@@ -189,9 +190,11 @@ export function Shelf({ title, sub, right, top, children, onMore, done = true, c
 export function AlbumShelfCard({ cover, title, artist, artistId, albumId, meta, badge, score, onClick }: {
   cover?: string | null; title: string; artist: string; artistId?: string | null; albumId?: string | null; meta?: ReactNode; badge?: ReactNode; score?: number | null; onClick: () => void;
 }) {
+  const [ref, near] = useNearViewport<HTMLDivElement>();
+  const { style } = useImageMaterial(cover, near, 'photo');
   // The cover is the card; all metadata stays in its lower text zone.
   return (
-    <div className="ab23">
+    <div ref={ref} className="ab23 material60caption" style={style}>
       <button className="im" onClick={onClick} aria-label={title}>
         <CoverArt url={cover ?? undefined} fallbackLetter={artist[0] || '?'} className="cov" px={200} />
       </button>
@@ -214,8 +217,9 @@ export function ArtistShelfCard({ name, id, photo: known, sub, onClick, action }
   const looked = useArtistPhoto(name, false, id);
   const photo = known || looked || null;
   const [ref, near] = useNearViewport<HTMLDivElement>();
+  const { style } = useImageMaterial(photo, near, 'photo');
   return (
-    <div ref={ref} className="ac23" style={blurStyle(near ? photo : null)}>
+    <div ref={ref} className="ac23 t-material58" style={style}>
       <div className="apw">
         <button className="ap" onClick={onClick} aria-label={name}>
           <ArtistAvatar name={name} id={id} photo={photo} size={200} />

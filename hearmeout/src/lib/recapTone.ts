@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { RecapData } from './types';
+import { artworkMaterial } from './artworkColor';
 
 // Each genre has a full-strength surface and a deeper surface of the same hue.
 type Tone = readonly [surface: string, deep: string];
@@ -30,5 +31,6 @@ export function recapColors(r: RecapSource): Tone {
 export function recapToneStyle(r: RecapSource | undefined | null): CSSProperties | undefined {
   if (!r) return undefined;
   const [surface, deep] = recapColors(r);
-  return { '--rc1': surface, '--rc2': deep } as CSSProperties;
+  const material = artworkMaterial(surface);
+  return { '--rc1': surface, '--rc2': deep, '--recap-inset': material.inset } as CSSProperties;
 }

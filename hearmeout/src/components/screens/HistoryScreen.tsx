@@ -8,7 +8,7 @@ import { toLocale, pluralForKey } from '@/lib/i18n';
 import { REVIEW_TAG_LABEL_KEY } from '@/lib/reviewTags';
 import { MascotIcon } from '../redesign/icons';
 import { CoverWall, GenreFill } from '../ui/Visual';
-import { blurStyle } from '@/lib/imageColor';
+import { useMediaSurface } from '@/lib/imageColor';
 import { exportRatingsCsv } from '@/lib/csvExport';
 
 type Filter = 'all' | 'reviewed' | 'private' | 'high' | 'low';
@@ -115,8 +115,6 @@ export function HistoryScreen(_props: { device: Device }) {
     return { key, cover: a ? spotifyCovers[a.id] || a.cover : undefined, title: a?.title ?? r.albumId, artist: a?.artist, artistId: a?.artistId, sub, badge, onClick: () => openAlbum(r.albumId) };
   };
 
-  if (!me) return null;
-
   const FILTERS: { key: Filter; label: string }[] = [
     { key: 'all', label: t('history.filterAll') },
     { key: 'reviewed', label: t('history.filterReviewed') },
@@ -129,6 +127,8 @@ export function HistoryScreen(_props: { device: Device }) {
   const latest = [...myRatings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
   const latestAlbum = latest ? albumFor(latest.albumId) : undefined;
   const heroCover = latestAlbum ? spotifyCovers[latestAlbum.id] || latestAlbum.cover : undefined;
+  const material = useMediaSurface(heroCover, 300, state.activeScreen === 'history');
+  if (!me) return null;
 
   return (
     <>
@@ -136,7 +136,7 @@ export function HistoryScreen(_props: { device: Device }) {
 
       {/* The whole history at a glance, over the latest rated cover. */}
       {myRatings.length > 0 && (
-        <div className="tile bh15 hh23" style={blurStyle(heroCover, 300)}>
+        <div className="tile hh23 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined}>
           <p className="hhn"><b>{myRatings.length}</b> {pluralForKey(language, myRatings.length, 'history.albumOne', 'history.albumFew', 'history.albumMany')}</p>
           <div className="st15">
             <div><b>{fmt1(avgScore)}</b><small>{t('profile.averageL')}</small></div>

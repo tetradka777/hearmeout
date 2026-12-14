@@ -11,7 +11,7 @@ import { CoverArt } from './ui/CoverArt';
 import { ArtistName } from './ui/ArtistName';
 import { CloseIcon } from './ui/Icons';
 import { StarSlider } from './redesign/Stars';
-import { blurStyle } from '@/lib/imageColor';
+import { useMediaSurface } from '@/lib/imageColor';
 
 // Albums skipped in the queue, per account in this browser: they don't come
 // back next time (a skip isn't a score).
@@ -127,10 +127,11 @@ export function RateQueueCard() {
   const queue = useRateQueue();
   const [open, setOpen] = useState(false);
   const known = useAlbums(queue.slice(0, 3).map((q) => q.albumId));
+  const material = useMediaSurface(known[0]?.album.cover, 320);
   if (!queue.length) return null;
   return (
     <>
-      <button className={`tile rqc19${known[0]?.album.cover ? ' bh15' : ''}`} style={blurStyle(known[0]?.album.cover)} onClick={() => setOpen(true)}>
+      <button className="tile rqc19 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined} onClick={() => setOpen(true)}>
         <span className="cvs" aria-hidden="true">
           {known.map(({ id, album }) => <CoverArt key={id} url={album.cover} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56 }} />)}
         </span>

@@ -19,7 +19,7 @@ import { AlbumReviews } from '../AlbumReviews';
 import { TrackScoreButton, TrackScoreEditor } from '../TrackScore';
 import { useCachedJson } from '@/lib/cachedJson';
 import type { TrackRatingsResponse } from '@/app/api/track-ratings/route';
-import { PersonCards, Phrase, TintBox } from '../ui/Visual';
+import { PersonCards, Phrase } from '../ui/Visual';
 import { REVIEW_TAG_ORDER, REVIEW_TAG_LABEL_KEY, MAX_REVIEW_TAGS } from '@/lib/reviewTags';
 
 type FriendRating = { id: string; name: string; avatarUrl: string | null; stars: number };
@@ -251,11 +251,11 @@ export function RateScreen({ device: _device }: { device: Device }) {
       <div className="asc23" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${tab}`}>
 
         {tab === 'tracks' ? (
-          <TintBox className="tile" picture={cover} fallbackKey={a.id}>
+          <div className="tile t-material58 material60dark">
             {a.tracklist.length > 0 && <p className="muted" style={{ fontWeight: 600, margin: '0 0 8px' }}>{t('album.tracklistHint')}</p>}
             <div>{tracklist}</div>
             {spotifyLink}
-          </TintBox>
+          </div>
         ) : (
         <div className="stack">
           <div className="tile ratebox">

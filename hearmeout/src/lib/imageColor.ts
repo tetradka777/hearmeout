@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
-import { artworkBlurMaterial, artworkCaptionTone, artworkMaterial, extractArtworkColors } from './artworkColor';
+import { artworkBlurMaterial, artworkBlurSecondary, artworkCaptionTone, artworkMaterial, extractArtworkColors } from './artworkColor';
 import { createArtworkColorCache } from './artworkColorCache';
 
 // Colours already worked out, kept in the browser (by picture, so it's the
@@ -127,10 +127,15 @@ export function useImageMaterial(url: string | null | undefined, enabled = true,
     '--material-inset': material.inset,
     '--material-action': material.darkText ? 'var(--material-dark)' : 'var(--material-dark-ink)',
     '--material-action-ink': material.darkText ? 'var(--material-dark-ink)' : 'var(--material-dark)',
-    ...(blurred && { '--material-blur-opacity': blurred.opacity }),
+    ...(blurred && { '--material-blur-opacity': blurred.opacity, '--material-layer-muted': artworkBlurSecondary(blurred) }),
     ...(treatment === 'photo' && { '--material-caption-tone': artworkCaptionTone(color.source) }),
   } as CSSProperties) : undefined;
   return { style, pending: !!src && result?.src !== src };
+}
+
+export function useMediaSurface(url: string | null | undefined, width: number, enabled = true) {
+  const { style, pending } = useImageMaterial(url, enabled, 'blur');
+  return { style: { ...blurStyle(enabled ? url : null, width), ...style }, pending };
 }
 
 // Inline styles for the two ways a card takes a picture's look: a plate

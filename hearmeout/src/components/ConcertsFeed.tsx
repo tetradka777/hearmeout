@@ -64,6 +64,7 @@ function ConcertCard({ artist, id, known, count, next }: { artist: string; id: s
   return (
     <DarkCard
       cover={photo}
+      solid
       className="rvc15 fdc15 cnc19"
       head={null}
       extra={<><button className="cna" onClick={open}>{artist}</button><p className="m15">{t('concerts.next')} {d.toLocaleDateString(toLocale(language), { day: 'numeric', month: 'short', timeZone: 'UTC' })}{place ? ` · ${place}` : ''}</p></>}

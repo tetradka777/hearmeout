@@ -169,6 +169,10 @@ export function artworkBlurMaterial(surface: string) {
   return { ...base, opacity };
 }
 
+export function artworkBlurSecondary(material: ReturnType<typeof artworkBlurMaterial>): string {
+  return artworkBlurOpacity(material.surface, material.secondary) >= material.opacity ? material.secondary : material.text;
+}
+
 export function artworkCaptionTone(surface: string): string {
   const [r, g, b] = [1, 3, 5].map(i => linear[parseInt(surface.slice(i, i + 2), 16)]);
   const lab = toLab(r, g, b);

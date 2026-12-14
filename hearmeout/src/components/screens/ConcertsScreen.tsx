@@ -4,7 +4,7 @@ import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
 import { regionDisplayName, toLocale } from '@/lib/i18n';
 import { useArtistPhoto } from '@/lib/artistPhotos';
-import { sizedImage } from '@/lib/imageSize';
+import { useImageMaterial } from '@/lib/imageColor';
 import type { Device } from '@/lib/types';
 import type { ConcertFeedItem } from '@/app/api/concerts/route';
 import { ArtistAvatar } from '../ui/ArtistName';
@@ -21,16 +21,16 @@ export function ConcertsScreen(_props: { device: Device }) {
   const known = (feed.data?.items || []).find((c) => c.artist === who?.name && c.photo)?.photo ?? null;
   const looked = useArtistPhoto(who?.name ?? '', !!who && !known, who?.id);
   const photo = known || looked;
+  const material = useImageMaterial(photo);
   if (!who) return null;
   const shows = (feed.data?.items || []).filter((c) => c.artist === who.name).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const id = who.id ?? shows[0]?.artistId ?? null;
   const loc = toLocale(language);
   const thisYear = new Date().getFullYear();
-  const bg = photo ? sizedImage(photo, 150) ?? photo : null;
 
   return (
     <>
-      <div className="tile cnh19" style={bg ? { ['--cvbg' as string]: `url('${bg}')` } : undefined}>
+      <div className="tile cnh19 t-material58" style={material.style} data-material-pending={material.pending || undefined}>
         <ArtistAvatar name={who.name} id={id} photo={photo} size={112} />
         <div className="g">
           <p className="k">{t('concerts.title')}</p>

@@ -6,8 +6,7 @@ import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { FanClubPanel } from './FanClubScreen';
 import { useEffect, useMemo, useState } from 'react';
 import { useTabRail } from '@/lib/useTabRail';
-import { sizedImage } from '@/lib/imageSize';
-import { blurStyle } from '@/lib/imageColor';
+import { useMediaSurface } from '@/lib/imageColor';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import { cachedJson, peekJson, storeJson, useCachedJson } from '@/lib/cachedJson';
@@ -66,6 +65,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const [savingMembership, setSavingMembership] = useState(false);
   const [tab, setTab] = useState<ArtistTab>(state.viewingFanClub?.id === art?.id && !!art ? 'club' : 'popular');
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'artist' && !!art?.id);
+  const heroMaterial = useMediaSurface(art?.photo, 320, state.activeScreen === 'artist');
   const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(null);
   // null = not loaded; configured=false = no Ticketmaster key on the server.
   const [concerts, setConcerts] = useState<{ configured: boolean; list: Concert[] } | 'error' | null>(null);
@@ -214,7 +214,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
               const saved = laterItems.some((li) => li.type === 'track' && li.albumId === tr.albumId && li.trackIndex === trackIndex);
               const isCur = currentTrack?.albumId === tr.albumId && currentTrack?.title === tr.title;
               return (
-                <div className={`row poprow ptr16${tr.albumCover ? ' bh15' : ' tile t-c3'}`} key={tr.id} style={blurStyle(tr.albumCover ? sizedImage(tr.albumCover, 150) ?? tr.albumCover : null)}>
+                <div className="row poprow ptr16 t-material58 material60dark" key={tr.id}>
                   <span className="num" style={{ fontSize: 22, minWidth: 28, opacity: 0.8, whiteSpace: 'nowrap' }}>{i + 1}</span>
                   <button className="rowlink" disabled={!tr.albumId} onClick={() => tr.albumId && openAlbum(tr.albumId)}>
                     <span className="g">
@@ -352,7 +352,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     return (
       <>
         {state.activeScreen === "artist" && <ArtworkBackdrop image={art.photo} />}
-        <div className={`tile artist47 ${art.photo ? 'bh15' : 't-ink glow'}`} style={{ ...blurStyle(art.photo), display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="tile artist47 t-material58 material60dark material60blur" style={{ ...heroMaterial.style, display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }} data-material-pending={heroMaterial.pending || undefined}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
           <div className="artist54intro">
             <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,60px)' }}>{art.name}</h1>
@@ -441,7 +441,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   return (
     <>
       {state.activeScreen === "artist" && <ArtworkBackdrop image={art.photo} />}
-      <div className="tile t-ink glow artist47" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="tile artist47 t-material58 material60dark" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
         <ArtistAvatar name={art.name} size={86} />
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="eyebrow muted" style={{ margin: 0 }}>{t('artist.mbEyebrow')}</p>
