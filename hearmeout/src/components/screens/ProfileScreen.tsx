@@ -5,6 +5,7 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useImageMaterial } from '@/lib/imageColor';
 import { createPortal } from 'react-dom';
 import { useTabRail } from '@/lib/useTabRail';
 import { useAlbums } from '@/lib/useAlbum';
@@ -432,6 +433,7 @@ function FriendsTab() {
 
 export function ProfileScreen(_props: { device: Device }) {
   const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, showToast, state } = useApp();
+  const { style: portraitMaterial } = useImageMaterial(me?.avatarUrl, state.activeScreen === 'profile', 'editorial-solid');
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
@@ -481,7 +483,7 @@ export function ProfileScreen(_props: { device: Device }) {
   };
 
   return (
-    <div className="profile63">
+    <div className="profile63 profile64" style={portraitMaterial}>
       {/* The visible name is an editable field, so the page heading for
           screen readers is this hidden one. */}
       <h1 className="sr">{me.name}</h1>
@@ -489,9 +491,6 @@ export function ProfileScreen(_props: { device: Device }) {
           then friends / edit profile / share. */}
       <div className="profile51header">
       <div className="phd14 ph16 profile40">
-        <div className="profile40art profile44art" aria-hidden="true">
-          {me.avatarUrl && <span className="profile44photo" style={userAvatarStyle(me)} />}
-        </div>
         <button className="avwrap" onClick={() => setViewingAvatar(true)} aria-label={t('profile.viewPhoto')}>
           <span className="avt lgA" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
         </button>
@@ -523,11 +522,6 @@ export function ProfileScreen(_props: { device: Device }) {
           </div>
           <p className="ploc">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
         </div>
-        <dl className="pcnt">
-          {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l]) => (
-            <div key={l}><dt>{l}</dt><dd className="num">{v}</dd></div>
-          ))}
-        </dl>
         <div className="pbt14">
           <button className="pb" onClick={openFriends}>
             {me.friends.length > 0 && (
@@ -539,10 +533,15 @@ export function ProfileScreen(_props: { device: Device }) {
             {incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
             <i className="ic ic-chev" aria-hidden="true" />
           </button>
-          <button className="btn ghost" onClick={shareProfile}>{t('profile.shareProfile')}</button>
+          <button className="btn ghost" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>
         </div>
+        <dl className="pcnt">
+          {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l]) => (
+            <div key={l}><dt>{l}</dt><dd className="num">{v}</dd></div>
+          ))}
+        </dl>
         <div className="profile63links">
-          <button type="button" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>
+          <button type="button" onClick={shareProfile}>{t('profile.shareProfile')}</button>
           <a href={`/u/${handle}`} target="_blank" rel="noreferrer">{t('profile.previewPublicPage')} ↗</a>
         </div>
       </div>

@@ -122,16 +122,16 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
 }
 
 // Home: "N played albums are waiting for a score" when there are some.
-export function RateQueueCard() {
+export function RateQueueCard({ editorial = false }: { editorial?: boolean }) {
   const { t } = useApp();
   const queue = useRateQueue();
   const [open, setOpen] = useState(false);
   const known = useAlbums(queue.slice(0, 3).map((q) => q.albumId));
-  const material = useMediaSurface(known[0]?.album.cover, 320);
+  const material = useMediaSurface(known[0]?.album.cover, 320, !editorial);
   if (!queue.length) return null;
   return (
     <>
-      <button className="tile rqc19 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined} onClick={() => setOpen(true)}>
+      <button className={`tile rqc19 t-material58 ${editorial ? 'material60solid' : 'material60dark material60blur'}`} style={material.style} data-material-pending={!editorial && material.pending || undefined} onClick={() => setOpen(true)}>
         <span className="cvs" aria-hidden="true">
           {known.map(({ id, album }) => <CoverArt key={id} url={album.cover} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56 }} />)}
         </span>

@@ -23,21 +23,22 @@ type Person = { id?: string; name: string; avatarUrl: string | null };
 // The card the feed and reviews share: the palette's ink with a glow of
 // the cover in one corner, who and when on top, the content, and at the
 // foot comments / reactions and a round "open" button.
-export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra, solid = false }: {
+export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra, solid = false, editorial }: {
   cover?: string | null; head: ReactNode; right?: ReactNode; children: ReactNode; onOpen?: () => void; footLeft?: ReactNode; className?: string;
   // "open →" as words (the review card) instead of the round button.
   openText?: boolean;
   // A big framed cover on the right, beside who and the text (feed cards),
   // and a full-width part under both (a quote).
-  aside?: ReactNode; extra?: ReactNode; solid?: boolean;
+  aside?: ReactNode; extra?: ReactNode; solid?: boolean; editorial?: 'black' | 'artwork';
 }) {
   const { t } = useApp();
   const [ref, near] = useNearViewport<HTMLElement>();
-  const picture = near ? cover : null;
-  const material = useImageMaterial(picture, true, solid ? undefined : 'blur');
+  const picture = near && editorial !== 'black' ? cover : null;
+  const material = useImageMaterial(picture, true, editorial === 'artwork' ? 'editorial-blur' : solid ? undefined : 'blur');
   return (
     <article
       ref={ref}
+      data-editorial={editorial}
       className={`dkc13 t-material58 material60dark ${solid ? 'material60solid' : 'material60blur'} ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
       style={{ ...blurStyle(solid ? null : picture, 300), ...material.style }}
       data-material-pending={material.pending || undefined}

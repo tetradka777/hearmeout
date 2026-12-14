@@ -173,6 +173,7 @@ function FeedRow({ event }: { event: FeedEvent }) {
   return (
     <DarkCard
       cover={cover}
+      editorial={cover && event.type === 'first_play' ? 'artwork' : 'black'}
       head={<CardWho user={who} when={when} onClick={openWho} />}
       onOpen={open}
       openText
@@ -478,17 +479,19 @@ export function HomeScreen({ device }: { device: Device }) {
       {yearRecapOpen() && <YearCard />}
       </div>
       <div className="home61flow">
+        <div className="home64stories">
         <FeedSection />
+        <FriendsList />
+        <OnRepeatSection />
+        <FriendsPicksCard />
+        </div>
         <aside className="home61aside">
           <StreakLine />
-          <RateQueueCard />
+          <RateQueueCard editorial />
           <ImportNudge />
           <ActiveSwapCard />
         </aside>
       </div>
-      <OnRepeatSection />
-
-      <FriendsList />
       <ChristmasSection />
 
       <div className="sec two home29two">
@@ -496,7 +499,6 @@ export function HomeScreen({ device }: { device: Device }) {
         <RateTile />
       </div>
 
-      <FriendsPicksCard />
       <OnRepeatSection friends />
       <TrendingSection />
       <DeferredSection screen="catalog">
