@@ -2157,7 +2157,6 @@ html,body{margin:0}
   .rd .dock24 .tabbar>button{position:relative;height:45px;padding:0 0 3px;border-radius:12px;color:inherit}
   .rd .dock24 .tabbar>button:not(.on){opacity:.76}
   .rd .dock24 .tabbar>button.on{color:inherit;background:transparent}
-  .rd .dock24 .tabbar>button.on::after{content:"";position:absolute;bottom:2px;left:50%;width:17px;height:3px;transform:translateX(-50%);background:var(--pick);border-radius:8px;pointer-events:none}
   .rd .dock24 .tabbar>button:not(.tbp) svg{width:22px;height:22px}
   .rd .dock24 .tabbar .tbp .avt{width:26px;height:26px;box-shadow:none}
   .rd .dock24 .tabbar .tbp .badge{top:0;right:5px}
@@ -2275,7 +2274,6 @@ html,body{margin:0}
 @media(max-width:899px){
   .rd .dock24{background:color-mix(in srgb,var(--paper) 49%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
   .rd .dock24 .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .rd .dock24 .tabbar>button.on::after{background:currentColor;width:12px;height:2px}
   .rd .dock24 .tabbar .tbp .avt:not([style*="url"]){background:transparent;color:currentColor}
   .rd[data-view=rate] .mobtop{position:sticky}
   .rd[data-view=rate] .mobtop .back47{position:relative;inset:auto}
@@ -2662,21 +2660,22 @@ html:has(.rd[data-view]){scroll-padding-block:var(--shell-header) 104px}
   .rd.hasmp[data-root-nav] .wrap{padding-bottom:calc(var(--shell-bottom) + var(--shell-dock-row) + var(--shell-player-row) + 16px)}
   .rd[data-keyboard] .dock24{display:none}
   .rd[data-view] .dock24{
-    --dock-opacity:81%;--dock-blur:10px;
+    --dock-opacity:87%;--dock-blur:14px;
     --chr-bg:var(--bg);--chr-fg:var(--fg);
     bottom:var(--shell-bottom);max-width:440px;
     border-radius:21px;
     background:color-mix(in srgb,var(--chr-bg) var(--dock-opacity),transparent);
     color:var(--chr-fg);
     -webkit-backdrop-filter:blur(var(--dock-blur));backdrop-filter:blur(var(--dock-blur));
-    outline:1px solid color-mix(in srgb,currentColor 17%,transparent);
-    box-shadow:0 4px 14px rgb(0 0 0/.11);
+    outline:1px solid color-mix(in srgb,currentColor 10%,transparent);
+    box-shadow:0 3px 12px rgb(0 0 0/.09);
   }
   .rd[data-dock-material=glass] .dock24{--dock-opacity:68%;--dock-blur:19px}
   .rd .dock24 .tabbar{padding:4px;gap:2px}
-  .rd .dock24 .tabbar>button{height:calc(var(--shell-dock-row) - 8px);border-radius:15px;padding:0 0 3px;opacity:1}
-  .rd .dock24 .tabbar>button.on{background:color-mix(in srgb,currentColor 10%,transparent)}
-  .rd .dock24 .tabbar>button.on::after{bottom:4px}
+  .rd .dock24 .tabbar>button{height:calc(var(--shell-dock-row) - 8px);border-radius:15px;padding:0;opacity:1}
+  .rd .dock24 .tabbar>button.on{background:color-mix(in srgb,currentColor 8%,transparent)}
+  .rd .dock24 .tabbar>button:not(.on)>svg{opacity:.79}
+  .rd .dock24 .tabbar>button:not(.tbp)>svg{width:23px;height:23px}
   .rd .dock24 .tabbar>button:active{background:color-mix(in srgb,currentColor 17%,transparent)}
   .rd .dock24 .tabbar>button .avt{width:28px;height:28px}
   .rd .dock24 #plhost .pls{transition-duration:160ms}
