@@ -179,6 +179,36 @@ export function artworkCaptionTone(surface: string): string {
   return surfaceHex(.29, lab.a * .72, lab.b * .72);
 }
 
+// Curated solids sampled from the Visual Reset references. Artwork blur still
+// uses the source hue and its own contrast-bounded compositing.
+export const editorialPalette = {
+  lime: '#ADC60E', orange: '#D8915B', yellow: '#FDF100', amber: '#D2BA8A',
+  coral: '#EC583C', red: '#F11A46', pink: '#D6A8B5', purple: '#C99BB7',
+  blue: '#3462E9', mutedBlue: '#6275AD', teal: '#338BA3', green: '#0D7F1F',
+  olive: '#9AB00D', sand: '#EADDCD',
+};
+
+function hexLab(hex: string) {
+  return toLab(linear[parseInt(hex.slice(1, 3), 16)], linear[parseInt(hex.slice(3, 5), 16)], linear[parseInt(hex.slice(5, 7), 16)]);
+}
+
+const editorialSwatches = Object.values(editorialPalette).map(surface => ({ surface, lab: hexLab(surface) }));
+
+export function editorialArtworkMaterial(source: string) {
+  const lab = hexLab(source);
+  if (Math.hypot(lab.a, lab.b) < .035) return artworkMaterial(source);
+  const distance = (candidate: Lab) => (candidate.lightness - lab.lightness) ** 2 * .18
+    + (candidate.a - lab.a) ** 2 + (candidate.b - lab.b) ** 2;
+  const nearest = editorialSwatches.reduce((best, swatch) => distance(swatch.lab) < distance(best.lab) ? swatch : best);
+  return artworkMaterial(nearest.surface);
+}
+
+export function editorialBlurMaterial(source: string) {
+  const lab = hexLab(source);
+  const lightness = Math.min(.38, Math.max(.22, lab.lightness * .57));
+  return artworkBlurMaterial(surfaceHex(lightness, lab.a * .84, lab.b * .84));
+}
+
 export function artworkChrome(surface: string | null): string {
   if (surface === null || !/^#[0-9a-f]{6}$/i.test(surface)) return '#191817';
   const rgb = [1, 3, 5].map(index => linear[parseInt(surface.slice(index, index + 2), 16)]);
