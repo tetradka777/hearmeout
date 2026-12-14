@@ -256,7 +256,7 @@ export function StatsScreen(_props: { device: Device }) {
     : data.comparisonPct != null ? `${data.comparisonPct >= 0 ? '+' : '−'}${Math.abs(data.comparisonPct)}% ${t(periodType === 'season' ? 'stats.vsPreviousSeason' : periodType === 'month' ? (offset === 0 ? 'stats.vsLastMonth' : 'stats.vsMonthBefore') : (offset === 0 ? 'stats.vsLastWeek' : 'stats.vsWeekBefore'))}` : '';
 
   return (
-    <section className="stats52" aria-label={t('stats.title')}>
+    <section className="stats52 stats61" aria-label={t('stats.title')}>
       <h1>{t('stats.title')}</h1>
       <div className="stats52controls">
         <div className="chips" role="group" aria-label={t('recap.periodLabel')}>
@@ -283,7 +283,7 @@ export function StatsScreen(_props: { device: Device }) {
       </div>
 
       {!data ? (
-        failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => setRetry(n => n + 1)}>{t('crash.retry')}</button></div> : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.loading')}</p>
+        failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" data-action61="primary" onClick={() => setRetry(n => n + 1)}>{t('crash.retry')}</button></div> : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.loading')}</p>
       ) : (
         <>
           <div className="stats52grid">
@@ -303,22 +303,24 @@ export function StatsScreen(_props: { device: Device }) {
                   {data.bars.map((bar, i) => !bar.future && <li key={i}>{barLabel(i, bar.label)}: {bar.hours.toLocaleString(toLocale(language))} {t('unit.h')}</li>)}
                 </ul>
               </div>}
+              {data.trackCount > 0 && (
+                <dl className="stats52metrics">
+                  <div><dt>{t('stats.tracks')}</dt><dd>{data.trackCount.toLocaleString(toLocale(language))}</dd></div>
+                  <div><dt>{t('stats.artistsNew', { count: data.newArtistCount })}</dt><dd>{data.artistCount.toLocaleString(toLocale(language))}</dd></div>
+                  {data.avgRating > 0 && <div><dt>{t('profile.avgScoreL')}</dt><dd>{fmt1(Number(data.avgRating))}</dd></div>}
+                </dl>
+              )}
             </section>
 
-            {data.trackCount > 0 && <>
-              <div className="stats52metrics">
-                <div className="stats52card"><b>{data.trackCount.toLocaleString(toLocale(language))}</b><span>{t('stats.tracks')}</span></div>
-                <div className="stats52card"><b>{data.artistCount.toLocaleString(toLocale(language))}</b><span>{t('stats.artistsNew', { count: data.newArtistCount })}</span></div>
-                {data.avgRating > 0 && <div className="stats52card"><b>{fmt1(Number(data.avgRating))}</b><span>{t('profile.avgScoreL')}</span></div>}
-              </div>
-              {(data.topArtists.length > 0 || !!data.topAlbums?.length) && <div className="stats52rankings">
+            {data.trackCount > 0 && (data.topArtists.length > 0 || !!data.topAlbums?.length) && <div className="stats52rankings">
                 {data.topArtists.length > 0 && <section className="stats52card">
                   <h2>{t('stats.topArtists')}</h2>
                   <ol>{data.topArtists.slice(0, 5).map((artist, i) => <li key={artist.id || artist.name}>
                     <button className="stats52rank" onClick={() => openArtist(artist.name, artist.id)}>
                       <span className="stats52rankNo">{i + 1}</span>
                       <ArtistAvatar name={artist.name} id={artist.id} size={42} />
-                      <span className="stats52name" title={artist.name}><b>{artist.name}</b><small>{t('stats.playsN', { n: artist.plays })}</small></span>
+                      <span className="stats52name"><b>{artist.name}</b></span>
+                      <small className="stats61rankValue">{t('stats.playsN', { n: artist.plays })}</small>
                     </button>
                   </li>)}</ol>
                 </section>}
@@ -330,13 +332,16 @@ export function StatsScreen(_props: { device: Device }) {
                       <button className="stats52rank" onClick={() => openAlbum(album.albumId)}>
                         <span className="stats52rankNo">{i + 1}</span>
                         <CoverArt url={album.cover ?? undefined} fallbackLetter={album.title[0] || '?'} className="cov" px={48} style={{ width: 42, height: 42 }} />
-                        <span className="stats52name" title={album.title}><b>{album.title}</b><small>{album.artist} · {fmtHours(album.hours)}{t('unit.h')}{rating != null && ' · ' + fmt1(rating)}</small></span>
+                        <span className="stats52name"><b>{album.title}</b><small>{album.artist}</small></span>
+                        <small className="stats61rankValue">
+                          <span>{fmtHours(album.hours)}{t('unit.h')}</span>
+                          {rating != null && <span className="stats61rankScore"><i className="ic ic-star" aria-hidden="true" /><span className="sr">{t('album.ratingOne')}: </span>{fmt1(rating)}</span>}
+                        </small>
                       </button>
                     </li>;
                   })}</ol>
                 </section>}
               </div>}
-            </>}
 
             {/* Time of day and genres in one tile. */}
             {data.trackCount > 0 && <div className="stats52card listening25">
@@ -361,7 +366,7 @@ export function StatsScreen(_props: { device: Device }) {
             </div>}
 
             {data.recentPlays.length > 0 && <div className="stats52card recent25 recent53">
-              <div className="recent25head"><h2>{t('stats.recentPlays')}</h2>{data.recentPlays.length > 3 && <button className="btn ghost" aria-expanded={showAllRecent} onClick={() => setShowAllRecent((v) => !v)}>{t(showAllRecent ? 'stats.recentShowLess' : 'stats.recentViewAll')}</button>}</div>
+              <div className="recent25head"><h2>{t('stats.recentPlays')}</h2>{data.recentPlays.length > 3 && <button className="btn ghost" data-action61="quiet" aria-expanded={showAllRecent} onClick={() => setShowAllRecent((v) => !v)}>{t(showAllRecent ? 'stats.recentShowLess' : 'stats.recentViewAll')}</button>}</div>
                 <div className="recent25list">
                   {data.recentPlays.slice(0, showAllRecent ? 8 : 3).map((p, i) => {
                     const loved = lovedItems.some((li) => li.type === 'track' && li.title === p.title && li.artist === p.artist);
@@ -375,7 +380,7 @@ export function StatsScreen(_props: { device: Device }) {
                           <time dateTime={p.playedAt}>{formatRelative(p.playedAt, language)}</time>
                         </span>
                         <span className="acts13">
-                          <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={34} />
+                          <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={44} />
                           <button className={`ib love${loved ? ' on' : ''}`} aria-pressed={loved} onClick={() => toggleLoved('track', p.title, p.artist, p.trackId, p.cover)} aria-label={loved ? t('album.removeFromLoved') : t('album.addToLoved')}>
                             <HeartIcon />
                           </button>

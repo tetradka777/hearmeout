@@ -73,11 +73,11 @@ export function ImportNudge() {
     try { localStorage.setItem(NUDGE_OFF_KEY, '1'); } catch { /* fine: hidden for this visit */ }
   };
   return (
-    <div className="tile t-pop" style={{ marginTop: 14 }}>
+    <div className="import61">
       <h3>{t('import.nudgeTitle')}</h3>
-      <div className="acts" style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn" onClick={() => { showScreen('settings'); window.dispatchEvent(new CustomEvent(SETTINGS_SECTION_EVENT, { detail: 'connections' })); }}>{t('import.nudgeCta')}</button>
-        <button className="btn ghost" onClick={dismiss}>{t('import.nudgeLater')}</button>
+      <div className="acts">
+        <button className="btn" data-action61="secondary" onClick={() => { showScreen('settings'); window.dispatchEvent(new CustomEvent(SETTINGS_SECTION_EVENT, { detail: 'connections' })); }}>{t('import.nudgeCta')}</button>
+        <button className="btn ghost" data-action61="quiet" onClick={dismiss}>{t('import.nudgeLater')}</button>
       </div>
     </div>
   );

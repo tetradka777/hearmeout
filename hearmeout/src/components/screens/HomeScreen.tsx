@@ -8,7 +8,7 @@ import { ConcertsFeed } from '../ConcertsFeed';
 import { ActiveSwapCard } from '../AlbumSwapCards';
 import { ChristmasSection } from '../ChristmasSection';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { blurStyle, useImageMaterial, useMediaSurface } from '@/lib/imageColor';
 import { useTabRail } from '@/lib/useTabRail';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
@@ -70,7 +70,7 @@ function HeroTile({ wide }: { wide: boolean }) {
         <div className="bub b-pop r"><span className="num">{fmt1(hero.theirs)}</span><span className="w">{hero.friend.name}</span></div>
       </div>
       <div className="acts">
-        <button className="btn lg" onClick={() => openMatchWith(hero.friend.id)}>{t('home.compareWith', { friend: hero.friend.name })}</button>
+        <button className="btn lg" data-action61="primary" onClick={() => openMatchWith(hero.friend.id)}>{t('home.compareWith', { friend: hero.friend.name })}</button>
       </div>
     </section>
   );
@@ -176,7 +176,7 @@ function FeedRow({ event }: { event: FeedEvent }) {
       head={<CardWho user={who} when={when} onClick={openWho} />}
       onOpen={open}
       openText
-      className="rvc15 fdc15"
+      className="rvc15 fdc15 feed61card"
       footLeft={<SocialBar target={target} title={title} />}
       aside={cover ? (
         <button className="cvb" onClick={open} aria-label={title} tabIndex={-1}>
@@ -185,8 +185,6 @@ function FeedRow({ event }: { event: FeedEvent }) {
       ) : undefined}
       extra={event.type === 'rating_review' && event.review ? <p className="q13 clamp">{quoted(language, event.review)}</p> : undefined}
     >
-      {/* After Superfan's listening cards: big title, a white line, a grey
-          line, the framed cover on the right. */}
       {open ? <button className="ft15" onClick={open} aria-label={title}><span>{title}</span></button> : <h3 className="ft15"><span>{title}</span></h3>}
       {(right || sub) && <p className="s15">{right}{right && sub ? ' · ' : ''}{sub}</p>}
       {meta && <p className="m15">{meta}</p>}
@@ -204,13 +202,13 @@ function FeedSection() {
   const events = feed?.events || [];
   const filtered = filter === 'all' ? events : events.filter((e) => e.type === filter);
   const today = new Date().toLocaleDateString(toLocale(language), { weekday: 'short', day: '2-digit', month: 'short' });
-  const chip = (f: FeedFilter, label: string) => <button className={`chip${filter === f ? ' on' : ''}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>{label}</button>;
+  const chip = (f: FeedFilter, label: string) => <button className={`chip${filter === f ? ' on' : ''}`} data-action61="quiet" aria-pressed={filter === f} onClick={() => setFilter(f)}>{label}</button>;
 
   if (!events.length) return null;
   return (
-    <div className="sec">
-      <p className="eyebrow muted">{t('home.feedLive', { date: today }).toLowerCase()}</p>
+    <section className="sec feed61" aria-label={heading}>
       <h2 className="feed34heading">{heading.slice(0, tail)}<span>{heading.slice(tail)}</span></h2>
+      <p className="feed61date">{t('home.feedLive', { date: today }).toLowerCase()}</p>
       <div className="chips" role="group" aria-label={t('home.feedTitle')}>
         {chip('all', t('home.filterAll'))}
         {chip('first_play', t('home.filterFirstPlays'))}
@@ -220,7 +218,7 @@ function FeedSection() {
       {filtered.length ? <div className="stack fd13s">{filtered.slice(0, FEED_ROWS).map((e, i) => <FeedRow key={i} event={e} />)}</div> : (
         <div className="tile empty"><MascotIcon /><p className="muted">{t('home.feedEmpty')}</p></div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -479,13 +477,15 @@ export function HomeScreen({ device }: { device: Device }) {
       {seen && r && <RecapCard r={r} week={week} />}
       {yearRecapOpen() && <YearCard />}
       </div>
-      <StreakLine />
-
-      <ImportNudge />
-      <RateQueueCard />
-      <ActiveSwapCard />
-
-      <FeedSection />
+      <div className="home61flow">
+        <FeedSection />
+        <aside className="home61aside">
+          <StreakLine />
+          <RateQueueCard />
+          <ImportNudge />
+          <ActiveSwapCard />
+        </aside>
+      </div>
       <OnRepeatSection />
 
       <FriendsList />
@@ -499,7 +499,11 @@ export function HomeScreen({ device }: { device: Device }) {
       <FriendsPicksCard />
       <OnRepeatSection friends />
       <TrendingSection />
-      <DeferredSection screen="catalog"><HomeDiscovery /></DeferredSection>
+      <DeferredSection screen="catalog">
+        <Suspense fallback={<div className="defer56wait" role="status"><span className="sr">{t('app.loading')}</span></div>}>
+          <HomeDiscovery />
+        </Suspense>
+      </DeferredSection>
       <HomeContinuation />
       </div>
     </>
