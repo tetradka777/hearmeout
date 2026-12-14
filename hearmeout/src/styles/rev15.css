@@ -2825,10 +2825,10 @@ html:has(.rd[data-view]){scroll-padding-block:var(--shell-header) 104px}
   .rd .stats61 .recent53 .recent25row .acts13{grid-column:2}
 }
 .rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))){
-  display:grid!important;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)
+  display:grid!important;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);align-items:stretch
 }
 .rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))) .initial25{
-  position:relative;inset:auto;min-height:0
+  position:relative;inset:auto;min-height:0;align-self:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr);padding-block:5px
 }
 .rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))) .initial25>svg{
   width:min(125px,100%)!important;height:100%!important
@@ -2837,6 +2837,19 @@ html:has(.rd[data-view]){scroll-padding-block:var(--shell-header) 104px}
   position:relative;inset:auto;padding:0 12px 10px;gap:4px
 }
 .rd .home51latest .fr13row>.friend25.t-material58 .nm{
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal
 }
 .rd .home51latest .fr13row>.friend25.t-material58 .friend25meta{flex-wrap:wrap}
+.rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))){
+  grid-template:minmax(0,1fr) / minmax(0,1.14fr) minmax(0,1fr)
+}
+.rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))) .initial25{
+  grid-area:1/2;padding:7px 8px 7px 0
+}
+.rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))) .friend25text{
+  grid-area:1/1;align-self:end;padding-inline-end:0
+}
+.rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))) .nm{
+  font-size:clamp(17px,4.7vw,21px);-webkit-line-clamp:3
+}
+.rd .home51latest .fr13row>.friend25.t-material58:not(:has(>.photo25[data-ready]:not([hidden]))) time{margin-inline-start:0}
