@@ -7,25 +7,6 @@
   --pop: #EBDFCB;
   --font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
   --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* Editorial pilot. The legacy pairs remain available to other screens. */
-  --editorial-canvas: #F5E8D7;
-  --editorial-paper: #FAF5EF;
-  --editorial-black: #000000;
-  --editorial-on-black: #FAF5EF;
-  --editorial-muted-black: #CDBFB0;
-  --editorial-on-paper: #211C18;
-  --editorial-muted-paper: #625448;
-  --editorial-accent: #ADC60E;
-  --editorial-heading: clamp(26px, 7.4vw, 39px);
-  --editorial-space: clamp(25px, 6vw, 44px);
-}
-
-:root[data-mode="dark"] {
-  --editorial-canvas: #181613;
-  --editorial-paper: #28231E;
-  --editorial-on-paper: #FAF5EF;
-  --editorial-muted-paper: #CCBFAF;
 }
 
 /* Design x mode. Resolve "system" mode to light/dark in JS before setting

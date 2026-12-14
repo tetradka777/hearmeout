@@ -287,14 +287,14 @@ export function StatsScreen(_props: { device: Device }) {
       ) : (
         <>
           <div className="stats52grid">
-            <section className="stats52card stats52hero" data-editorial="black">
-              <div className="stats64lead">
+            <section className="stats52card stats52hero">
+              <div>
                 <p className="stats52label">{periodText?.label ?? data.periodLabel}</p>
                 <strong className="stats52total">{(data.minutes ?? data.calendar.days.reduce((total, day) => total + day.minutes, 0)).toLocaleString(toLocale(language))}</strong>
                 <h2>{t('annual.minutes')}</h2>
                 {deltaTxt && <p className="stats52delta">{deltaTxt}</p>}
               </div>
-              {busiestBar >= 0 && <div className="stats64chart">
+              {busiestBar >= 0 && <div>
                 <div className="stats52bars" aria-hidden="true">
                   {data.bars.map((bar, i) => <i key={i} className={i === busiestBar ? 'peak' : undefined} style={{ height: !bar.future && bar.hours ? Math.max(4, bar.hours / maxBar * 100) + '%' : 0 }} title={bar.label + ': ' + bar.hours + t('unit.h')} />)}
                 </div>
@@ -343,8 +343,8 @@ export function StatsScreen(_props: { device: Device }) {
                 </section>}
               </div>}
 
-            <div className="stats64details">
-            {data.trackCount > 0 && <div className="stats52card listening25" data-editorial="black">
+            {/* Time of day and genres in one tile. */}
+            {data.trackCount > 0 && <div className="stats52card listening25">
               <div className="listening25head"><h2>{t('stats.whenYouListen')}</h2>{data.peakHour != null && <span className="pill">{t('stats.peakHour')} · {peak}</span>}</div>
               <div className="tod" aria-hidden="true">
                 {data.heatmap.map((n, h) => <i key={h} className={h === data.peakHour ? 'pk' : ''} style={{ height: `${n ? Math.max(4, Math.round((n / maxHeat) * 100)) : 0}%` }} title={formatHour(h, tf)} />)}
@@ -365,7 +365,7 @@ export function StatsScreen(_props: { device: Device }) {
               )}
             </div>}
 
-            {data.recentPlays.length > 0 && <div className="stats52card recent25 recent53" data-editorial="black">
+            {data.recentPlays.length > 0 && <div className="stats52card recent25 recent53">
               <div className="recent25head"><h2>{t('stats.recentPlays')}</h2>{data.recentPlays.length > 3 && <button className="btn ghost" data-action61="quiet" aria-expanded={showAllRecent} onClick={() => setShowAllRecent((v) => !v)}>{t(showAllRecent ? 'stats.recentShowLess' : 'stats.recentViewAll')}</button>}</div>
                 <div className="recent25list">
                   {data.recentPlays.slice(0, showAllRecent ? 8 : 3).map((p, i) => {
@@ -395,7 +395,6 @@ export function StatsScreen(_props: { device: Device }) {
             </div>}
 
             {data.trackCount === 0 && <div className="tile empty stats52empty" role="status"><p>{t('stats.notEnough')}</p></div>}
-            </div>
             <ListeningCalendar data={data} t={t} language={language} weekStart={me.weekStart ?? 'mon'} />
           </div>
 

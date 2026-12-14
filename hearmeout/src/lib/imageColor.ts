@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
-import { artworkBlurMaterial, artworkBlurSecondary, artworkCaptionTone, artworkMaterial, editorialArtworkMaterial, editorialBlurMaterial, extractArtworkColors } from './artworkColor';
+import { artworkBlurMaterial, artworkBlurSecondary, artworkCaptionTone, artworkMaterial, extractArtworkColors } from './artworkColor';
 import { createArtworkColorCache } from './artworkColorCache';
 
 // Colours already worked out, kept in the browser (by picture, so it's the
@@ -101,7 +101,7 @@ export function useImageColor(url: string | null | undefined): string | null {
 
 // Make one choice for this presentation of the image. Keep the neutral
 // material on a slow/failed request; late results still warm the shared cache.
-export function useImageMaterial(url: string | null | undefined, enabled = true, treatment?: 'blur' | 'photo' | 'editorial-blur' | 'editorial-solid') {
+export function useImageMaterial(url: string | null | undefined, enabled = true, treatment?: 'blur' | 'photo') {
   const src = url ? sizedImage(url, 24) ?? url : null;
   const [result, setResult] = useState<{ src: string; color: ImageColors | null }>();
   useEffect(() => {
@@ -118,10 +118,8 @@ export function useImageMaterial(url: string | null | undefined, enabled = true,
     return () => { waiting = false; clearTimeout(deadline); };
   }, [src, enabled]);
   const color = result?.src === src ? result.color : null;
-  const blurred = color && (treatment === 'blur' || treatment === 'editorial-blur')
-    ? treatment === 'editorial-blur' ? editorialBlurMaterial(color.source) : artworkBlurMaterial(color.surface)
-    : null;
-  const material = blurred ?? (color ? treatment === 'editorial-solid' ? editorialArtworkMaterial(color.source) : artworkMaterial(color.surface) : null);
+  const blurred = color && treatment === 'blur' ? artworkBlurMaterial(color.surface) : null;
+  const material = blurred ?? (color ? artworkMaterial(color.surface) : null);
   const style = material && color ? ({
     '--material-bg': material.surface,
     '--material-ink': material.text,
