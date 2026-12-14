@@ -520,6 +520,7 @@ const en = {
   'album.tracklistHint': 'tap a track for a 30 second preview. the next tracks line up after it.',
   'album.playPreviewOf': 'play preview of {title}',
   'album.loading': 'loading album…',
+  'album.metadataUnavailable': 'album details unavailable',
   'album.loadError': "couldn't load this album — Spotify is unavailable right now, try again shortly",
   'album.tracksCount': 'tracks',
   'album.reviews': 'reviews',

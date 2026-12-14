@@ -514,6 +514,7 @@ const es: Dict = {
   'album.tracklistHint': 'toca una canción para oír un fragmento de 30 segundos. las siguientes se pondrán en cola.',
   'album.playPreviewOf': 'reproducir fragmento de {title}',
   'album.loading': 'cargando álbum…',
+  'album.metadataUnavailable': 'datos del álbum no disponibles',
   'album.loadError': 'no se pudo cargar este álbum: Spotify no está disponible ahora mismo, inténtalo en un rato',
   'album.tracksCount': 'canciones',
   'album.reviews': 'reseñas',

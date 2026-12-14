@@ -148,16 +148,16 @@ export function MatchScreen(_props: { device: Device }) {
 
   if (!me.friends.length) {
     return (
-      <>
+      <div className="match63">
         <p className="eyebrow muted">{t('match.eyebrow')}</p>
         <h1 className="big">{t('match.title')}</h1>
-        <div className="tile t-soft2 empty">
+        <div className="empty profile63empty">
           <MascotIcon />
           <h3>{t('friends.empty')}</h3>
           <p className="muted" style={{ fontWeight: 600 }}>{t('match.addFriendHint')}</p>
           <button className="btn" onClick={() => { showScreen('profile'); window.dispatchEvent(new CustomEvent(PROFILE_TAB_EVENT, { detail: 'friends' })); }}>{t('friends.addFriendsTile')}</button>
         </div>
-      </>
+      </div>
     );
   }
 
@@ -224,11 +224,10 @@ export function MatchScreen(_props: { device: Device }) {
 
 
   return (
-    <>
+    <div className="match63">
       <p className="eyebrow muted">{t('match.eyebrow')}</p>
       <h1 className="big">{t('match.title')}</h1>
 
-      {/* Your friends as round faces, each ringed by how close your taste is. */}
       <div className="hrow fp24 friendpick25" role="tablist" aria-label={t('match.title')} onKeyDown={event => activateHorizontalTab(event)}>
         {ranked.map((f) => {
           const score = info[f.id]?.score ?? null;
@@ -237,21 +236,28 @@ export function MatchScreen(_props: { device: Device }) {
               <span className="rg">
                 <span className="avt" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span>
               </span>
-              <b>{f.name}</b>
+              <b title={f.name}>{f.name}</b>
               <small>{score != null ? `${score}%` : '–'}</small>
             </button>
           );
         })}
       </div>
 
-      {/* The two of you over a picture: both faces, the %, how it moved. */}
-      <div role="tabpanel" id={comparisonId} aria-labelledby={`${comparisonId}-${activeId}`} className="tile t-paper match25 match41">
-        <div className="match25head"><h2>{t('match.youAndName', { name: active?.name ?? '' })}</h2><button className="btn ghost" onClick={() => active && viewFriend(active.id)}>{t('match.viewProfile', { name: active?.name ?? '' })}<i className="ic ic-chev" /></button></div>
-        <div className="duo">{[me, active].map((u, i) => u && <span key={i} className="avt" style={{ ...userAvatarStyle(u), backgroundSize: 'cover' }}>{!u.avatarUrl && <Initial name={u.name} />}</span>)}</div>
+      <div role="tabpanel" id={comparisonId} aria-labelledby={`${comparisonId}-${activeId}`} className="tile t-material58 match25 match41">
+        <div className="match25head">
+          <div className="duo" aria-hidden="true">{[me, active].map(u => u && <span key={u.id} className="avt" style={{ ...userAvatarStyle(u), backgroundSize: 'cover' }}>{!u.avatarUrl && <Initial name={u.name} />}</span>)}</div>
+          <div>
+            <h2>{t('match.youAndName', { name: active?.name ?? '' })}</h2>
+            <button type="button" className="match63profile" onClick={() => active && viewFriend(active.id)}>{t('match.viewProfile', { name: active?.name ?? '' })}<i className="ic ic-chev" aria-hidden="true" /></button>
+          </div>
+        </div>
         <div className="match25numbers"><div><b className="num" aria-hidden="true">{shownPct ?? '–'}{shownPct != null && '%'}</b><span className="sr">{activeInfo?.score == null ? '–' : `${activeInfo.score}%`}</span><span>{t('match.title')}</span></div><div><b>{sharedArt.length}</b><span>{t('match.sharedArtistsTitle')}</span>
           {trendDelta != null && trendDelta !== 0 && <small className="pill">{t(trendDelta >= 0 ? 'match.pctUpSince' : 'match.pctDownSince', { delta: Math.abs(trendDelta), date: trendDate })}</small>}
         </div></div>
-        <div className="match25meter" role={activeInfo?.score == null ? undefined : 'meter'} aria-label={activeInfo?.score == null ? undefined : t('match.title')} aria-valuemin={activeInfo?.score == null ? undefined : 0} aria-valuemax={activeInfo?.score == null ? undefined : 100} aria-valuenow={activeInfo?.score ?? undefined}><i style={{ width: `${shownPct ?? 0}%` }} /><span>{shownPct != null ? `${shownPct} / 100` : '–'}</span></div>
+        <div className="match63scale">
+          <div className="match25meter" role={activeInfo?.score == null ? undefined : 'meter'} aria-label={activeInfo?.score == null ? undefined : t('match.title')} aria-valuemin={activeInfo?.score == null ? undefined : 0} aria-valuemax={activeInfo?.score == null ? undefined : 100} aria-valuenow={activeInfo?.score ?? undefined}><i style={{ width: `${shownPct ?? 0}%` }} /></div>
+          <span aria-hidden="true">{shownPct != null ? `${shownPct} / 100` : '–'}</span>
+        </div>
       </div>
       {activeId && <div className="match41swap"><MatchSwapCard friendId={activeId} /></div>}
 
@@ -299,6 +305,6 @@ export function MatchScreen(_props: { device: Device }) {
           }))} />
         </div>
       )}
-    </>
+    </div>
   );
 }

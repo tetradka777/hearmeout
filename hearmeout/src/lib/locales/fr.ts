@@ -514,6 +514,7 @@ const fr: Dict = {
   'album.tracklistHint': 'touche un titre pour écouter un extrait de 30 secondes. les suivants s’enchaînent.',
   'album.playPreviewOf': 'écouter un extrait de {title}',
   'album.loading': 'chargement de l’album…',
+  'album.metadataUnavailable': 'détails de l’album indisponibles',
   'album.loadError': 'impossible de charger cet album : Spotify est indisponible pour le moment, réessaie dans un instant',
   'album.tracksCount': 'titres',
   'album.reviews': 'avis',

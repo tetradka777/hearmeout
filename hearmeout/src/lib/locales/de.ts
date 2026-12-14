@@ -514,6 +514,7 @@ const de: Dict = {
   'album.tracklistHint': 'tippe auf einen Track für eine 30-Sekunden-Vorschau. die nächsten folgen automatisch.',
   'album.playPreviewOf': 'vorschau von {title} abspielen',
   'album.loading': 'album wird geladen …',
+  'album.metadataUnavailable': 'albumdetails nicht verfügbar',
   'album.loadError': 'das Album konnte nicht geladen werden – Spotify ist gerade nicht erreichbar. versuche es gleich noch einmal.',
   'album.tracksCount': 'titel',
   'album.reviews': 'rezensionen',

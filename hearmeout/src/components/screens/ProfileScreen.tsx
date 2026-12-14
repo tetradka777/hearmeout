@@ -7,6 +7,7 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTabRail } from '@/lib/useTabRail';
+import { useAlbums } from '@/lib/useAlbum';
 import { ArtistAvatar, useOpenArtist } from '../ui/ArtistName';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { PROFILE_TAB_EVENT, takeRecentEvent } from '@/lib/uiEvents';
@@ -35,20 +36,27 @@ const TAB_KEY: Record<ProfileTab, TranslationKey> = {
   taste: 'profile.tabTaste', awards: 'profile.tabAwards', listening: 'profile.tabListening', friends: 'profile.tabFriends',
 };
 
-function useAlbumOf() {
-  const { albums, liveAlbums, spotifyCovers } = useApp();
-  return (id: string) => {
+function useAlbumOf(pending = false) {
+  const { albums, liveAlbums, spotifyCovers, failedAlbumIds, t } = useApp();
+  return useCallback((id: string) => {
     const a = liveAlbums[id] || albums.find((x) => x.id === id);
-    return { title: a?.title ?? id, artist: a?.artist ?? '', genre: a?.genreBucket || a?.genre || '', cover: a ? spotifyCovers[a.id] || a.cover : undefined };
-  };
+    const loading = pending && !a && !failedAlbumIds[id];
+    return {
+      title: a?.title || t(loading ? 'album.loading' : 'album.metadataUnavailable'),
+      artist: a?.artist ?? '',
+      artistId: a?.artistId,
+      genre: a?.genreBucket || a?.genre || '',
+      cover: a ? spotifyCovers[a.id] || a.cover : undefined,
+    };
+  }, [albums, liveAlbums, spotifyCovers, failedAlbumIds, pending, t]);
 }
 
 function EmptyTile({ title, body, children, plain }: { title: string; body: string; children?: React.ReactNode; plain?: boolean }) {
   return (
-    <div className={plain ? 'empty' : 'tile t-soft2 empty'} style={plain ? { padding: 10 } : undefined}>
+    <div className="empty profile63empty" data-inset={plain || undefined}>
       <MascotIcon />
       <h3>{title}</h3>
-      {body && <p className="muted" style={{ fontWeight: 600 }}>{body}</p>}
+      {body && <p>{body}</p>}
       {children}
     </div>
   );
@@ -57,13 +65,15 @@ function EmptyTile({ title, body, children, plain }: { title: string; body: stri
 // Ratings as a wall of covers with the score on each (not a list of rows).
 function RatingsTab({ list }: { list: RatingRecord[] }) {
   const { t, viewHistory, openAlbum } = useApp();
-  const albumOf = useAlbumOf();
+  const visible = list.slice(0, 12);
+  useAlbums(visible.map(r => r.albumId));
+  const albumOf = useAlbumOf(true);
   if (!list.length) return <EmptyTile title={t('profile.noRatingsYet')} body="" />;
   return (
     <>
-      <CoverWall items={list.slice(0, 12).map((r) => {
+      <CoverWall items={visible.map((r) => {
         const a = albumOf(r.albumId);
-        return { key: r.albumId, cover: a.cover, title: a.title, artist: a.artist, badge: fmt1(r.stars), onClick: () => openAlbum(r.albumId) };
+        return { key: r.albumId, cover: a.cover, title: a.title, artist: a.artist, artistId: a.artistId, badge: fmt1(r.stars), onClick: () => openAlbum(r.albumId) };
       })} />
       <div className="acts"><button className="btn ghost" onClick={() => viewHistory('profile')}>{t('profile.seeAllRatings', { count: list.length })}</button></div>
     </>
@@ -137,8 +147,7 @@ function TasteTab({ list }: { list: RatingRecord[] }) {
       g.set(k, [...(g.get(k) || []), r.stars]);
     }
     return [...g.entries()].map(([k, v]) => ({ g: k, avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length })).sort((a, b) => b.avg - a.avg);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list]);
+  }, [list, albumOf]);
   // Your own pick when you made one, else your four best scores.
   const pinned = me?.pinnedAlbums ?? null;
   const scoreOf = new Map(list.map((r) => [r.albumId, r.stars] as const));
@@ -148,20 +157,20 @@ function TasteTab({ list }: { list: RatingRecord[] }) {
   const [picking, setPicking] = useState(false);
   const genres = me?.genres ?? [];
   return (
-    <div className="bento b3">
-      <div className="tile s2">
+    <div className="bento b3 profile63panels">
+      <div className="tile s2 t-material58">
         <h2>{t('profile.taste')}</h2>
         {fp.length ? (
           <ScoreBars items={fp.slice(0, 6).map((x) => ({ name: x.g, score: x.avg, sub: t('profile.ratedN', { n: x.n }) }))} />
         ) : <p className="muted" style={{ fontWeight: 600 }}>{t('profile.fingerprintEmpty')}</p>}
       </div>
-      <div className="tile">
+      <div className="tile t-material58">
         <h2>{t('profile.favoriteGenres')}</h2>
         {genres.length ? (
           <GenreMix items={genres.slice(0, 6).map((g) => ({ name: g.g, pct: g.pct }))} />
         ) : <p className="muted" style={{ fontWeight: 600 }}>{t('profile.notEnoughData')}</p>}
       </div>
-      <div className="tile s3">
+      <div className="tile s3 t-material58">
         <div className="hd10">
           <h2 style={{ margin: 0 }}>{t('profile.top4')}</h2>
           {list.length > 0 && <button className="btn ghost" onClick={() => setPicking(true)}>{t('top4.edit')}</button>}
@@ -271,8 +280,8 @@ function AwardsTab({ onGoToFriends }: { onGoToFriends: () => void }) {
   if (!me) return null;
   const who = (p: Person) => (p.id === me.id ? t('profile.you') : p.name);
   return (
-    <div className="bento b3">
-      <div className="tile s2">
+    <div className="bento b3 profile63panels">
+      <div className="tile s2 t-material58">
         <h2>{t('profile.yourAwards')}</h2>
         {data === null ? <span className="muted">{t('awards.computing')}</span> : <AwardGallery earned={data.mine} showLocked />}
       </div>
@@ -325,11 +334,10 @@ function ListeningTab() {
         sub: formatRelative(p.playedAt, language), onClick: p.albumId ? () => openAlbum(p.albumId!) : undefined,
       }))} />
     ) : (
-      <div className="tile t-material58">
-        <p className="muted" style={{ fontWeight: 600 }}>{t('profile.notEnoughData')}</p>
+      <EmptyTile title={t('profile.notEnoughData')} body="">
         {/* No plays and no Spotify: offer the connection right here. */}
         {me && !me.connections.spotify && <div className="acts"><a className="btn" href="/api/auth/spotify">{t('profile.connectSpotify')}</a></div>}
-      </div>
+      </EmptyTile>
     )}
     </>
   );
@@ -473,7 +481,7 @@ export function ProfileScreen(_props: { device: Device }) {
   };
 
   return (
-    <>
+    <div className="profile63">
       {/* The visible name is an editable field, so the page heading for
           screen readers is this hidden one. */}
       <h1 className="sr">{me.name}</h1>
@@ -515,6 +523,11 @@ export function ProfileScreen(_props: { device: Device }) {
           </div>
           <p className="ploc">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
         </div>
+        <dl className="pcnt">
+          {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l]) => (
+            <div key={l}><dt>{l}</dt><dd className="num">{v}</dd></div>
+          ))}
+        </dl>
         <div className="pbt14">
           <button className="pb" onClick={openFriends}>
             {me.friends.length > 0 && (
@@ -524,16 +537,13 @@ export function ProfileScreen(_props: { device: Device }) {
             )}
             <span className="l">{t('profile.friendsBtn')}</span>
             {incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
-            <span className="ar">›</span>
+            <i className="ic ic-chev" aria-hidden="true" />
           </button>
-          <button className="btn" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>
           <button className="btn ghost" onClick={shareProfile}>{t('profile.shareProfile')}</button>
         </div>
-        <div className="pcnt">
-          {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l]) => (
-            <div key={l}><span className="num">{v}</span><small>{l}</small></div>
-          ))}
-          <a className="pub" href={`/u/${handle}`} target="_blank" rel="noreferrer">{t('profile.previewPublicPage')} ↗</a>
+        <div className="profile63links">
+          <button type="button" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>
+          <a href={`/u/${handle}`} target="_blank" rel="noreferrer">{t('profile.previewPublicPage')} ↗</a>
         </div>
       </div>
 
@@ -567,7 +577,7 @@ export function ProfileScreen(_props: { device: Device }) {
         {tab === 'listening' && <ListeningTab />}
         {tab === 'friends' && <FriendsTab />}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -595,20 +605,22 @@ function ProfileTopArtists() {
 
 // "Top rated music": your highest scores, covers on a shelf.
 function ProfileTopRated({ list }: { list: RatingRecord[] }) {
-  const { t, albums, liveAlbums, spotifyCovers, openAlbum, viewHistory } = useApp();
+  const { t, openAlbum, viewHistory } = useApp();
   const top = [...list].sort((a, b) => b.stars - a.stars || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 8);
+  useAlbums(top.map(r => r.albumId));
+  const albumOf = useAlbumOf(true);
   if (!top.length) return null;
   return (
     <Shelf title={t('profile.topRatedMusic')} right={<button className="link" onClick={() => viewHistory('profile')}>{t('common.seeAll')} ›</button>}>
       {top.map((r) => {
-        const a = liveAlbums[r.albumId] || albums.find((x) => x.id === r.albumId);
+        const a = albumOf(r.albumId);
         return (
           <AlbumShelfCard
             key={r.albumId}
-            cover={a ? spotifyCovers[a.id] || a.cover : undefined}
-            title={a?.title ?? '…'}
-            artist={a?.artist ?? ''}
-            artistId={a?.artistId}
+            cover={a.cover}
+            title={a.title}
+            artist={a.artist}
+            artistId={a.artistId}
             score={r.stars}
             onClick={() => openAlbum(r.albumId)}
           />
