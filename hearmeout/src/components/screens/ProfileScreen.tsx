@@ -431,7 +431,7 @@ function FriendsTab() {
 }
 
 export function ProfileScreen(_props: { device: Device }) {
-  const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, showToast, state } = useApp();
+  const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, state } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
@@ -471,14 +471,6 @@ export function ProfileScreen(_props: { device: Device }) {
   const avg = list.length ? list.reduce((s, r) => s + r.stars, 0) / list.length : 0;
   const reviews = list.filter((r) => !!r.review).length;
 
-  const shareProfile = () => {
-    const url = `${window.location.origin}/u/${handle}`;
-    try {
-      navigator.clipboard.writeText(url).then(() => showToast(t('profile.shareLinkCopied')), () => showToast(url));
-    } catch {
-      showToast(url);
-    }
-  };
 
   return (
     <div className="profile63">
@@ -539,7 +531,6 @@ export function ProfileScreen(_props: { device: Device }) {
             {incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
             <i className="ic ic-chev" aria-hidden="true" />
           </button>
-          <button className="btn ghost" onClick={shareProfile}>{t('profile.shareProfile')}</button>
         </div>
         <div className="profile63links">
           <button type="button" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>

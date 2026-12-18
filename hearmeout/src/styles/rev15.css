@@ -2980,3 +2980,89 @@ html:has(.rd[data-view]){scroll-padding-block:var(--shell-header) 104px}
   .rd .profile63 .profile40 .pbt14 .pb{flex-basis:134px}
   .rd .profile63 .cw15{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* HMO-01. Local surface roles leave the artwork and annual compositions intact. */
+.rd [data-surface65]{
+  --surface65-ink:var(--material-paper-ink);
+  --surface65-muted:color-mix(in srgb,var(--surface65-ink) 82%,var(--surface65-fill));
+  --surface65-rule:color-mix(in srgb,var(--surface65-ink) 18%,transparent);
+  --focus:var(--surface65-ink);--surface65-action:var(--surface65-ink);
+  background:var(--surface65-fill);color:var(--surface65-ink)
+}
+.rd [data-surface65=solid]{--surface65-fill:var(--solid-tone,var(--solid-green));--surface65-ink:var(--solid-ink,var(--pure-black))}
+.rd [data-surface65=black]{--surface65-fill:var(--pure-black);--surface65-ink:var(--cream);--surface65-action:var(--pick)}
+.rd :is(.add65,.rate65,.social65head button,.create65 button){
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 16px;border:0;border-radius:24px;color:inherit;background:var(--paper);font:var(--type-action)
+}
+.rd .social65head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}
+.rd .social65head h1.big{margin:0;min-width:0;overflow-wrap:anywhere}
+.rd .social65head button[data-surface65]{gap:7px;background:var(--surface65-fill);color:var(--surface65-ink)}
+.rd[data-view] :is(.nav,.mobtop) .ib:not(:focus-visible){outline:0}
+.rd[data-view] :is(.nav,.mobtop) .topr .ib svg{width:22px;height:22px}
+.rd .tools65{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 16%,transparent);display:flex;border-radius:26px;background:var(--paper);padding-inline:3px}
+.rd[data-view] :is(.nav,.mobtop) :is(.add65,.ib,.back47){
+  display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;padding:0;
+  border:0;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 16%,transparent)
+}
+.rd[data-root-nav] :is(.nav,.mobtop) :is(.add65,.ib){background:var(--paper);color:var(--fg)}
+.rd[data-view] :is(.nav,.mobtop) .tools65 .ib{background:transparent;box-shadow:none}
+.rd .title65{flex:1;min-width:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 20px/1.15 var(--font-display)}
+.rd .mobtop:has(.title65) .topr:empty{width:44px}
+.rd .create65{
+  position:fixed;inset:auto 0 max(10px,env(safe-area-inset-bottom));margin:auto;
+  width:min(440px,calc(100% - 20px));max-width:none;max-height:85dvh;
+  background:var(--bg);color:var(--fg);border:0;padding:0;border-radius:28px;overscroll-behavior:contain
+}
+.rd .create65::backdrop{background:rgb(0 0 0/.48)}
+html:has(.rd .create65[open]){overflow:hidden}
+.rd .create65>div{padding:20px}
+.rd .create65 h2{margin:4px 44px 20px;text-align:center;font:var(--type-section)}
+.rd .create65 .close65{position:absolute;right:12px;top:12px;width:44px;padding:0}
+.rd .create65 button:not(.close65){width:100%;justify-content:flex-start;min-height:54px;background:none;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:0;padding:0 4px}
+.rd :is(.create65 button,.add65,.tools65 .ib,.rate65,.social65head button):focus-visible{outline:3px solid currentColor;outline-offset:-4px}
+.rd :is(.add65,.tools65 .ib,.rate65,.social65head button,.create65 button):active{opacity:.72}
+.rd .home51tabs>button{min-height:44px;font:800 22px/1.15 var(--font-display);letter-spacing:-.04em}
+@media(min-width:900px){
+  .rd .create65{inset:0;height:fit-content}
+  .rd[data-view] .nav{outline:0;border:1px solid color-mix(in srgb,currentColor 16%,transparent)}
+  .rd .nav .topr{gap:8px}
+  .rd .nav nav>button{font:var(--type-action);min-height:44px}
+}
+@media(max-width:899px){
+  :root{--shell-gap:12px;--shell-header:calc(68px + env(safe-area-inset-top,0px));--shell-dock-row:62px}
+  .rd[data-view=catalog] .mobtop{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+  .rd[data-view=catalog] .mobtop .logo{justify-self:center;margin:0;font-size:clamp(19px,6vw,24px)}
+  .rd[data-view=profile] .mobtop{justify-content:space-between}
+  .rd:is([data-view=groups],[data-view=discover]) main{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  .rd[data-view] .mobtop .topr .ib{width:44px;height:44px}
+  /* Use the compact title once, retaining the screen heading for assistive technology. */
+  .rd[data-view=discover] .search53 h1,
+  .rd[data-view=notifications] #ntitle,
+  .rd:is([data-view=history],[data-view=settings],[data-view=profileSettings],[data-view=later],[data-view=match]) .shell59screen:not([hidden]) h1.big,
+  .rd[data-view=swap] .swap37-header h1,
+  .rd[data-view=diary] .shell59screen:not([hidden]) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+  .rd[data-view=discover] .search54input::placeholder{opacity:.72}
+  .rd[data-view=discover] .search54field{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;border-radius:30px;background:var(--paper)}
+  .rd .home51tabs{justify-content:space-between;gap:10px;border:none;margin-bottom:20px}
+  .rd .home51tabs>button{flex:none;padding-inline:0;font-size:clamp(18px,5.55vw,22px)}
+  .rd[data-view=catalog] .section51tabs.home51tabs>button[aria-pressed=true]::after{inset-inline:0;height:4px}
+  .rd[data-view] .dock24{
+    --chr-bg:#211e20;--chr-fg:#fffaf3;--dock-opacity:62%;border:0;--dock-blur:18px;
+    background:var(--chr-bg);border-radius:32px;
+    outline:1px solid rgb(0 0 0/.12);box-shadow:inset 0 0 0 1px rgb(255 255 255/.34),0 5px 18px rgb(0 0 0/.13)
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .rd[data-view] .dock24{background:color-mix(in srgb,var(--chr-bg) var(--dock-opacity),transparent);
+      -webkit-backdrop-filter:blur(var(--dock-blur)) saturate(1.35);backdrop-filter:blur(var(--dock-blur)) saturate(1.35)}
+  }
+  .rd[data-view] .dock24 .tabbar>button{border-radius:30px;color:var(--chr-fg)}
+  .rd[data-view] .dock24 .tabbar>button.on{color:var(--pure-black);background:rgb(255 250 243/.76)}
+  .rd[data-view] .dock24 .tabbar>button:not(.tbp)>svg{width:25px;height:25px;opacity:1}
+  .rd[data-view] .dock24 .tabbar>button.on>svg{stroke-width:2.6}
+  .rd[data-view] .dock24 .tabbar .tbp .avt{width:32px;height:32px}
+  .rd[data-view] .dock24 .tabbar .tbp .avt:not([style*="url"]){background:var(--pick);color:var(--pick-on)}
+  .rd[data-view] .dock24 .tabbar .tbp .avt svg{width:25px;height:25px}
+  .rd[data-view] .dock24 .tabbar>button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+  .rd[data-view] .dock24 .tabbar>button:not(.on):active{background:rgb(255 255 255/.22)}
+}

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { ConcertRequest } from './redesign/CreateSheet';
+import { useContext, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
 import { CONCERT_ATTENDANCE_URL, type ConcertAttendance, type ConcertStatus } from '@/lib/concertAttendance';
@@ -10,7 +11,19 @@ export function MyConcerts() {
   const { t, me, language } = useApp();
   const { data, failed, reload } = useCachedJson<ConcertAttendance[]>(me ? CONCERT_ATTENDANCE_URL : null, { sensitive: true });
   const [filter, setFilter] = useState<ConcertStatus>('going');
-  const [formOpen, setFormOpen] = useState(false);
+  const requested = useContext(ConcertRequest);
+  const form = useRef<HTMLFormElement>(null);
+  const [formOpen, setFormOpen] = useState(!!requested);
+  useLayoutEffect(() => {
+    if (!requested) return;
+    if (!formOpen) {
+      const frame = requestAnimationFrame(() => setFormOpen(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    form.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    form.current?.querySelector('input')?.focus({ preventScroll: true });
+    requested();
+  }, [requested, formOpen]);
   const [pending, setPending] = useState(false);
   const [failedSave, setFailedSave] = useState(false);
 
@@ -60,7 +73,7 @@ export function MyConcerts() {
         {t(formOpen ? 'diary.cancel' : 'concertLog.add')}
       </button>
     </div>
-    {formOpen && <form className="concert53form tile" onSubmit={add}>
+    {formOpen && <form ref={form} className="concert53form tile" onSubmit={add}>
       <label>{t('concertLog.artist')}<input className="field" name="artist" required maxLength={120} /></label>
       <label>{t('concertLog.date')}<input className="field" name="date" type="date" required min="1900-01-01" max="9999-12-31" /></label>
       <label>{t('concertLog.city')}<input className="field" name="city" maxLength={120} /></label>

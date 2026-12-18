@@ -107,7 +107,7 @@ function LatestInGroups({ groups }: { groups: GroupSummary[] }) {
 // the previous version kept the selected group in local component state,
 // so the browser's back button and a shared link to a group didn't work.
 export function GroupsScreen(_props: { device: Device }) {
-  const { t, language, me, viewGroup, showToast } = useApp();
+  const { t, language, me, viewGroup, showScreen, showToast } = useApp();
   // Shared cache (lib/cachedJson): the list shows at once and refreshes.
   const groupsQuery = useCachedJson<GroupSummary[]>('/api/groups');
   const groups = groupsQuery.data ?? (groupsQuery.failed ? [] : null);
@@ -163,7 +163,10 @@ export function GroupsScreen(_props: { device: Device }) {
   return (
     <>
       <p className="eyebrow muted">{t('groups.eyebrowCount', { count: groups?.length ?? 0, word: pluralForKey(language, groups?.length ?? 0, 'groups.groupOne', 'groups.groupFew', 'groups.groupMany') })}</p>
-      <h1 className="big">{t('groups.title')}</h1>
+      <div className="social65head">
+        <h1 className="big">{t('groups.title')}</h1>
+        <button data-surface65="solid" onClick={() => showScreen('match')}>{t('nav.match')} <i className="ic ic-chev" aria-hidden="true" /></button>
+      </div>
 
       {groups === null ? (
         <p className="muted">{t('groups.loading')}</p>

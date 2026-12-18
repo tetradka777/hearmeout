@@ -1,12 +1,13 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useCallback, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { userAvatarStyle } from '@/lib/format';
 import type { ScreenName } from '@/lib/types';
 import type { TranslationKey } from '@/lib/i18n';
-import { HomeIcon, PeopleIcon } from '../ui/Icons';
+import { ConcertRequest, CreateSheet } from './CreateSheet';
+import { HomeIcon, CompassSearchIcon } from '../ui/Icons';
 import { GroupsIcon } from './icons';
 import { TopButtons } from './TopButtons';
 import { GlobalPlayer } from '../DockedPlayer';
@@ -16,45 +17,16 @@ import { Toast } from '../ui/Toast';
 import { tapFeedback } from '@/lib/tapFeedback';
 import { warmScreen } from '../screenModules';
 
-type NavItem = { screen: ScreenName; labelKey: TranslationKey };
-
-function useNavItems(): NavItem[] {
-  return [
-    { screen: 'catalog', labelKey: 'nav.home' },
-    { screen: 'rate', labelKey: 'nav.rate' },
-    { screen: 'match', labelKey: 'nav.match' },
-    { screen: 'groups', labelKey: 'nav.groups' },
-    // The tab bar has your photo for this; the top bar needs it written.
-    { screen: 'profile', labelKey: 'nav.profile' },
-  ];
-}
-
-const NAV_GROUP: Record<ScreenName, ScreenName | null> = {
-  catalog: 'catalog', artist: null,
-  history: null, rate: 'rate',
-  match: 'match', friend: 'match',
-  stats: null, recap: null,
-  groups: 'groups',
-  group: 'groups',
-  fanclub: 'groups',
-  concerts: 'catalog',
-  discover: null,
-  notifications: null,
-  profile: 'profile',
-  settings: null, profileSettings: null,
-  states: null,
-  later: null,
-  diary: 'profile',
-  swap: 'match',
-};
-
-// Statistics isn't in the menu: it opens from the profile.
-const TAB_SCREENS: ScreenName[] = ['catalog', 'match', 'groups'];
-const TAB_LABEL: Partial<Record<ScreenName, TranslationKey>> = {
-  catalog: 'nav.home', match: 'nav.match', groups: 'nav.groups',
-};
-const TAB_ICON: Partial<Record<ScreenName, ReactNode>> = {
-  catalog: <HomeIcon />, match: <PeopleIcon />, groups: <GroupsIcon />,
+const destinations: { screen: ScreenName; label: TranslationKey; icon?: ReactNode; details: ScreenName[] }[] = [
+  { screen: 'catalog', label: 'nav.home', icon: <HomeIcon />, details: ['concerts', 'notifications'] },
+  { screen: 'groups', label: 'nav.social', icon: <GroupsIcon />, details: ['match', 'friend', 'group', 'fanclub', 'swap'] },
+  { screen: 'discover', label: 'discover.searchAria', icon: <CompassSearchIcon />, details: ['artist'] },
+  { screen: 'profile', label: 'nav.profile', details: ['settings', 'profileSettings', 'diary', 'later', 'stats'] },
+];
+const titles: Partial<Record<ScreenName, TranslationKey>> = {
+  notifications: 'notify.title', settings: 'settings.title', profileSettings: 'sound.profileSettings',
+  history: 'history.title', diary: 'diary.title', swap: 'swap.title', later: 'nav.later',
+  concerts: 'concerts.title', stats: 'nav.stats', match: 'nav.match',
 };
 
 function isEditing(element: Element | null) {
@@ -71,22 +43,28 @@ function focusNavButton(event: MouseEvent<HTMLElement>) {
 
 export function RedesignShell({ children }: { children: ReactNode }) {
   const { me, t, state, showScreen, goBack, openAlbum, friendRequests } = useApp();
-  // "Rate" opens the album/rate screen for the album last looked at
-  // (prototype: go('rate') with S.album), not the ratings history.
-  const goToNavItem = (screen: ScreenName) => (screen === 'rate' ? openAlbum(state.currentAlbumId) : showScreen(screen));
   const screen = state.activeScreen;
   const shellRef = useRef<HTMLDivElement>(null);
-  const root = ['catalog', 'groups', 'profile', 'match'].includes(screen);
+  const [creating, setCreating] = useState<ScreenName | null>(null);
+  const [concert, setConcert] = useState(false);
+  const consumed = useCallback(() => setConcert(false), []);
+  const destination = destinations.find(item => item.screen === screen || item.details.includes(screen));
+  const root = destination?.screen === screen;
+  const title = titles[screen];
+  if (creating && creating !== screen) setCreating(null);
+  const canCreate = screen === 'catalog' || screen === 'profile';
+  const add = canCreate && <button className="add65" aria-label={t('nav.create')} aria-haspopup="dialog" onClick={() => setCreating(screen)}>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path stroke="currentColor" strokeLinecap="round" strokeWidth="2.6" d="M4 12h16M12 4v16" /></svg>
+  </button>;
   const immersive = screen === 'recap' || state.justRegistered;
   const fallback: Partial<Record<ScreenName, ScreenName>> = {
     diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
-    swap: 'match', group: 'groups', fanclub: 'groups', artist: state.viewingFanClub?.id === state.currentArtist?.id && state.viewingFanClub ? 'groups' : 'catalog', concerts: 'catalog',
+    swap: 'match', artist: state.viewingFanClub?.id === state.currentArtist?.id && state.viewingFanClub ? 'groups' : 'catalog', concerts: 'catalog',
     history: state.historyOrigin === 'rate' ? 'rate' : state.historyOrigin === 'profile' ? 'profile' : 'catalog',
-    settings: 'profile', profileSettings: 'profile', stats: 'profile', later: 'profile',
   };
   const brand = root
     ? <button className="logo" onClick={() => showScreen('catalog')}><span className="mk" />hearmeout</button>
-    : <button className="back47" aria-label={t('artist.back')} onClick={() => goBack(fallback[screen] ?? 'catalog')}><i className="arr47" /></button>;
+    : <button className="back47" aria-label={t('artist.back')} onClick={() => goBack(fallback[screen] ?? destination?.screen ?? 'catalog')}><i className="arr47" /></button>;
   useLayoutEffect(() => {
     const shell = shellRef.current;
     const meta = document.querySelector<HTMLMetaElement>('#hmo-theme-color');
@@ -111,9 +89,6 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
-    if (process.env.NODE_ENV === 'development' && document.documentElement.dataset.dockMaterial === 'glass') {
-      shell.dataset.dockMaterial = 'glass';
-    }
     const viewport = window.visualViewport;
     if (!viewport) return;
     const syncKeyboard = () => {
@@ -121,6 +96,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
         && document.documentElement.clientHeight - viewport.height > 100;
       shell.toggleAttribute('data-keyboard', keyboard);
     };
+    syncKeyboard();
     viewport.addEventListener('resize', syncKeyboard);
     document.addEventListener('focusin', syncKeyboard);
     // At focusout activeElement can still be the outgoing field.
@@ -133,10 +109,20 @@ export function RedesignShell({ children }: { children: ReactNode }) {
     };
   }, []);
   const inbox = screen === 'notifications';
-  const navItems = useNavItems();
-  // History lights up "Rate" only when it was opened from the Rate screen
-  // (prototype: histFrom === 'rate').
-  const activeGroup = state.activeScreen === 'history' ? (state.historyOrigin === 'rate' ? 'rate' : null) : NAV_GROUP[state.activeScreen];
+  const navigation = (mobile: boolean) => destinations.map(({ screen: target, label, icon }) => {
+    const active = destination?.screen === target;
+    const avatar = mobile && target === 'profile' && me;
+    const warm = () => warmScreen(target);
+    return <button key={target} onPointerEnter={warm} onPointerDown={warm} onFocus={warm}
+      aria-label={t(label)} aria-current={active ? 'page' : undefined}
+      className={[avatar && 'tbp', active && 'on'].filter(Boolean).join(' ')}
+      onClick={() => { if (mobile && screen !== target) tapFeedback(); showScreen(target); }}>
+      {avatar ? <>
+        <span className="avt" style={{ ...userAvatarStyle(avatar), backgroundSize: 'cover' }}>{!avatar.avatarUrl && <Initial name={avatar.name} />}</span>
+        {friendRequests.incoming.length > 0 && <span className="badge" aria-hidden="true">{friendRequests.incoming.length}</span>}
+      </> : mobile && icon ? icon : t(label)}
+    </button>;
+  });
   const { currentTrack, quiet } = usePlayer();
   const hasPlayer = !!currentTrack && !quiet;
   // The bar folds away while the playing track's own play button is in view.
@@ -150,33 +136,31 @@ export function RedesignShell({ children }: { children: ReactNode }) {
           entry, and back/forward drive the screen here. */}
       <button className="skip" onClick={() => document.getElementById('main')?.focus()}>{t('nav.skipToContent')}</button>
       <div className="wrap">
-      {/* Desktop top bar — identical structure in both designs (spec 2.4/15.1), skin only differs via CSS */}
       {!immersive && <>
       <div className="nav">
         {brand}
         {!inbox && <nav aria-label={t('nav.main')} onMouseDown={focusNavButton}>
-          {navItems.map((item) => (
-            <button key={item.screen} onPointerEnter={() => warmScreen(item.screen)} onPointerDown={() => warmScreen(item.screen)} onFocus={() => warmScreen(item.screen)} className={activeGroup === item.screen ? 'on' : ''} aria-current={activeGroup === item.screen ? 'page' : undefined} onClick={() => goToNavItem(item.screen)}>
-              {t(item.labelKey)}
-            </button>
-          ))}
+          {navigation(false)}
         </nav>}
         <div className="topr">
+          {!inbox && <button className="rate65" onClick={() => openAlbum(state.currentAlbumId)}>{t('nav.rate')}</button>}
+          {add}
           <TopButtons />
         </div>
       </div>
 
-      {/* Mobile header (both designs) */}
-      <header className="mobtop">
-        {brand}
-        <div className="topr">
-          <TopButtons />
-        </div>
-      </header>
-
+      {screen !== 'groups' && screen !== 'discover' && <header className="mobtop">
+        {add}
+        {screen !== 'profile' && brand}
+        {title && <span className="title65">{t(title)}</span>}
+        <div className="topr"><TopButtons /></div>
+      </header>}
+      {creating && canCreate && <CreateSheet close={() => setCreating(null)} concert={() => { setConcert(true); showScreen('catalog'); }} />}
       </>}
 
-      <main id="main" tabIndex={-1}>{children}</main>
+      <main id="main" tabIndex={-1}>
+        <ConcertRequest.Provider value={concert && screen === 'catalog' ? consumed : null}>{children}</ConcertRequest.Provider>
+      </main>
       </div>
 
       {/* Phone: the bottom menu, with the preview bar sliding out of its top
@@ -185,19 +169,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {!immersive && !inbox && <div className={`dock24${barShown ? ' on' : ''}`}>
       <GlobalPlayer shown={barShown} />
       {root && <nav className="tabbar" aria-label={t('nav.main')}>
-        {TAB_SCREENS.map((screen) => (
-          <button key={screen} onPointerEnter={() => warmScreen(screen)} onPointerDown={() => warmScreen(screen)} onFocus={() => warmScreen(screen)} className={activeGroup === screen ? 'on' : ''} aria-current={activeGroup === screen ? 'page' : undefined} onClick={() => { if (state.activeScreen !== screen) tapFeedback(); showScreen(screen); }}>
-            {TAB_ICON[screen]}
-            <span className="sr">{t(TAB_LABEL[screen]!)}</span>
-          </button>
-        ))}
-        {/* Your profile, as your photo, at the end of the bar. */}
-        {me && (
-          <button onPointerEnter={() => warmScreen('profile')} onPointerDown={() => warmScreen('profile')} onFocus={() => warmScreen('profile')} className={`tbp${activeGroup === 'profile' ? ' on' : ''}`} onClick={() => { if (screen !== 'profile') tapFeedback(); showScreen('profile'); }} aria-label={t('nav.profile')} aria-current={activeGroup === 'profile' ? 'page' : undefined}>
-            <span className="avt" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
-            {friendRequests.incoming.length > 0 && <span className="badge" aria-hidden="true">{friendRequests.incoming.length}</span>}
-          </button>
-        )}
+        {navigation(true)}
       </nav>}
       </div>}
 

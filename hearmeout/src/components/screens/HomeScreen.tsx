@@ -1,4 +1,6 @@
 'use client';
+import { useContext } from 'react';
+import { ConcertRequest } from '../redesign/CreateSheet';
 import dynamic from 'next/dynamic';
 import { Ticker } from '../redesign/Ticker';
 import { tapFeedback } from '@/lib/tapFeedback';
@@ -427,6 +429,14 @@ export function HomeScreen({ device }: { device: Device }) {
   const tabsRef = useTabRail<HTMLElement>(section, !!me && state.activeScreen === 'catalog');
   const sectionScroll = useRef(new Map<HomeSection, number>());
   const changingSection = useRef(false);
+  const concertRequest = useContext(ConcertRequest);
+  useLayoutEffect(() => {
+    if (concertRequest && section !== 'concerts') {
+      sectionScroll.current.set(section, window.scrollY);
+      const frame = requestAnimationFrame(() => setSection('concerts'));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [concertRequest, section]);
   useLayoutEffect(() => {
     if (!changingSection.current) return;
     changingSection.current = false;

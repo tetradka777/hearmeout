@@ -1,14 +1,26 @@
 'use client';
 
 import { useApp } from '@/lib/AppContext';
-import { CompassSearchIcon } from '../ui/Icons';
+import { CompassSearchIcon, ShareIcon } from '../ui/Icons';
 import { warmScreen } from '../screenModules';
 import { BellIcon, GearIcon } from './icons';
 
 export function TopButtons() {
-  const { t, me, showScreen, notifications, state } = useApp();
+  const { t, me, showScreen, notifications, state, showToast } = useApp();
   if (!me) return null;
-  if (state.activeScreen === 'profile') return <button className="ib" onClick={() => showScreen('settings')} aria-label={t('settings.menuSettings')}><GearIcon /></button>;
+  const shareProfile = async () => {
+    const url = new URL('/u/' + encodeURIComponent(me.handle.replace(/^@/, '')), window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t('profile.shareLinkCopied'));
+    } catch {
+      showToast(url);
+    }
+  };
+  if (state.activeScreen === 'profile') return <div className="tools65">
+    <button className="ib" onClick={shareProfile} aria-label={t('profile.shareProfile')}><ShareIcon /></button>
+    <button className="ib" onClick={() => showScreen('settings')} aria-label={t('settings.menuSettings')}><GearIcon /></button>
+  </div>;
   if (state.activeScreen === 'settings' || state.activeScreen === 'profileSettings' || state.activeScreen === 'discover' || state.activeScreen === 'notifications') return null;
   const unread = notifications.unread;
   return (
@@ -19,9 +31,9 @@ export function TopButtons() {
         </button>
         {unread > 0 && <span className="badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
       </span>
-      <button className="ib" onPointerEnter={() => warmScreen('discover')} onFocus={() => warmScreen('discover')} onClick={() => showScreen('discover')} aria-label={t('discover.searchAria')}>
+      {state.activeScreen !== 'catalog' && state.activeScreen !== 'groups' && <button className="ib" onPointerEnter={() => warmScreen('discover')} onFocus={() => warmScreen('discover')} onClick={() => showScreen('discover')} aria-label={t('discover.searchAria')}>
         <CompassSearchIcon />
-      </button>
+      </button>}
     </>
   );
 }

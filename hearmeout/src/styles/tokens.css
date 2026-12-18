@@ -1,5 +1,24 @@
 /* Global interface tokens. Light and dark surfaces are independent of the accent. */
 :root {
+  --canvas: #F5E8D7;
+  --surface: #FAF5EF;
+  --pure-black: #000000;
+  --solid-blue: #2F6BFF;
+  --solid-purple: #7C4DFF;
+  --solid-pink: #FE4F7A;
+  --solid-teal: #21BEA8;
+  --solid-sand: #D0AC7C;
+  --solid-orange: #FF932F;
+  --solid-red: #EC563E;
+  --solid-coral: #FC877C;
+  --solid-yellow: #FFB703;
+  --solid-sky: #83B3E8;
+  --solid-green: #ADC60E;
+  --solid-olive: #928F54;
+  --type-section: 800 26px/1.1 var(--font-display);
+  --type-action: 700 16px/1.2 var(--font-body);
+  --type-copy: 500 16px/1.35 var(--font-body);
+  --type-note: 500 14px/1.3 var(--font-body);
   --cream: #F6EFE0;
   --pick: #ADC60E;
   --pick-on: #182100;
@@ -14,10 +33,10 @@
 [data-design],[data-design] *{box-sizing:border-box}
 [data-design]{--acc:var(--ac);--onacc:var(--on);--acct:var(--scl);--bb:var(--fg);--bf:var(--bg);--chr-bg:var(--pal);--chr-fg:var(--cream);--chr-hi:var(--hi);--chr-act-bg:var(--cream);--chr-act-fg:var(--pal);--focus:var(--fg);--onl:var(--cream);--tk-bg:var(--pal);--tk-fg:var(--cream);--tk-b:var(--pop)}
 
-[data-design="cream-pop"][data-mode="light"]{--bg:var(--cream);--paper:#FFFBF1;--paper2:#FFFBF1;--fg:#262321;--tb:var(--ink);--bw:2px;--r:24px;--soft2:#F5EBD9}
+[data-design="cream-pop"][data-mode="light"]{--bg:var(--canvas);--paper:var(--surface);--paper2:var(--surface);--fg:#262321;--tb:var(--ink);--bw:2px;--r:24px;--soft2:#F5EBD9}
 [data-design="cream-pop"][data-mode="dark"]{--bg:#181613;--paper:#211D19;--paper2:#29231D;--fg:var(--cream);--tb:color-mix(in srgb,var(--cream) 72%,transparent);--bw:2px;--r:24px;--soft2:#332D25;--acct:var(--hi);--onl:#0E0E0C;--focus:var(--cream)}
 [data-design="toxic"][data-mode="dark"]{--bg:#181613;--paper:#211D19;--paper2:#29231D;--fg:var(--cream);--bb:var(--hi);--bf:#0E0E0C;--tb:transparent;--bw:0px;--r:22px;--acc:var(--hi);--onacc:#0E0E0C;--acct:var(--hi);--soft2:var(--paper);--chr-bg:color-mix(in srgb,var(--pal) 70%,#121210);--tk-bg:color-mix(in srgb,var(--pal) 70%,#121210);--tk-b:var(--hi);--chr-act-bg:var(--hi);--chr-act-fg:#0E0E0C;--focus:var(--hi);--onl:#0E0E0C}
-[data-design="toxic"][data-mode="light"]{--bg:var(--cream);--paper:#FFFFFF;--paper2:#F7F1E6;--fg:#262321;--bb:var(--hi);--bf:#0E0E0C;--tb:color-mix(in srgb,var(--ink) 14%,transparent);--bw:1.5px;--r:22px;--acc:var(--hi);--onacc:#0E0E0C;--acct:var(--scl);--soft2:#EEF1D9;--chr-bg:color-mix(in srgb,var(--pal) 70%,#121210);--tk-bg:color-mix(in srgb,var(--pal) 70%,#121210);--tk-b:var(--hi);--chr-act-bg:var(--hi);--chr-act-fg:#0E0E0C;--focus:var(--fg);--onl:var(--cream)}
+[data-design="toxic"][data-mode="light"]{--bg:var(--canvas);--paper:var(--surface);--paper2:#F7F1E6;--fg:#262321;--bb:var(--hi);--bf:#0E0E0C;--tb:color-mix(in srgb,var(--ink) 14%,transparent);--bw:1.5px;--r:22px;--acc:var(--hi);--onacc:#0E0E0C;--acct:var(--scl);--soft2:#EEF1D9;--chr-bg:color-mix(in srgb,var(--pal) 70%,#121210);--tk-bg:color-mix(in srgb,var(--pal) 70%,#121210);--tk-b:var(--hi);--chr-act-bg:var(--hi);--chr-act-fg:#0E0E0C;--focus:var(--fg);--onl:var(--cream)}
 
 /* data-motion="off" (Settings -> Animations, or the OS reduced-motion
    preference resolved in JS) stops every decorative animation. */
@@ -56,11 +75,11 @@
 
 /* Neutral and accent pairs for the media pilot. The app canvas stays --bg. */
 :root {
-  --material-paper: #F9F3E7;
+  --material-paper: var(--surface);
   --material-paper-ink: #262321;
   --material-paper-muted: #625B50;
   --material-paper-inset: #EFE5D4;
-  --material-dark: #151515;
+  --material-dark: var(--pure-black);
   --material-dark-ink: #FFF7EA;
   --material-dark-muted: #D4CABC;
   --material-dark-inset: #252525;
