@@ -19,10 +19,11 @@ import { SocialBar } from '../ui/Social';
 import { socialKey } from '@/lib/socialClient';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
-import type { Device, FeedEvent, RecapData } from '@/lib/types';
+import type { Device, FeedEvent, FeedResponse, RecapData } from '@/lib/types';
 import { CoverArt } from '../ui/CoverArt';
 import { formatRelative } from '@/lib/format';
 import { MascotIcon } from '../redesign/icons';
+import { CompassSearchIcon } from '../ui/Icons';
 import { MATCH_FRIEND_EVENT } from '@/lib/uiEvents';
 import { toLocale, quoted, type Language, type TranslationKey } from '@/lib/i18n';
 import { completedWeekRange, isoWeekNumber } from '@/lib/weeks';
@@ -53,18 +54,17 @@ const RECAP_MIN_TRACKS = 10;
 // Feed rows shown (the account owner asked for at most two).
 const FEED_ROWS = 2;
 
-function HeroTile({ wide }: { wide: boolean }) {
+function HeroTile() {
   const { t, feed, showScreen } = useApp();
   const openMatchWith = (friendId: string) => { showScreen('match'); window.dispatchEvent(new CustomEvent(MATCH_FRIEND_EVENT, { detail: friendId })); };
   const hero = feed?.hero || null;
   const album = useAlbum(hero?.albumId || null);
-  const span = wide ? 's3' : 's2';
 
   // No hot take this week: the block isn't shown at all.
   if (!hero || !album) return null;
 
   return (
-    <section className={`tile t-ink hero glow ${span}`}>
+    <section className="tile t-ink hero glow s3">
       <span className="pill">{t('home.heroSticker')}</span>
       <h1>{t('home.heroHeadline', { friend: hero.friend.name, album: album.title, theirScore: fmt1(hero.theirs), mine: fmt1(hero.mine) })}</h1>
       <div className="duel">
@@ -314,15 +314,17 @@ function DayTile() {
   );
 }
 
-function RateTile() {
-  const { t, myRatings, feed, openAlbum, spotifyCovers } = useApp();
+function RateTile({ reviews = false, activity }: { reviews?: boolean; activity?: FeedResponse }) {
+  const { t, myRatings, feed, openAlbum, spotifyCovers, showScreen } = useApp();
   const rated = useMemo(() => new Set(myRatings.map((r) => r.albumId)), [myRatings]);
-  const unrated = useAlbums((feed?.recentAlbumIds || []).filter((id) => !rated.has(id)).slice(0, 12));
-  if (!unrated.length) return null;
+  const unrated = useAlbums(((activity ?? feed)?.recentAlbumIds || []).filter((id) => !rated.has(id)).slice(0, 12));
+  if (!unrated.length && !reviews) return null;
   return (
     // No card of its own: the covers under it are the cards.
     <div className="sec rt16">
-      <div className="hd10"><h2 style={{ margin: 0 }}>{t('home.rateWhatPlayed')}</h2></div>
+      <div className="hd10"><h2 style={{ margin: 0 }}>{t(reviews ? 'home.toReview' : 'home.rateWhatPlayed')}</h2>
+        {reviews && <button className="find66" aria-label={t('discover.searchAria')} onClick={() => showScreen('discover')}><CompassSearchIcon /></button>}
+      </div>
       {unrated.length ? (
         <CoverWall row loop items={unrated.map(({ id, album }) => ({ key: id, cover: spotifyCovers[album.id] || album.cover, title: album.title, artist: album.artist, artistId: album.artistId, onClick: () => openAlbum(album.id) }))} />
       ) : <p className="muted">{t('home.rateWhatPlayedEmpty')}</p>}
@@ -409,18 +411,36 @@ const HOME_SECTIONS = [
 type HomeSection = typeof HOME_SECTIONS[number][0];
 
 function HomeReviews() {
-  const { t } = useApp();
+  const { t, feed } = useApp();
   const response = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0');
-  const reviews = response.data?.reviews ?? [];
-  useAlbums(reviews.map(review => review.albumId));
-  return <>
+  // Use only reviews already visible in the viewer's feed. Public results are
+  // a separate sample and cannot establish a friendship.
+  const fallback = useCachedJson<FeedResponse>(feed ? null : '/api/feed?tz=' + new Date().getTimezoneOffset(), { sensitive: true });
+  const activity = feed ?? fallback.data;
+  const friends = activity?.events.filter(event => event.type === 'rating_review') ?? [];
+  const shown = new Set(friends.map(event => event.user.id + '|' + event.albumId));
+  const recent = response.data?.reviews ?? [];
+  const reviews = recent.filter(review => !shown.has(review.user.id + '|' + review.albumId));
+  useAlbums([...friends, ...reviews].map(review => review.albumId));
+  return <div className="reviews66">
     <RateQueueCard />
-    <RateTile />
-    <h2>{t('profile.tabReviews')}</h2>
-    {reviews.length ? <div className="home51reviews">{reviews.map(review => <ReviewCard key={review.user.id + '|' + review.albumId} {...review} />)}</div>
-      : <div className="tile empty"><p>{t(response.failed ? 'generic.loadError' : response.data ? 'artist.reviewsEmpty' : 'app.loading')}</p>
-        {response.failed && <button className="btn" onClick={() => void response.reload()}>{t('crash.retry')}</button>}</div>}
-  </>;
+    <RateTile reviews activity={activity ?? undefined} />
+    <section>
+      <h2>{t('home.friendReviews')}</h2>
+      {friends.length ? <div className="home51reviews">{friends.map(event =>
+        <ReviewCard key={event.user.id + '|' + event.albumId} user={event.user} createdAt={event.at}
+          albumId={event.albumId} stars={event.stars} review={event.review}
+          tags={recent.find(item => item.user.id === event.user.id && item.albumId === event.albumId)?.tags} />
+      )}</div> : <p className="muted" role="status">{t(activity ? 'home.noFriendReviews' : fallback.failed ? 'generic.loadError' : 'app.loading')}
+        {fallback.failed && <button className="btn" onClick={() => void fallback.reload()}>{t('crash.retry')}</button>}</p>}
+    </section>
+    {(reviews.length > 0 || !response.data?.reviews.length) && <section>
+      <h2>{t('home.publicReviews')}</h2>
+      {reviews.length ? <div className="home51reviews">{reviews.map(review => <ReviewCard key={review.user.id + '|' + review.albumId} {...review} />)}</div>
+        : <div className="tile empty" role="status"><p>{t(response.failed ? 'generic.loadError' : response.data ? 'home.noPublicReviews' : 'app.loading')}</p>
+          {response.failed && <button className="btn" onClick={() => void response.reload()}>{t('crash.retry')}</button>}</div>}
+    </section>}
+  </div>;
 }
 
 export function HomeScreen({ device }: { device: Device }) {
@@ -474,24 +494,24 @@ export function HomeScreen({ device }: { device: Device }) {
       </nav>
       {section !== 'latest' && <div key={section} className="home53panel">
         {section === 'stats' && <HomeStats device={device} />}
-        {section === 'concerts' && <><ConcertsFeed showEmpty /><MyConcerts /></>}
+        {section === 'concerts' && <div className="concerts66"><ConcertsFeed showEmpty /><MyConcerts /></div>}
         {section === 'reviews' && <HomeReviews />}
       </div>}
       <div hidden={section !== 'latest'} className="home51latest home53panel">
       {section === 'latest' && <Ticker />}
       <div className="home48highlights">
       <div className="bento b3 home29bento">
-        <HeroTile wide={seen || !r?.trackCount} />
         {!seen && <RecapCard r={r} week={week} />}
       </div>
       {seen && r && <RecapCard r={r} week={week} />}
       {yearRecapOpen() && <YearCard />}
       </div>
+      <RateQueueCard />
       <div className="home61flow">
         <FeedSection />
         <aside className="home61aside">
+          <HeroTile />
           <StreakLine />
-          <RateQueueCard />
           <ImportNudge />
           <ActiveSwapCard />
         </aside>

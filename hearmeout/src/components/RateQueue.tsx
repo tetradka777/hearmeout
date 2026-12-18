@@ -123,17 +123,18 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
 
 // Home: "N played albums are waiting for a score" when there are some.
 export function RateQueueCard() {
-  const { t } = useApp();
+  const { t, spotifyCovers } = useApp();
   const queue = useRateQueue();
   const [open, setOpen] = useState(false);
   const known = useAlbums(queue.slice(0, 3).map((q) => q.albumId));
-  const material = useMediaSurface(known[0]?.album.cover, 320);
+  const covers = known.map(({ album }) => spotifyCovers[album.id] || album.cover);
+  const material = useMediaSurface(covers.find(Boolean), 320);
   if (!queue.length) return null;
   return (
     <>
       <button className="tile rqc19 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined} onClick={() => setOpen(true)}>
         <span className="cvs" aria-hidden="true">
-          {known.map(({ id, album }) => <CoverArt key={id} url={album.cover} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56 }} />)}
+          {known.map(({ id, album }, i) => <CoverArt key={id} url={covers[i]} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56 }} />)}
         </span>
         <span className="g">
           <b>{t('queue.cardTitle', { n: queue.length })}</b>
