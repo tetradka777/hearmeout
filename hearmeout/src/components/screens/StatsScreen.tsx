@@ -46,10 +46,9 @@ function parseDay(iso: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-function ListeningCalendar({ data, t, language, weekStart }: { data: StatsData; t: T; language: Language; weekStart: WeekStart }) {
+function ListeningCalendar({ data, periodLabel, t, language, weekStart }: { data: StatsData; periodLabel: string; t: T; language: Language; weekStart: WeekStart }) {
   const { periodType, calendar } = data;
   const [selected, setSelected] = useState<string | null>(null);
-  useEffect(() => setSelected(null), [data.periodLabel, periodType]);
 
   // Local calendar date, not UTC (redesign fix, item 22) — toISOString()
   // shifts to UTC first, so anyone west of Greenwich in the evening, or
@@ -59,7 +58,9 @@ function ListeningCalendar({ data, t, language, weekStart }: { data: StatsData; 
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }, []);
   const inPeriodToday = calendar.days.some((d) => d.date === todayKey && !d.future);
-  const fallbackReadout = inPeriodToday ? calendar.days.find((d) => d.date === todayKey) : calendar.bestDay;
+  const fallbackReadout = inPeriodToday
+    ? calendar.days.find(d => d.date === todayKey)
+    : calendar.days.find(d => !d.future && d.date === calendar.bestDay?.date) ?? calendar.days.find(d => !d.future);
   const readoutDay: StatsCalendarDay | { date: string; minutes: number; tracks: number; topArtist: string | null } | null =
     (selected && calendar.days.find((d) => d.date === selected)) || fallbackReadout || null;
 
@@ -103,12 +104,12 @@ function ListeningCalendar({ data, t, language, weekStart }: { data: StatsData; 
   return (
     <div className="tile t-ink s3 cal11 calendar25 calendar41 calendar42">
       <h2>{t('stats.calendarTitle')}</h2>
-      <span className="calendar25period">{data.periodLabel}</span>
+      <span className="calendar25period">{periodLabel}</span>
       <div className="cal">
         <div className="calendar42summary"><span>{t('stats.activeDaysCompact', { n: calendar.activeDays })}</span><span>{t('stats.streakCompact', { n: calendar.longestStreak })}</span></div>
         <div className="calscroll">{gridEl}</div>
         <div className="calread" aria-live="polite">
-          <span className="d">{readoutDay ? dayLabel(parseDay(readoutDay.date)) : data.periodLabel}</span>
+          <span className="d">{readoutDay ? dayLabel(parseDay(readoutDay.date)) : periodLabel}</span>
           <span className="big">{readoutDay ? durLong(readoutDay.minutes, t) : '—'}</span>
           <span className="muted">{readoutDay?.minutes ? t('stats.calTracksMostPlayed', { tracks: readoutDay.tracks, artist: readoutDay.topArtist || '—' }) : t('stats.calNoListening')}</span>
         </div>
@@ -159,7 +160,13 @@ export function StatsScreen(_props: { device: Device }) {
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => { setOffset(0); setSeasonKey(null); }, [periodType]);
+  function changePeriod(next: StatsPeriodType) {
+    if (next === periodType) return;
+    setOffset(0);
+    setSeasonKey(null);
+    setData(null);
+    setPeriodType(next);
+  }
 
   // Recap tile (spec 6.5): "Your week N recap is ready", the week's real
   // generated line (lib/recapLine.ts), and it opens the weekly recap.
@@ -264,7 +271,7 @@ export function StatsScreen(_props: { device: Device }) {
       <div className="stats52controls">
         <div className="chips" role="group" aria-label={t('recap.periodLabel')}>
           {PERIOD_TYPES.map((p) => (
-            <button key={p.key} className={`chip${periodType === p.key ? ' on' : ''}`} aria-pressed={periodType === p.key} onClick={() => setPeriodType(p.key)}>{p.label}</button>
+            <button key={p.key} className={`chip${periodType === p.key ? ' on' : ''}`} aria-pressed={periodType === p.key} onClick={() => changePeriod(p.key)}>{p.label}</button>
           ))}
         </div>
       </div>
@@ -282,12 +289,12 @@ export function StatsScreen(_props: { device: Device }) {
                     {periodText?.label ?? data.periodLabel}
                     <i className="ic ic-chev" aria-hidden="true" />
                     {periodType === 'season' ?
-                      <select aria-label={t('stats.periodSeason')} value={seasonKey ?? ''} onChange={e => setSeasonKey(e.target.value as StatsSeasonKey)}>
+                      <select aria-label={t('stats.periodSeason')} value={seasonKey ?? ''} onChange={e => { setData(null); setSeasonKey(e.target.value as StatsSeasonKey); }}>
                         {data.seasonChips.map(c => <option key={c.key} value={c.key}>
                           {t(`season.${c.key === 'winterd' ? 'winter' : c.key}` as never)} {c.year}{c.current ? ' · ' + t('stats.seasonNow') : ''}
                         </option>)}
                       </select> :
-                      <select aria-label={t('recap.periodLabel')} value={offset} onChange={e => setOffset(Number(e.target.value))}>
+                      <select aria-label={t('recap.periodLabel')} value={offset} onChange={e => { setData(null); setOffset(Number(e.target.value)); }}>
                         <option value="0">{t(periodType === 'week' ? 'stats.thisWeek' : 'stats.thisMonth')}</option>
                         <option value="-1">{t(periodType === 'week' ? 'stats.lastWeek' : 'stats.lastMonth')}</option>
                       </select>}
@@ -411,7 +418,7 @@ export function StatsScreen(_props: { device: Device }) {
             </div>}
 
             {data.trackCount === 0 && <div className="tile empty stats52empty" role="status"><p>{t('stats.notEnough')}</p></div>}
-            <ListeningCalendar data={data} t={t} language={language} weekStart={me.weekStart ?? 'mon'} />
+            <ListeningCalendar key={periodType + data.periodLabel} periodLabel={periodText?.label ?? data.periodLabel} data={data} t={t} language={language} weekStart={me.weekStart ?? 'mon'} />
           </div>
 
           {weekRecap && weekRecap.trackCount > 0 && <div className="sec">
