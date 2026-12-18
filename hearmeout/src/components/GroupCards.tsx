@@ -122,6 +122,7 @@ export function GroupListenRace({ rows, period, onPeriod, meId, onOpen }: {
       <div className="tile nt23 crd">
         <p className="tot"><b>{fmtHours(total)}{t('unit.h')}</b> {t('groups.togetherHours')}</p>
         <RankRows
+          exactBars
           label={t('groups.leaderboard')}
           rows={rows.map((r) => ({ id: r.user.id, name: r.user.name, avatarUrl: r.user.avatarUrl, amount: r.hours, value: `${fmtHours(r.hours)}${t('unit.h')}`, you: r.user.id === meId }))}
           onOpen={onOpen}

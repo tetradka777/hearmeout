@@ -1,23 +1,30 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { fmt1 } from '@/lib/numberFormat';
+import { AWARD_ICON } from '../AwardGallery';
 import { GroupListenRace, GroupVoteCard } from '../GroupCards';
 import { GroupCoverModal } from '../GroupCoverModal';
 import { useApp } from '@/lib/AppContext';
 import { invitePath } from '@/lib/pendingInvite';
 import type { Device, GroupDetail, GroupLeaderboardPeriod } from '@/lib/types';
 import { userAvatarStyle, formatRelative } from '@/lib/format';
-import { toLocale, pluralForKey } from '@/lib/i18n';
+import { toLocale, pluralForKey, type TranslationKey } from '@/lib/i18n';
 import { CoverArt } from '../ui/CoverArt';
 import { invalidateJson, useCachedJson } from '@/lib/cachedJson';
-import { useImageMaterial } from '@/lib/imageColor';
+import { useImageMaterial, useMediaSurface } from '@/lib/imageColor';
 import { sinceLabel } from './GroupsScreen';
 
 // Group page (spec 6.6): a real full-screen route reached via viewGroup,
 // with its own back crumb — not a locally-selected panel any more.
 export function GroupScreen({ device: _device }: { device: Device }) {
+  const { state } = useApp();
+  // Reset the period and unsent form state before displaying another group.
+  return <GroupDetails key={state.viewingGroupId} />;
+}
+
+function GroupDetails() {
   const { t, language, me, state, showScreen, albums, liveAlbums, spotifyCovers, openAlbum, showToast, viewFriend, myRatings } = useApp();
   const [inviteHandle, setInviteHandle] = useState('');
   const [inviteErr, setInviteErr] = useState('');
@@ -39,10 +46,9 @@ export function GroupScreen({ device: _device }: { device: Device }) {
   const heroCover = coverOf(detail?.topAlbums[0]?.albumId);
   const heroBg = detail?.cover || heroCover;
   const actCover = coverOf(detail?.activity[0]?.albumId, detail?.activity[0]?.cover);
-  const heroMaterial = useImageMaterial(heroBg);
+  const heroMaterial = useMediaSurface(heroBg, 400);
   const activityMaterial = useImageMaterial(actCover);
   const load = () => { groupQuery.reload(); };
-  useEffect(() => { setCoverOpen(false); setLeavingConfirm(false); setInviteErr(''); setInviteHandle(''); setPeriod('month'); }, [groupId]);
 
   const changePeriod = (p: GroupLeaderboardPeriod) => setPeriod(p);
 
@@ -125,7 +131,7 @@ export function GroupScreen({ device: _device }: { device: Device }) {
             <h1>{detail.name}</h1>
             <span className="avs">
               {detail.members.slice(0, 6).map((m) => (
-                <button key={m.id} aria-label={m.name} onClick={() => openMember(m.id)}><span className="avt" style={{ ...userAvatarStyle(m), backgroundSize: 'cover' }}>{!m.avatarUrl && <Initial name={m.name} />}</span></button>
+                <button key={m.id} disabled={m.id === me.id} aria-label={m.name} onClick={() => openMember(m.id)}><span className="avt" style={{ ...userAvatarStyle(m), backgroundSize: 'cover' }}>{!m.avatarUrl && <Initial name={m.name} />}</span></button>
               ))}
               {detail.members.length > 6 && <span className="avt more">+{detail.members.length - 6}</span>}
             </span>
@@ -139,7 +145,6 @@ export function GroupScreen({ device: _device }: { device: Device }) {
         </div>
         <div className="acts">
           <button className="btn" onClick={copyInviteLink}>{t('groups.inviteFriends')}</button>
-          <button className="btn ghost" aria-pressed={detail.muted} onClick={toggleMute}>{detail.muted ? t('groups.muted') : t('groups.muteNotifications')}</button>
         </div>
       </div>
       {coverOpen && (
@@ -155,6 +160,23 @@ export function GroupScreen({ device: _device }: { device: Device }) {
       )}
 
       {/* The vote and who listened most, side by side on a computer. */}
+      <section className="awards68">
+        <h2>{t('groups.awards')}</h2>
+        {detail.awards.length ? <div>
+          {detail.awards.map(({ label, winner, detail: value }) => (
+            <article key={label} data-award={label}>
+              <i className={`ic ic-${AWARD_ICON[label] ?? 'star'}`} aria-hidden="true" />
+              <h3>{t(`groups.${label}` as TranslationKey)}</h3>
+              <strong>{label === 'awardScout' ? t('groups.awardScoutDetail', { n: Number(value) })
+                : label === 'awardTimeTraveler' ? t('groups.awardTimeTravelerDetail', { year: value }) : value}</strong>
+              {winner && <button disabled={winner.id === me.id} onClick={() => openMember(winner.id)}>
+                <Av u={winner} /><span>{winner.name}</span>
+              </button>}
+            </article>
+          ))}
+        </div> : <p className="muted">{t('groups.noAwardsYet')}</p>}
+      </section>
+
       <div className="gg22">
         <GroupVoteCard
           vote={detail.vote}
@@ -194,6 +216,8 @@ export function GroupScreen({ device: _device }: { device: Device }) {
         {/* Managing the group: invite by handle, leave. */}
         <div className="tile nt23 s3">
           <div className="mng13">
+            <h2 id="groupSettings68" tabIndex={-1}>{t('settings.menuSettings')}</h2>
+            <button className="btn ghost" aria-pressed={detail.muted} onClick={toggleMute}>{detail.muted ? t('groups.muted') : t('groups.muteNotifications')}</button>
             <div className="inv">
               <label htmlFor="ginv" style={{ fontWeight: 800 }}>{t('groups.inviteByHandle')}</label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>

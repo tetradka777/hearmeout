@@ -1,20 +1,21 @@
 'use client';
+import { CompassSearchIcon } from '../ui/Icons';
+import { CoverArt } from '../ui/CoverArt';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
+import { GroupDialog } from '../GroupDialog';
 import { useApp } from '@/lib/AppContext';
 import { FanClubGrid } from '../FanClubs';
 import type { Device, GroupSummary } from '@/lib/types';
-import { CoverArt } from '../ui/CoverArt';
+import { FriendPlayerCard } from '../FriendPlayerCard';
+import { PROFILE_TAB_EVENT } from '@/lib/uiEvents';
 import { useAlbum, useAlbums } from '@/lib/useAlbum';
 import { fmt1 } from '@/lib/numberFormat';
-import { userAvatarStyle, formatRelative } from '@/lib/format';
+import { userAvatarStyle } from '@/lib/format';
 import { toLocale, pluralForKey, type Language } from '@/lib/i18n';
 import { CoverWall } from '../ui/Visual';
 import { useCachedJson } from '@/lib/cachedJson';
-import { useImageMaterial } from '@/lib/imageColor';
-import { useNearViewport } from '@/lib/useNearViewport';
 
 // vGroups() "since march": the month, plus the year outside the current one.
 // German keeps its capitalised nouns; the rest are lowercased like the
@@ -33,48 +34,27 @@ function LeadingVote({ albumId }: { albumId: string }) {
   return <>{t('groups.voteLeads', { album: album?.title ?? '…' })}</>;
 }
 
-// A group card over its picture (its own cover, else its top album, else
-// the latest rated), with a sampled surface: the cover square on the
-// left, the name, faces and this week's hours beside it, and the latest
-// thing that happened under them.
+// The list shows the people first. The large group cover stays on the detail page.
 function GroupCard({ g }: { g: GroupSummary }) {
-  const { t, language, viewGroup, spotifyCovers } = useApp();
-  const shown = g.members.slice(0, 5);
-  const more = g.members.length - shown.length;
-  const last = g.recent?.[0];
-  const lastAlbum = useAlbum(last?.albumId ?? null);
-  const topAlbum = useAlbum(g.coverAlbumIds?.[0] ?? null);
-  const albumCover = (x: typeof topAlbum) => (x ? spotifyCovers[x.id] || x.cover || null : null);
-  const pic = g.cover || albumCover(topAlbum) || albumCover(lastAlbum);
-  const [ref, near] = useNearViewport<HTMLButtonElement>();
-  const { style, pending } = useImageMaterial(pic, near);
+  const { t, language, viewGroup, me } = useApp();
+  const others = g.members.filter(member => member.id !== me?.id);
+  const names = others.slice(0, 2).map(member => member.name).join(', ');
+  const more = Math.max(0, g.memberCount - 1 - Math.min(2, others.length));
   return (
-    <button ref={ref} className="tile gc23 t-material58" style={style} data-material-pending={pending || undefined} onClick={() => viewGroup(g.id)}>
-      <span className="top">
-        <CoverArt url={pic ?? undefined} fallbackLetter={g.name[0]?.toUpperCase() || '?'} className="cov" px={120} />
-        <span className="g">
-          <span className="nm">
-            <b>{g.name}</b>
-            {g.newPlays > 0 && <span className="nw">{t('groups.newPlaysTag', { count: g.newPlays })}</span>}
-          </span>
-          <span className="avs">
-            {shown.map((m) => <span key={m.id} className="avt" style={{ ...userAvatarStyle(m), backgroundSize: 'cover' }}>{!m.avatarUrl && <Initial name={m.name} />}</span>)}
-            {more > 0 && <span className="avt more">+{more}</span>}
-          </span>
-          <small>{t('groups.memberCount', { count: g.memberCount, word: pluralForKey(language, g.memberCount, 'groups.memberOne', 'groups.memberFew', 'groups.memberMany') })} · {t('groups.hoursThisWeek', { n: g.hoursWeek ?? 0 })}</small>
-        </span>
+    <button className="group68" onClick={() => viewGroup(g.id)}>
+      <span className="stack68" aria-hidden="true">
+        {g.cover && <CoverArt as="span" url={g.cover} fallbackLetter={g.name[0]} className="stackCover68" px={100} />}
+        {g.members.slice(0, g.cover ? 2 : 3).map(member => <span className="avt" key={member.id} style={userAvatarStyle(member)}>
+          {!member.avatarUrl && <Initial name={member.name} />}
+        </span>)}
       </span>
-      {last && lastAlbum ? (
-        <span className="ev">
-          <CoverArt url={albumCover(lastAlbum) ?? undefined} fallbackLetter={lastAlbum.artist[0] || '?'} className="cov" px={44} />
-          <span className="g">
-            <small>{formatRelative(last.at, language)}</small>
-            <b>{t('groups.recentRated', { name: last.user.name, album: lastAlbum.title, stars: fmt1(last.stars) })}</b>
-          </span>
-        </span>
-      ) : (
-        <small className="ev ev0">{g.leadingVote ? <LeadingVote albumId={g.leadingVote} /> : t('groups.voteOpenHint')}</small>
-      )}
+      <span className="groupText68">
+        <b>{g.name}</b>
+        <span className="names68"><span>{names || t('groups.memberCount', { count: g.memberCount, word: pluralForKey(language, g.memberCount, 'groups.memberOne', 'groups.memberFew', 'groups.memberMany') })}</span>{more > 0 && names && <strong>+{more}</strong>}</span>
+        <small>{t('groups.hoursThisWeek', { n: g.hoursWeek ?? 0 })}{g.newPlays > 0 && <> · {t('groups.newPlaysTag', { count: g.newPlays })}</>}</small>
+        <small>{g.leadingVote ? <LeadingVote albumId={g.leadingVote} /> : t('groups.voteOpenHint')}</small>
+      </span>
+      <i className="ic ic-chev" aria-hidden="true" />
     </button>
   );
 }
@@ -107,7 +87,7 @@ function LatestInGroups({ groups }: { groups: GroupSummary[] }) {
 // the previous version kept the selected group in local component state,
 // so the browser's back button and a shared link to a group didn't work.
 export function GroupsScreen(_props: { device: Device }) {
-  const { t, language, me, viewGroup, showScreen, showToast } = useApp();
+  const { t, friendRequests, me, viewGroup, showScreen, showToast } = useApp();
   // Shared cache (lib/cachedJson): the list shows at once and refreshes.
   const groupsQuery = useCachedJson<GroupSummary[]>('/api/groups');
   const groups = groupsQuery.data ?? (groupsQuery.failed ? [] : null);
@@ -120,15 +100,12 @@ export function GroupsScreen(_props: { device: Device }) {
 
   const loadGroups = () => { groupsQuery.reload(); };
 
-  useEffect(() => {
-    if (!creating) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setCreating(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [creating]);
-
   if (!me) return null;
 
+  const openFriends = () => {
+    showScreen('profile');
+    window.dispatchEvent(new CustomEvent(PROFILE_TAB_EVENT, { detail: 'friends' }));
+  };
   const openModal = () => {
     setNewName(''); setFirstInvite(''); setNameErr(''); setInviteErr('');
     setCreating(true);
@@ -162,33 +139,44 @@ export function GroupsScreen(_props: { device: Device }) {
 
   return (
     <>
-      <p className="eyebrow muted">{t('groups.eyebrowCount', { count: groups?.length ?? 0, word: pluralForKey(language, groups?.length ?? 0, 'groups.groupOne', 'groups.groupFew', 'groups.groupMany') })}</p>
-      <div className="social65head">
-        <h1 className="big">{t('groups.title')}</h1>
-        <button data-surface65="solid" onClick={() => showScreen('match')}>{t('nav.match')} <i className="ic ic-chev" aria-hidden="true" /></button>
+      <div className="social68">
+        <h1 className="sr">{t('nav.social')}</h1>
+        <section>
+          <div className="heading68">
+            <h2>{t('profile.friends')}</h2>
+            <div className="friendTools68">
+              <button onClick={openFriends}>{t('friends.addFriendsTile')}</button>
+              <button aria-label={t('discover.searchAria')} onClick={() => showScreen('discover')}><CompassSearchIcon /></button>
+            </div>
+          </div>
+          {friendRequests.incoming.length > 0 && <button className="requests68" onClick={openFriends}>
+            {t('friends.incomingRequests')} <b>{friendRequests.incoming.length}</b>
+          </button>}
+          {me.friends.length ? <div className="hrow people68">
+            {me.friends.map(friend => <FriendPlayerCard key={friend.id} user={friend} />)}
+          </div> : <p className="muted">{t('match.addFriendHint')}</p>}
+          <button className="match68" onClick={() => showScreen('match')}>
+            <i className="ic ic-repeat" aria-hidden="true" />
+            <span><b>{t('social.musicMatch')}</b><small>{t('match.eyebrow')}</small></span>
+            <i className="ic ic-chev" aria-hidden="true" />
+          </button>
+        </section>
+        <section>
+          <div className="heading68">
+            <h2>{t('groups.title')}</h2>
+            <button onClick={openModal} aria-haspopup="dialog"><span aria-hidden="true">+</span> {t('groups.createGroup')}</button>
+          </div>
+          {groupsQuery.failed && !groupsQuery.data ? <div role="status">{t('generic.loadError')} <button className="btn ghost" onClick={loadGroups}>{t('crash.retry')}</button></div>
+            : groups === null ? <p className="muted" role="status">{t('groups.loading')}</p>
+            : groups.length ? <div className="list68">{groups.map(g => <GroupCard key={g.id} g={g} />)}</div>
+            : <p className="muted">{t('groups.newGroupHint')}</p>}
+        </section>
+        <FanClubGrid />
+        {groups && <LatestInGroups groups={groups} />}
       </div>
 
-      {groups === null ? (
-        <p className="muted">{t('groups.loading')}</p>
-      ) : (
-        <>
-          {groups.length > 0 && <div className="gl11">{groups.map((g) => <GroupCard key={g.id} g={g} />)}</div>}
-          <button className="tile t-ac newg11" onClick={openModal}>
-            <span className="avt" style={{ width: 40, height: 40, fontSize: 22 }}>+</span>
-            <span className="g"><b>{t('groups.newGroup')}</b><small className="muted" style={{ fontWeight: 600 }}>{t('groups.newGroupHint')}</small></span>
-          </button>
-          <FanClubGrid />
-          <LatestInGroups groups={groups} />
-        </>
-      )}
-
-      {creating && createPortal(
-        <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) setCreating(false); }}>
-          <form
-            className="modal tile"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="gmt"
+      {creating && <GroupDialog titleId="gmt" close={() => setCreating(false)}>
+          <form className="tile create68"
             onSubmit={(e) => { e.preventDefault(); createGroup(); }}
           >
             <h2 id="gmt" style={{ marginBottom: 6 }}>{t('groups.newGroup')}</h2>
@@ -222,13 +210,7 @@ export function GroupsScreen(_props: { device: Device }) {
               <button type="button" className="btn ghost lg" onClick={() => setCreating(false)}>{t('groups.cancel')}</button>
             </div>
           </form>
-        </div>,
-        // Portal into the .rd root: every screen inside <main class="fade">
-        // runs a transform animation, which would turn it into the
-        // containing block for position:fixed and shrink the backdrop to
-        // the screen's own box instead of the viewport.
-        document.querySelector('.rd') ?? document.body,
-      )}
+      </GroupDialog>}
     </>
   );
 }

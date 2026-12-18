@@ -13,15 +13,14 @@ import { ArtistShelfCard, Shelf } from './ui/SuperCards';
 // the club's own page (FanClubScreen).
 export function FanClubGrid() {
   const { t, openFanClub, showScreen } = useApp();
-  const data = useCachedJson<{ mine: FanClub[] }>('/api/fanclubs').data;
-  if (!data) return null;
+  const { data, failed, reload } = useCachedJson<{ mine: FanClub[] }>('/api/fanclubs');
   return (
     <section className="sh14">
       <div className="hd"><h2>{t('fandoms.title')}</h2><button className="link" onClick={() => showScreen('discover')}>{t('fandoms.find')} ›</button></div>
-      {data.mine.length ? (
+      {!data ? <div className="muted" role="status">{failed ? <>{t('generic.loadError')} <button className="btn ghost" onClick={() => void reload()}>{t('crash.retry')}</button></> : t('app.loading')}</div> : data.mine.length ? (
         <div className="fg14">
           {data.mine.map((f) => (
-            <ArtistShelfCard key={f.name} name={f.name} id={f.id} sub={t('fandoms.members', { n: f.members })} onClick={() => f.id && openFanClub(f.id, f.name)} />
+            <ArtistShelfCard key={f.name} name={f.name} id={f.id} photo={f.photo} sub={t('fandoms.members', { n: f.members })} onClick={() => f.id && openFanClub(f.id, f.name)} />
           ))}
         </div>
       ) : <div className="tile t-soft2"><p className="muted" style={{ fontWeight: 600 }}>{t('fandoms.empty')}</p></div>}

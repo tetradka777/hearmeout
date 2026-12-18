@@ -156,6 +156,7 @@ const en = {
   'home.exploreMore': 'more music',
   'home.exploreEnd': 'you’re all caught up for now',
   'home.exploreRetry': 'try again',
+  'social.musicMatch': 'music match',
   'nav.social': 'social',
   'nav.create': 'create',
   'nav.writeReview': 'write a review',

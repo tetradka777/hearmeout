@@ -17,6 +17,17 @@ export function TopButtons() {
       showToast(url);
     }
   };
+  if (state.activeScreen === 'group') {
+    const jump = (id: string) => {
+      const field = document.getElementById(id);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'center' });
+    };
+    return <div className="tools65">
+      <button className="ib" onClick={() => jump('ginv')} aria-label={t('groups.inviteByHandle')}><i className="ic ic-users" aria-hidden="true" /></button>
+      <button className="ib" onClick={() => jump('groupSettings68')} aria-label={t('settings.menuSettings')}><GearIcon /></button>
+    </div>;
+  }
   if (state.activeScreen === 'profile') return <div className="tools65">
     <button className="ib" onClick={shareProfile} aria-label={t('profile.shareProfile')}><ShareIcon /></button>
     <button className="ib" onClick={() => showScreen('settings')} aria-label={t('settings.menuSettings')}><GearIcon /></button>

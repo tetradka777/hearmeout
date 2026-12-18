@@ -48,7 +48,8 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const [creating, setCreating] = useState<ScreenName | null>(null);
   const [concert, setConcert] = useState(false);
   const consumed = useCallback(() => setConcert(false), []);
-  const destination = destinations.find(item => item.screen === screen || item.details.includes(screen));
+  const club = screen === 'artist' && state.viewingFanClub && state.viewingFanClub.id === state.currentArtist?.id;
+  const destination = destinations.find(item => club ? item.screen === 'groups' : item.screen === screen || item.details.includes(screen));
   const root = destination?.screen === screen;
   const title = titles[screen];
   if (creating && creating !== screen) setCreating(null);
@@ -59,7 +60,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const immersive = screen === 'recap' || state.justRegistered;
   const fallback: Partial<Record<ScreenName, ScreenName>> = {
     diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
-    swap: 'match', artist: state.viewingFanClub?.id === state.currentArtist?.id && state.viewingFanClub ? 'groups' : 'catalog', concerts: 'catalog',
+    swap: 'match', artist: club ? 'groups' : 'catalog', concerts: 'catalog',
     history: state.historyOrigin === 'rate' ? 'rate' : state.historyOrigin === 'profile' ? 'profile' : 'catalog',
   };
   const brand = root

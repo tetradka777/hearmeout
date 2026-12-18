@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useRef, useState } from 'react';
+import { GroupDialog } from './GroupDialog';
 import { useApp } from '@/lib/AppContext';
 import { useAlbums } from '@/lib/useAlbum';
 import { blurStyle } from '@/lib/imageColor';
@@ -27,11 +27,6 @@ export function GroupCoverModal({ groupId, name, current, fallback, albumIds, on
   const file = useRef<HTMLInputElement>(null);
   const known = useAlbums(albumIds);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
@@ -58,9 +53,9 @@ export function GroupCoverModal({ groupId, name, current, fallback, albumIds, on
   // One album can be here under two ids (catalog and Spotify): one tile per cover.
   const seen = new Set<string>();
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
-  return createPortal(
-    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal tile gcm22" role="dialog" aria-modal="true" aria-labelledby="gcmt">
+  return (
+    <GroupDialog titleId="gcmt" close={onClose}>
+      <div className="tile gcm22">
         <div className="hd">
           <h2 id="gcmt">{t('groups.coverTitle')}</h2>
           <button className="ib" onClick={onClose} aria-label={t('recap.close')}><CloseIcon /></button>
@@ -90,7 +85,6 @@ export function GroupCoverModal({ groupId, name, current, fallback, albumIds, on
         </div>
         <button className="btn" disabled={busy || picked === current} onClick={save}>{t('groups.coverSave')}</button>
       </div>
-    </div>,
-    document.querySelector('.rd')!,
+    </GroupDialog>
   );
 }

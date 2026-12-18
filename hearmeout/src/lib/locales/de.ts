@@ -150,6 +150,7 @@ const de: Dict = {
   'home.exploreMore': 'mehr musik',
   'home.exploreEnd': 'du bist vorerst auf dem neuesten stand',
   'home.exploreRetry': 'erneut versuchen',
+  'social.musicMatch': 'musik-match',
   'nav.social': 'community',
   'nav.create': 'erstellen',
   'nav.writeReview': 'rezension schreiben',
