@@ -2,13 +2,12 @@
 
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
-import { MascotIcon } from './redesign/icons';
-import { useEffect, useState } from 'react';
-import { ArtistAvatar } from './ui/ArtistName';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ArtistShelfCard } from './ui/SuperCards';
 import { useApp } from '@/lib/AppContext';
 import { searchLibrary, type LibraryArtist, type LibraryReleaseGroup } from '@/lib/musicbrainz';
 
-export function LiveLibrarySearch({ query, onResult, quietError }: { query: string; onResult?: (status: 'results' | 'empty' | 'unavailable') => void; quietError?: boolean }) {
+export function LiveLibrarySearch({ query, artists, records, empty }: { query: string; artists: boolean; records: boolean; empty: ReactNode }) {
   const { t, albums, openArtist, openAlbum, showToast } = useApp();
   const [result, setResult] = useState<{ artists: LibraryArtist[]; groups: LibraryReleaseGroup[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,8 +32,6 @@ export function LiveLibrarySearch({ query, onResult, quietError }: { query: stri
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     const timer = setTimeout(() => {
       searchLibrary(query, controller.signal)
         .then((r) => {
@@ -51,7 +48,6 @@ export function LiveLibrarySearch({ query, onResult, quietError }: { query: stri
           setResult(clean);
           setError(r.partial ? t('liveSearch.error') : null);
           setLoading(false);
-          onResult?.(clean.artists.length || clean.groups.length ? 'results' : 'empty');
         })
         .catch(() => {
           if (cancelled) return;
@@ -59,46 +55,36 @@ export function LiveLibrarySearch({ query, onResult, quietError }: { query: stri
           setError(isFileProtocol ? t('liveSearch.fileProtocolError') : t('liveSearch.error'));
           setLoading(false);
           setResult(null);
-          onResult?.('unavailable');
         });
     }, 450);
     return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, t, retry]);
 
-  if (loading) return <p className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.searching', { query })}</p>;
-  const notice = error && !quietError && <div role="status" className="notice47"><MascotIcon /><p>{error}</p><button className="btn" onClick={() => setRetry(n => n + 1)}>{t("crash.retry")}</button></div>;
-  if (error && !result) return notice;
-  if (!result || (!result.artists.length && !result.groups.length)) {
-    return null;
-  }
-
-  // discoverHtml() "From the open library": one soft tile of rows — letter dot,
-  // name, "type · details" and an "open library" tag.
-  return (
-    <section>
+  if (!artists && !records) return empty;
+  if (loading) return <p role="status" className="hint69">{t('liveSearch.searching', { query })}</p>;
+  const names = artists ? result?.artists ?? [] : [];
+  const releases = records ? result?.groups ?? [] : [];
+  return <>
+    {error && <div role="status" className="failure69"><p>{error}</p>
+      <button className="btn" onClick={() => { setLoading(true); setRetry(n => n + 1); }}>{t('crash.retry')}</button>
+    </div>}
+    {!names.length && !releases.length ? !error && empty : <section>
       <h2>{t('discover.openLibraryHeading')}</h2>
-      <div className="tile t-soft2">
-      {notice}
-      {result.artists.map((ar) => (
-        <button className="row" key={ar.id} onClick={() => openArtist(ar.id, ar.name)}>
-          <ArtistAvatar name={ar.name} size={44} />
-          <span className="g"><b>{ar.name}</b><small className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.artistType')}{ar.type ? ` · ${ar.type}` : ''}</small></span>
-          <span className="tag">{t('liveSearch.openLibraryTag')}</span>
-        </button>
-      ))}
-      {result.groups.map((g) => {
-        const artist = (g['artist-credit'] || []).map((c) => c.name).join(', ') || t('liveSearch.unknownArtist');
-        const year = g['first-release-date'] ? g['first-release-date'].slice(0, 4) : '';
-        return (
-          <button className="row" key={g.id} onClick={() => openGroup(g.title, artist, g.id)} style={{ opacity: resolving === g.id ? 0.6 : 1 }}>
-            <span className="dot">{g.title[0]}</span>
-            <span className="g"><b>{g.title}</b><small className="muted" style={{ fontWeight: 600 }}>{t('liveSearch.albumType')} · {artist}{year ? ` · ${year}` : ''}</small></span>
-            <span className="tag">{t('liveSearch.openLibraryTag')}</span>
-          </button>
-        );
-      })}
-      </div>
-    </section>
-  );
+      {names.length > 0 && <div className="artists69">
+        {names.map(ar => <ArtistShelfCard key={ar.id} name={ar.name} sub={ar.type || t('liveSearch.artistType')} onClick={() => openArtist(ar.id, ar.name)} />)}
+      </div>}
+      {releases.length > 0 && <div className="records69">
+        {releases.map(g => {
+          const artist = (g['artist-credit'] || []).map(c => c.name).join(', ') || t('liveSearch.unknownArtist');
+          const year = g['first-release-date']?.slice(0, 4);
+          return <button className="record69" key={g.id} onClick={() => openGroup(g.title, artist, g.id)} aria-busy={resolving === g.id}>
+            <span className="letter69" aria-hidden="true">{g.title[0]}</span>
+            <span className="g"><b>{g.title}</b><small>{artist}{year ? ` · ${year}` : ''}</small></span>
+            <i className="ic ic-chev" aria-hidden="true" />
+          </button>;
+        })}
+      </div>}
+    </section>}
+  </>;
 }

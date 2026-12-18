@@ -2,26 +2,30 @@
 import { Initial } from '../ui/Initial';
 import { CloseIcon, CompassSearchIcon } from '../ui/Icons';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArtistName } from '../ui/ArtistName';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import type { Album, Device, DiscoverMatchPerson } from '@/lib/types';
 import { userAvatarStyle } from '@/lib/format';
 import { CoverArt } from '../ui/CoverArt';
-import { AlbumShelfCard, Shelf } from '../ui/SuperCards';
+import { AlbumShelfCard, ArtistShelfCard, ReviewCard, Shelf } from '../ui/SuperCards';
 import { FanClubsForYou } from '../FanClubs';
 import { LiveLibrarySearch } from '../LiveLibrarySearch';
 import { PopularNowSection } from '../PopularNowSection';
 import { ConcertsFeed } from '../ConcertsFeed';
 import { RisingArtists } from '../RisingArtists';
 import { MascotIcon } from '../redesign/icons';
-import { cachedJson, peekJson } from '@/lib/cachedJson';
+import { cachedJson, peekJson, useCachedJson } from '@/lib/cachedJson';
+import { useAlbums } from '@/lib/useAlbum';
+import { useTabRail } from '@/lib/useTabRail';
+import { FanClubReleases } from '../FanClubReleases';
+import { ComingSoon } from '../ComingSoon';
 import { DeferredSection } from '../DeferredSection';
 
 type PersonResult = { id: string; name: string; handle: string; avatarUrl: string | null; score?: number; sharedAlbums?: number };
 
-function PersonRow({ person }: { person: PersonResult }) {
+function PersonRow({ person, compact = false }: { person: PersonResult; compact?: boolean }) {
   const { t, me, friendRequests, addFriend, viewFriend } = useApp();
   if (!me) return null;
   const isMe = person.id === me.id;
@@ -30,7 +34,11 @@ function PersonRow({ person }: { person: PersonResult }) {
   return (
     <div className="row">
       <button className="rowlink" onClick={() => viewFriend(person.id)}>
-        <span className="dot" style={userAvatarStyle(person)}>{!person.avatarUrl && <Initial name={person.name} />}</span>
+        {compact ? (
+          <CoverArt as="span" className="dot" fallbackLetter="" ariaHidden url={person.avatarUrl ?? undefined} px={132}>
+            <Initial name={person.name} />
+          </CoverArt>
+        ) : <span className="dot" style={userAvatarStyle(person)}>{!person.avatarUrl && <Initial name={person.name} />}</span>}
         <span className="g">
           <b>{person.name}</b>
           <small className="muted" style={{ fontWeight: 600 }}>
@@ -53,13 +61,11 @@ function PersonRow({ person }: { person: PersonResult }) {
 // as Top Rated) since that's the only place we have real community scores
 // per artist. Clicking resolves a real Spotify artist id on demand (like
 // LiveLibrarySearch's album resolve) so the row opens a real artist page.
-function ArtistChip({ name, avg }: { name: string; avg: number | null }) {
+function ArtistChip({ name, id, avg }: { name: string; id?: string | null; avg: number | null }) {
   const { t, openSpotifyArtist, showToast } = useApp();
   const [resolving, setResolving] = useState(false);
   return (
-    <button
-      className="row"
-      style={{ opacity: resolving ? 0.6 : 1 }}
+    <ArtistShelfCard name={name} id={id} sub={resolving ? t('app.loading') : avg == null ? undefined : fmt1(avg)}
       onClick={async () => {
         if (resolving) return;
         setResolving(true);
@@ -74,11 +80,7 @@ function ArtistChip({ name, avg }: { name: string; avg: number | null }) {
           setResolving(false);
         }
       }}
-    >
-      <ArtistAvatar name={name} size={44} />
-      <span className="g"><b>{name}</b></span>
-      {avg != null && <b className="num" style={{ fontSize: 22, color: 'var(--acct)' }}>{fmt1(avg)}</b>}
-    </button>
+    />
   );
 }
 
@@ -89,12 +91,17 @@ function AlbumRow({ album: a }: { album: Album }) {
   const score = albumRatings[a.id]?.avg;
   const mine = myRatings.find((r) => r.albumId === a.id)?.stars;
   return (
-    <button className="row alr10" onClick={() => openAlbum(a.id)}>
+    <div className="record69">
       <CoverArt url={spotifyCovers[a.id] || a.cover} fallbackLetter={a.artist[0] || '?'} className="cov" px={48} style={{ width: 48, height: 48 }} />
-      <span className="g"><b>{a.title}</b><small className="muted"><ArtistName name={a.artist} id={a.artistId} size={16} /> · {a.year}</small></span>
-      {score != null && <b className="num" style={{ fontSize: 22, color: 'var(--acct)' }}>{fmt1(score)}</b>}
-      {mine != null && <span className="tag on9">{t('stats.youRated', { score: fmt1(mine) })}</span>}
-    </button>
+      <div className="g">
+        <button className="title69" onClick={() => openAlbum(a.id)}><b>{a.title}</b></button>
+        <small><ArtistName name={a.artist} id={a.artistId} noAvatar />{a.year ? ' · ' + a.year : ''}</small>
+      </div>
+      <span className="scores69">
+        {score != null && <b className="num">{fmt1(score)}</b>}
+        {mine != null && <span className="tag on9">{t('stats.youRated', { score: fmt1(mine) })}</span>}
+      </span>
+    </div>
   );
 }
 
@@ -161,28 +168,98 @@ function foldSearch(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").trim();
 }
 
+const filters = {
+  all: 'home.filterAll', people: 'discover.people', artists: 'discover.artistsHeading', albums: 'discover.albumsHeading',
+} as const;
+type Filter = keyof typeof filters;
+
+function Discovery() {
+  const { t, me } = useApp();
+  const recent = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0');
+  const picks = (recent.data?.reviews ?? []).filter(r => r.review?.trim()).slice(0, 3);
+  const loaded = useAlbums(picks.map(r => r.albumId));
+  const readable = picks.filter(r => loaded.some(a => a.id === r.albumId));
+  return <div className="discovery69">
+    {readable.length > 0 && <Shelf title={t('discover.reviewsWorthReading')} className="picks69">{readable.map(r => <ReviewCard key={r.albumId + r.user.id} {...r} />)}</Shelf>}
+    <FanClubReleases />
+    <PopularNowSection genre="all" />
+    <DeferredSection screen="discover" warmUrl="/api/rising"><RisingArtists /></DeferredSection>
+    <DeferredSection screen="discover"><TopRatedShelf genre="all" /></DeferredSection>
+    <DeferredSection screen="discover" warmUrl={`/api/concerts${me?.region ? '?country=' + encodeURIComponent(me.region) : ''}`}><ConcertsFeed /></DeferredSection>
+    <DeferredSection screen="discover" warmUrl="/api/fanclubs?suggest=0"><FanClubsForYou /></DeferredSection>
+    <DeferredSection screen="discover"><ComingSoon /></DeferredSection>
+  </div>;
+}
+
 export function DiscoverScreen(_props: { device: Device }) {
   const { t, me, state, albums, albumRatings, setSearchQuery } = useApp();
   const [peopleResult, setPeopleResult] = useState<{ query: string; attempt: number; results: PersonResult[] | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [library, setLibrary] = useState<{ query: string; status: 'results' | 'empty' | 'unavailable' } | null>(null);
-
+  const [searching, setSearching] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
   const query = state.searchQuery;
   const inputRef = useRef<HTMLInputElement>(null);
+  const browseY = useRef(0);
+  const positions = useRef<Partial<Record<Filter, number>>>({});
+  const pendingY = useRef<number | null>(null);
   const active = state.activeScreen === 'discover';
-  useEffect(() => { if (active && !inputRef.current?.value) inputRef.current?.focus({ preventScroll: true }); }, [active]);
+  const rail = useTabRail<HTMLDivElement>(filter, active && searching);
+  // Screen-level history remains owned by AppShell. Only restore local switches here.
+  useLayoutEffect(() => {
+    if (!active || pendingY.current === null) return;
+    window.scrollTo({ top: pendingY.current, behavior: 'instant' });
+    pendingY.current = null;
+  }, [active, searching, query, filter]);
+  const start = () => {
+    if (!searching) {
+      browseY.current = window.scrollY;
+      // The query stays in memory, never in the URL or history payload.
+      const snapshot = window.history.state;
+      if (snapshot?.activeScreen === 'discover' && !snapshot.searchOpen) {
+        window.history.pushState({ activeScreen: 'discover', hmoDepth: (snapshot.hmoDepth ?? 0) + 1, searchOpen: true }, '', location.href);
+      }
+      pendingY.current = positions.current[filter] ?? 0;
+      setSearching(true);
+    }
+  };
+  const change = (text: string) => {
+    positions.current = {};
+    pendingY.current = 0;
+    setSearchQuery(text);
+  };
+  useEffect(() => {
+    if (!active) return;
+    const restore = (event: PopStateEvent) => {
+      if (event.state?.activeScreen !== 'discover') return;
+      const open = !!event.state.searchOpen;
+      inputRef.current?.blur();
+      if (!open) positions.current[filter] = window.scrollY;
+      pendingY.current = open ? positions.current[filter] ?? 0 : browseY.current;
+      setSearching(open);
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [active, filter]);
+  const close = () => {
+    inputRef.current?.blur();
+    if (window.history.state?.searchOpen) window.history.back();
+    else {
+      pendingY.current = browseY.current;
+      setSearching(false);
+    }
+  };
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
-  const showLive = active && q.length >= 2;
+  const showLive = q.length >= 2;
 
   useEffect(() => {
-    if (!showLive) return;
+    if (!active || !searching || !showLive) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       cachedJson<PersonResult[]>(`/api/users/search?q=${encodeURIComponent(q)}`)
         .then(results => { if (!cancelled) setPeopleResult({ query: q, attempt, results }); });
     }, 220);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [q, showLive, attempt]);
+  }, [active, searching, q, showLive, attempt]);
 
 
   const albumResults = useMemo(() => {
@@ -198,75 +275,82 @@ export function DiscoverScreen(_props: { device: Device }) {
   }, [albums, q, showLive]);
 
   const artistResults = useMemo(() => {
-    if (!q) return [];
-    const byName = new Map<string, { name: string; sum: number; count: number }>();
+    if (!showLive) return [];
+    const term = foldSearch(q);
+    const byName = new Map<string, { name: string; id?: string | null; sum: number; count: number }>();
     for (const a of albums) {
       const key = a.artist.toLowerCase();
-      const entry = byName.get(key) || { name: a.artist, sum: 0, count: 0 };
+      const entry = byName.get(key) || { name: a.artist, id: a.artistId, sum: 0, count: 0 };
       const r = albumRatings[a.id];
       if (r) { entry.sum += r.avg; entry.count += 1; }
       byName.set(key, entry);
     }
     return [...byName.values()]
-      .filter((e) => foldSearch(e.name).includes(foldSearch(q)))
-      .map((e) => ({ name: e.name, avg: e.count ? e.sum / e.count : null }))
+      .filter((e) => foldSearch(e.name).includes(term))
+      .map((e) => ({ name: e.name, id: e.id, avg: e.count ? e.sum / e.count : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [albums, albumRatings, q, showLive]);
 
   if (!me) return null;
 
-  const libraryStatus = library?.query === q ? library.status : null;
   const currentPeople = peopleResult?.query === q && peopleResult.attempt === attempt ? peopleResult : null;
   const people = currentPeople?.results ?? [];
-  const peopleFailed = currentPeople !== null && currentPeople.results === null;
-  const stillLoading = currentPeople === null || libraryStatus === null;
-  const hasAlbums = albumResults.length > 0;
-  const hasArtists = artistResults.length > 0;
-  const hasPeople = people.length > 0;
-  const hasMb = libraryStatus === 'results';
-  const anyResults = hasAlbums || hasArtists || hasPeople || hasMb;
-  const showNothingFound = showLive && !stillLoading && !anyResults && !peopleFailed && libraryStatus === 'empty';
+  const users = filter === 'all' || filter === 'people';
+  const artists = filter === 'all' || filter === 'artists';
+  const records = filter === 'all' || filter === 'albums';
+  const hasLocal = (records && albumResults.length > 0) || (artists && artistResults.length > 0) || (users && people.length > 0);
+  const empty = !hasLocal && (!users || currentPeople?.results != null) && <div className="notice47" role="status">
+    <MascotIcon /><h3>{t('discover.nothingFoundTitle')}</h3>
+    <p>{filter === 'all' ? t('discover.nothingFoundDesc', { query: query.trim() }) : query.trim()}</p>
+  </div>;
 
   return (
-    <section className="search53">
-      <h1>{t('discover.searchAria')}</h1>
-      <div className="search54field" role="search">
-        <CompassSearchIcon />
-        <input ref={inputRef} className="search54input" enterKeyHint="search" type="search" maxLength={120} placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={query} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-        {query && <button className="search54clear" type="button" aria-label={t('track.clear')} onClick={() => { setSearchQuery(''); inputRef.current?.focus(); }}><CloseIcon /></button>}
+    <section className="search69" onKeyDown={event => {
+      if (searching && event.key === 'Escape' && !event.nativeEvent.isComposing) { event.preventDefault(); close(); }
+    }}>
+      <h1 className="sr">{t('discover.searchAria')}</h1>
+      <div className="bar69" role="search">
+        <div className="line69">
+          {searching && <button className="back47" aria-label={t('artist.back')} onClick={close}><i className="arr47" /></button>}
+          <div className="search54field">
+            <CompassSearchIcon />
+            <input ref={inputRef} className="search54input" enterKeyHint="search" type="search" maxLength={120}
+              autoComplete="off" autoCapitalize="none" spellCheck={false} onFocus={start}
+              placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={searching ? query : ''}
+              onChange={e => change(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
+            {searching && query && <button className="search54clear" type="button" aria-label={t('track.clear')}
+              onMouseDown={e => e.preventDefault()} onClick={() => { change(''); inputRef.current?.focus(); }}><CloseIcon /></button>}
+          </div>
+        </div>
+        {searching && <div className="filters69" ref={rail} role="group" aria-label={t('discover.searchAria')}>
+          {(Object.keys(filters) as Filter[]).map(key => <button key={key} aria-pressed={key === filter} onClick={() => {
+            if (filter === key) return;
+            positions.current[filter] = window.scrollY;
+            pendingY.current = positions.current[key] ?? 0;
+            setFilter(key);
+          }}>{t(filters[key])}</button>)}
+        </div>}
       </div>
-
-      {showLive ? (
-        <>
-          {hasAlbums && (
-            <>
-              <h2>{t('discover.albumsHeading')}</h2>
-              <div className="tile">{albumResults.slice(0, 12).map((a) => <AlbumRow key={a.id} album={a} />)}</div>
-            </>
-          )}
-          {hasArtists && (
-            <>
-              <h2 style={{ marginTop: 26 }}>{t('discover.artistsHeading')}</h2>
-              <div className="tile t-soft2">{artistResults.map((a) => <ArtistChip key={a.name} name={a.name} avg={a.avg} />)}</div>
-            </>
-          )}
-          {hasPeople && (
-            <>
-              <h2 style={{ marginTop: 26 }}>{t('discover.people')}</h2>
-              <div className="tile">{people.map((p) => <PersonRow key={p.id} person={p} />)}</div>
-            </>
-          )}
-          <LiveLibrarySearch key={q} query={q} onResult={status => setLibrary({ query: q, status })} quietError={hasAlbums || hasArtists || hasPeople} />
-          {peopleFailed && !stillLoading && <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t("discover.people")} · {t("crash.retry")}</button>}
-          {showNothingFound && (
-            <div className="notice47" role="status">
-              <MascotIcon />
-              <h3>{t('discover.nothingFoundTitle')}</h3>
-              <p>{t('discover.nothingFoundDesc', { query: query.trim() })}</p>
-            </div>
-          )}
-        </>
-      ) : null}
+      <div hidden={searching}><Discovery /></div>
+      {searching && !showLive && <p className="hint69" role="status">{t('discover.minimum')}</p>}
+      {searching && showLive && <div className="results69">
+        {users && people.length > 0 && <section>
+          <h2>{t('discover.people')}</h2>
+          <div className="people69">{people.map(p => <PersonRow compact key={p.id} person={p} />)}</div>
+        </section>}
+        {users && !currentPeople && <p role="status">{t('discover.people')} · {t('discover.searching')}</p>}
+        {users && currentPeople?.results === null && <div role="status">{t('discover.people')} · {t('generic.loadError')} <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t('crash.retry')}</button></div>}
+        {artists && artistResults.length > 0 && <section>
+          <h2>{t('discover.artistsHeading')}</h2>
+          <div className="artists69">{artistResults.map(a => <ArtistChip key={a.name} {...a} />)}</div>
+        </section>}
+        {records && albumResults.length > 0 && <section>
+          <h2>{t('discover.albumsHeading')}</h2>
+          <div className="records69">{albumResults.slice(0, 12).map(a => <AlbumRow key={a.id} album={a} />)}</div>
+        </section>}
+        <LiveLibrarySearch key={q} query={q} artists={artists} records={records} empty={empty} />
+      </div>}
     </section>
   );
 }

@@ -1106,6 +1106,7 @@ const de: Dict = {
   'groups.voteEnds': 'abstimmung bis {date}.',
   'groups.ratingsThisMonth': 'bewertungen diesen Monat',
   'discover.rankN': 'platz {n} der Charts',
+  'discover.minimum': 'mindestens 2 Zeichen eingeben',
   'discover.searchAria': 'suche',
   'catalog.sortAria': 'katalog sortieren',
   'liveSearch.albumType': 'album',

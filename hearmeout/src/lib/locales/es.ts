@@ -1106,6 +1106,7 @@ const es: Dict = {
   'groups.voteEnds': 'votación hasta el {date}.',
   'groups.ratingsThisMonth': 'valoraciones este mes',
   'discover.rankN': 'n.º {n} en la lista',
+  'discover.minimum': 'escribe al menos 2 caracteres',
   'discover.searchAria': 'buscar',
   'catalog.sortAria': 'ordenar catálogo',
   'liveSearch.albumType': 'álbum',

@@ -3437,3 +3437,88 @@ html:has(.rd .dialog68[open]){overflow:hidden}
 .rd .swap37 .music36-options .ic-plus{clip-path:polygon(43% 8%,57% 8%,57% 43%,92% 43%,92% 57%,57% 57%,57% 92%,43% 92%,43% 57%,8% 57%,8% 43%,43% 43%)}
 .rd .swap37 .swap37-form{border:none;border-radius:20px;outline:none}
 .rd .swap37 .swap37-form :is(input,textarea){font-size:16px;border-color:color-mix(in srgb,var(--fg) 45%,transparent)}
+
+/* HMO-04 · Discovery and scoped search results */
+.rd .search69{min-width:0;--search-sub:color-mix(in srgb,var(--fg) 74%,var(--bg))}
+.rd .bar69{position:sticky;top:var(--shell-header);z-index:9;background:var(--bg);padding-block:10px 12px;margin-bottom:12px}
+.rd .bar69::before{content:"";position:absolute;inset:0 -16px;background:inherit;z-index:-1}
+.rd .line69{display:flex;align-items:center;gap:8px}
+.rd[data-view=discover] .bar69 .search54field{position:static;flex:1;min-width:0;min-height:52px;margin:0;border-radius:28px;border:2px solid transparent;gap:8px;padding:2px 4px 2px 14px;background:var(--paper)}
+.rd[data-view=discover] .bar69 .search54field:focus-within{box-shadow:none;border-color:var(--fg)}
+.rd .bar69 .search54input{caret-color:var(--fg)}
+.rd .bar69 .search54input::placeholder{color:var(--search-sub);opacity:1}
+.rd .bar69 .back47,.rd .bar69 .search54clear{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--fg);background:var(--paper)}
+.rd .bar69 .search54clear{background:var(--bg)}
+.rd .bar69 .search54clear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.rd .bar69 .search54field:has(.search54clear){grid-template-columns:22px minmax(0,1fr) 44px}
+.rd .filters69{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0 0}
+.rd .filters69 button{flex:none;min-height:44px;border-radius:24px;padding:0 16px;font:var(--type-action);color:var(--search-sub);background:var(--paper)}
+.rd .filters69 button[aria-pressed=true]{color:var(--pure-black);background:var(--solid-green)}
+.rd .filters69 button:focus-visible{outline-offset:-4px!important}
+.rd .discovery69,.rd .results69{display:grid;grid-template-columns:minmax(0,1fr);gap:30px}
+.rd .discovery69 :is(.sh14,.sec),.rd .results69 section{min-width:0;margin:0}
+.rd .discovery69 .sh14>.hd{margin:0 0 14px}
+.rd .discovery69 .hd h2,.rd .results69 h2{margin:0;font:var(--type-section);letter-spacing:-.035em;text-wrap:balance}
+.rd .results69 h2{margin-bottom:14px}
+.rd .discovery69 .defer35:empty{display:none}
+.rd .picks69 .sr14>.rvc15{width:min(390px,calc(100vw - 46px));flex:none;margin:0}
+.rd .picks69 .sr14>.rvc15:only-child{width:min(620px,calc(100vw - 32px))}
+.rd .hint69,.rd .failure69{margin:4px 0;color:var(--search-sub);font:var(--type-note);overflow-wrap:anywhere}
+.rd .failure69{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.rd .results69 .notice47{overflow-wrap:anywhere}
+.rd .people69,.rd .artists69{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
+.rd .people69 .row,.rd .people69 .rowlink{display:flex;flex-direction:column;align-items:center;justify-content:start;gap:8px;min-width:0;text-align:center;padding:0;margin:0;border:none;color:var(--fg)}
+.rd .people69 .rowlink,.rd .people69 .g{width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px}
+.rd .people69 .rowlink .dot{width:min(100%,132px);height:auto;aspect-ratio:1;border-radius:43%;background-size:cover;background-position:center;display:grid;place-items:center;margin-bottom:4px}
+.rd .people69 .dot:not(.cover-fallback) svg,.rd .people69 .dot .fallback-letter{display:none}
+.rd .people69 .rowlink .dot.cover-fallback{color:var(--fg);background:color-mix(in srgb,var(--fg) 12%,var(--bg))}
+.rd .record69 .cov.cover-fallback{color:var(--fg);background:var(--bg)}
+.rd .people69 .g>*{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd .people69 .g b{font:700 15px/1.2 var(--font-body)}
+.rd .people69 .g small,.rd .record69 small{font:var(--type-note);color:var(--search-sub);opacity:1}
+.rd .people69 .row :is(.tag,.btn){max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:13px;border-radius:22px}
+.rd .people69 .row .btn{min-height:44px;padding:6px 10px!important}
+.rd .artists69 .ac23{min-width:0;width:100%;max-width:none}
+.rd .artists69 .at b{overflow-wrap:anywhere;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;line-height:1.16}
+.rd .artists69 .ac23 .at{padding:10px}
+.rd .people69 .rowlink{align-content:start}
+.rd .people69 .rowlink .g b{white-space:nowrap;display:block;width:100%;text-align:center}
+.rd .artists69+.records69{margin-top:16px}
+.rd .records69{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.rd .results69 .record69{display:flex!important;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;background:var(--paper);color:var(--fg);border-radius:18px;text-align:left;width:100%;min-width:0}
+.rd .records69 .record69{position:relative}
+.rd .record69 .title69{text-align:left;color:inherit;overflow-wrap:anywhere}
+.rd .record69 .title69::after{content:"";position:absolute;inset:0;border-radius:18px}
+.rd .record69 .arl{position:relative;max-width:100%}
+.rd .scores69{display:grid;justify-items:end;gap:3px}
+.rd .scores69:empty{display:none}
+.rd .record69 .cov,.rd .letter69{width:48px;height:48px;flex:none;border-radius:10px}
+.rd .letter69{display:grid;place-items:center;background:var(--bg);font:var(--type-section)}
+.rd .record69 .g{min-width:0;flex:1;display:grid;gap:4px;overflow-wrap:anywhere}
+.rd .record69 .g b{font:700 17px/1.22 var(--font-body);letter-spacing:-.012em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rd .record69 .num{font:800 21px/1 var(--font-display)}
+.rd .record69 .tag{font-size:12px;white-space:normal;max-width:75px}
+.rd .record69[aria-busy=true]{opacity:.65}
+html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-inset-top,0px))}
+@media(max-width:899px){
+  .rd[data-view=discover] main{padding-top:0}
+  .rd .bar69{top:0;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  .rd .filters69 button{padding-inline:13px}
+}
+@media(max-width:359px){
+  .rd .people69,.rd .artists69{gap:14px 7px}
+  .rd .artists69{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rd .filters69 button{font-size:14px;padding-inline:11px}
+  .rd .results69 .record69{gap:8px;padding:9px}
+}
+@media(min-width:600px){
+  .rd .people69,.rd .artists69{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:20px 14px}
+  .rd .records69{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:10px}
+}
+@media(min-width:900px){
+  .rd .search69 .line69{max-width:760px}
+  .rd .discovery69{gap:38px}
+  .rd .picks69 .sr14{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
+  .rd .picks69 .sr14>.rvc15{width:100%;min-width:0;max-width:620px}
+  html:has(.rd[data-view=discover]){scroll-padding-top:214px}
+}

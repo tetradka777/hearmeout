@@ -1112,6 +1112,7 @@ const en = {
   'groups.voteEnds': 'voting closes {date}.',
   'groups.ratingsThisMonth': 'ratings this month',
   'discover.rankN': '#{n} in the chart',
+  'discover.minimum': 'type at least 2 characters to search',
   'discover.searchAria': 'search',
   'catalog.sortAria': 'sort catalog',
   'liveSearch.albumType': 'album',
