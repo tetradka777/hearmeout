@@ -41,6 +41,7 @@ const MatchScreen = dynamic(loadMatchScreen);
 const GroupsScreen = dynamic(loadGroupsScreen);
 const GroupScreen = dynamic(loadGroupScreen);
 const DiscoverScreen = dynamic(loadDiscoverScreen);
+const EditProfileScreen = dynamic(() => import("./screens/EditProfileScreen").then(m => m.EditProfileScreen));
 const ProfileSettingsScreen = dynamic(() => import("./screens/ProfileSettingsScreen").then(m => m.ProfileSettingsScreen));
 const NotificationsScreen = dynamic<{ device: Device }>(() => import("./screens/NotificationsScreen").then(m => m.NotificationsScreen));
 const SettingsScreen = dynamic(loadSettingsScreen);
@@ -67,6 +68,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'group', Component: GroupScreen },
   { name: 'concerts', Component: ConcertsScreen },
   { name: 'discover', Component: DiscoverScreen },
+  { name: 'editProfile', Component: EditProfileScreen },
   { name: 'profileSettings', Component: ProfileSettingsScreen },
   { name: 'settings', Component: SettingsScreen },
   { name: 'notifications', Component: NotificationsScreen },

@@ -20,9 +20,7 @@ import { useNearViewport } from '@/lib/useNearViewport';
 
 type Person = { id?: string; name: string; avatarUrl: string | null };
 
-// The card the feed and reviews share: the palette's ink with a glow of
-// the cover in one corner, who and when on top, the content, and at the
-// foot comments / reactions and a round "open" button.
+// Shared feed, review and concert frame. Only the background samples the cover.
 export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra, solid = false }: {
   cover?: string | null; head: ReactNode; right?: ReactNode; children: ReactNode; onOpen?: () => void; footLeft?: ReactNode; className?: string;
   // "open →" as words (the review card) instead of the round button.
@@ -34,11 +32,11 @@ export function DarkCard({ cover, head, right, children, onOpen, footLeft, class
   const { t } = useApp();
   const [ref, near] = useNearViewport<HTMLElement>();
   const picture = near ? cover : null;
-  const material = useImageMaterial(picture, true, solid ? undefined : 'blur');
+  const material = useImageMaterial(solid ? picture : null);
   return (
     <article
       ref={ref}
-      className={`dkc13 t-material58 material60dark ${solid ? 'material60solid' : 'material60blur'} ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
+      className={`dkc13 t-material58 material60dark ${solid ? 'material60solid' : 'material60blur artwork71'} ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
       style={{ ...blurStyle(solid ? null : picture, 300), ...material.style }}
       data-material-pending={material.pending || undefined}
       // The whole card opens it; its own buttons and links (and windows
@@ -190,11 +188,9 @@ export function Shelf({ title, sub, right, top, children, onMore, done = true, c
 export function AlbumShelfCard({ cover, title, artist, artistId, albumId, meta, badge, score, onClick }: {
   cover?: string | null; title: string; artist: string; artistId?: string | null; albumId?: string | null; meta?: ReactNode; badge?: ReactNode; score?: number | null; onClick: () => void;
 }) {
-  const [ref, near] = useNearViewport<HTMLDivElement>();
-  const { style } = useImageMaterial(cover, near, 'photo');
   // The cover is the card; all metadata stays in its lower text zone.
   return (
-    <div ref={ref} className="ab23 material60caption" style={style}>
+    <div className="ab23 material60caption">
       <button className="im" onClick={onClick} aria-label={title}>
         <CoverArt url={cover ?? undefined} fallbackLetter={artist[0] || '?'} className="cov" px={200} />
       </button>
@@ -217,7 +213,7 @@ export function ArtistShelfCard({ name, id, photo: known, sub, onClick, action }
   const looked = useArtistPhoto(name, false, id);
   const photo = known || looked || null;
   const [ref, near] = useNearViewport<HTMLDivElement>();
-  const { style } = useImageMaterial(photo, near, 'photo');
+  const style = blurStyle(near ? photo : null, 200);
   return (
     <div ref={ref} className="ac23 t-material58" style={style}>
       <div className="apw">

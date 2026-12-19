@@ -22,10 +22,10 @@ const destinations: { screen: ScreenName; label: TranslationKey; icon?: ReactNod
   { screen: 'catalog', label: 'nav.home', icon: <HomeIcon />, details: ['concerts', 'notifications'] },
   { screen: 'groups', label: 'nav.social', icon: <GroupsIcon />, details: ['match', 'friend', 'group', 'fanclub', 'swap'] },
   { screen: 'discover', label: 'discover.searchAria', icon: <CompassSearchIcon />, details: ['artist'] },
-  { screen: 'profile', label: 'nav.profile', details: ['settings', 'profileSettings', 'diary', 'later', 'stats'] },
+  { screen: 'profile', label: 'nav.profile', details: ['settings', 'editProfile', 'profileSettings', 'diary', 'later', 'stats'] },
 ];
 const titles: Partial<Record<ScreenName, TranslationKey>> = {
-  notifications: 'notify.title', settings: 'settings.title', profileSettings: 'sound.profileSettings',
+  notifications: 'notify.title', settings: 'settings.title', editProfile: 'profile.editBtn', profileSettings: 'sound.profileSettings',
   history: 'history.title', diary: 'diary.title', swap: 'swap.title', later: 'nav.later',
   concerts: 'concerts.title', stats: 'nav.stats', match: 'nav.match',
 };
@@ -149,7 +149,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
           {navigation(false)}
         </nav>}
         <div className="topr">
-          {!inbox && <button className="rate65" onClick={() => openAlbum(state.currentAlbumId)}>{t('nav.rate')}</button>}
+          {!inbox && screen !== 'editProfile' && <button className="rate65" onClick={() => openAlbum(state.currentAlbumId)}>{t('nav.rate')}</button>}
           {add}
           <TopButtons />
         </div>

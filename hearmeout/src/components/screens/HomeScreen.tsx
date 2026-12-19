@@ -11,7 +11,7 @@ import { ActiveSwapCard } from '../AlbumSwapCards';
 import { ChristmasSection } from '../ChristmasSection';
 
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { blurStyle, useImageMaterial, useMediaSurface } from '@/lib/imageColor';
+import { blurStyle, useImageMaterial } from '@/lib/imageColor';
 import { useTabRail } from '@/lib/useTabRail';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
 import { AlbumShelfCard, CardWho, DarkCard, ReviewCard, Shelf } from '../ui/SuperCards';
@@ -287,11 +287,10 @@ function DayTile() {
     const key = s.albumId || s.cover || s.title;
     if (!covers.some((c) => c.key === key)) covers.push({ key, cover: s.cover, albumId: s.albumId, title: s.title, artist: s.artist });
   }
-  const material = useMediaSurface(covers[0]?.cover, 300);
   if (!showListeningDay(r, today)) return null;
   return (
     // The day over its covers, blurred (the first one), white text.
-    <div className="tile day13 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined}>
+    <div className="tile day13 t-material58 material60dark material60blur artwork71" style={blurStyle(covers[0]?.cover, 300)}>
       <div className="hd10"><h2 style={{ margin: 0 }}>{t('home.daySoFar')}</h2></div>
       {/* The same three numbers as the recap's strip. */}
       <div className="st15">
@@ -348,7 +347,7 @@ function TrendingSection() {
       {known.map(({ id, album }) => {
         const x = list.find((y) => y.albumId === id)!;
         return (
-          <AlbumShelfCard key={id} cover={spotifyCovers[album.id] || album.cover} title={album.title} artist={album.artist} artistId={album.artistId} score={x.avg} meta={t('home.trendingFriends', { n: x.count })} onClick={() => openAlbum(album.id)} />
+          <AlbumShelfCard key={id} cover={spotifyCovers[album.id] || album.cover} title={album.title} artist={album.artist} artistId={album.artistId} score={x.avg} onClick={() => openAlbum(album.id)} />
         );
       })}
     </Shelf>

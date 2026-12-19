@@ -6,7 +6,7 @@ import { LoopRow } from './LoopRow';
 import { CoverArt } from './CoverArt';
 import { ArtistName } from './ArtistName';
 import { Initial } from './Initial';
-import { tintStyle, useImageColor, useImageMaterial } from '@/lib/imageColor';
+import { tintStyle, useImageColor } from '@/lib/imageColor';
 import { useNearViewport } from '@/lib/useNearViewport';
 import { fmt1 } from '@/lib/numberFormat';
 
@@ -34,14 +34,11 @@ export function CoverWall({ items, small, row, loop }: { items: WallItem[]; smal
   );
 }
 
-// One cover as the whole card, the title and artist over its lower part
-// (like the album shelf cards, .ab23), the score in a small pill above them.
+// Use the same two-line artwork footer as AlbumShelfCard.
 function WallCell({ it, small }: { it: WallItem; small?: boolean }) {
-  const [ref, near] = useNearViewport<HTMLDivElement>();
-  const { style } = useImageMaterial(it.cover, near, 'photo');
   return (
-    <div ref={ref} className="it wall28">
-      <div className="it ow23 material60caption" style={style}>
+    <div className="it wall28">
+      <div className="it ow23 material60caption">
       <button className="im" onClick={it.onClick} aria-label={it.title} disabled={!it.onClick}>
         <CoverArt url={it.cover ?? undefined} fallbackLetter={(it.artist || it.title)[0] || '?'} className="cov" px={small ? 120 : 190} />
       </button>

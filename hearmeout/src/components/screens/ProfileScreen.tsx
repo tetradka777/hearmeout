@@ -429,28 +429,11 @@ function FriendsTab() {
 }
 
 export function ProfileScreen(_props: { device: Device }) {
-  const { t, language, me, myRatings, updateProfileName, updateProfileHandle, showScreen, friendRequests, state } = useApp();
+  const { t, language, me, myRatings, showScreen, friendRequests, state } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
   const closeAvatar = useCallback(() => setViewingAvatar(false), []);
-  const [editing, setEditing] = useState(false);
-  const nameInput = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const field = nameInput.current;
-    if (!field) return;
-    let width = 0;
-    const measure = () => {
-      if (!field.clientWidth) return;
-      field.style.height = 'auto'; field.style.height = field.scrollHeight + 'px';
-    };
-    measure();
-    const observer = new ResizeObserver(() => {
-      if (field.clientWidth && field.clientWidth !== width) { width = field.clientWidth; measure(); }
-    });
-    observer.observe(field);
-    return () => observer.disconnect();
-  }, [me?.name, editing]);
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'profile' && !!me);
   const jump = useRef(false);
   const selectTab = (next: ProfileTab, pin = false) => {
@@ -488,42 +471,12 @@ export function ProfileScreen(_props: { device: Device }) {
   return (
     <div className="profile63">
       <ProfileMast name={me.name}>
-        <button className="photo70" onClick={() => setViewingAvatar(true)} aria-label={t(editing ? 'profile.changePhoto' : 'profile.viewPhoto')}>
+        <button className="photo70" onClick={() => setViewingAvatar(true)} aria-label={t('profile.viewPhoto')}>
           <span className="avt lgA" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
-          {editing && <small>{t('profile.changePhoto')}</small>}
         </button>
         <div className="bio70">
-          {editing ? <div className="fields70">
-            <h1 className="sr">{me.name}</h1>
-            <label className="sr" htmlFor="pname">{t('profile.displayName')}</label>
-            <textarea
-              className="name70"
-              id="pname"
-              rows={1}
-              ref={nameInput}
-              onChange={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = event.currentTarget.scrollHeight + 'px'; }}
-              maxLength={24}
-              defaultValue={me.name}
-              key={`n-${me.name}`}
-              onBlur={async (e) => { if (e.target.value.trim() !== me.name && !(await updateProfileName(e.target.value))) e.target.value = me.name; }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-            />
-            <div className="handle70">
-              <span>@</span>
-              <label className="sr" htmlFor="phandle">{t('friends.handleLabel')}</label>
-              <input
-                id="phandle"
-                maxLength={20}
-                defaultValue={handle}
-                key={`h-${handle}`}
-                onBlur={async (e) => { if (e.target.value.trim() !== handle && !(await updateProfileHandle(e.target.value))) e.target.value = handle; }}
-                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-              />
-            </div>
-          </div> : <>
-            <span className="handle70">@{handle}</span>
-            <h1 className="name70">{me.name}</h1>
-          </>}
+          <span className="handle70">@{handle}</span>
+          <h1 className="name70">{me.name}</h1>
           <p className="since70">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
         </div>
         <dl className="metrics70">
@@ -542,14 +495,8 @@ export function ProfileScreen(_props: { device: Device }) {
             {incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
             <i className="ic ic-chev" aria-hidden="true" />
           </button>
-          <button type="button" aria-expanded={editing} onClick={() => setEditing(v => !v)}>
-            {t(editing ? 'queue.close' : 'profile.editBtn')}
-          </button>
+          <button type="button" onClick={() => showScreen('editProfile')}>{t('profile.editBtn')}</button>
         </div>
-        {editing && <div className="links70">
-          <button type="button" onClick={() => showScreen('profileSettings')}>{t('sound.soundtrack')}</button>
-          <a href={`/u/${handle}`} target="_blank" rel="noreferrer">{t('profile.previewPublicPage')}</a>
-        </div>}
       </ProfileMast>
 
       {viewingAvatar && <AvatarViewer onClose={closeAvatar} />}
@@ -653,7 +600,6 @@ function ProfileOnRepeat() {
       <div className="g3">
         {repeated.slice(0, 4).map((s, i) => (
           <button key={`${s.title}-${i}`} onClick={() => s.albumId && openAlbum(s.albumId)}>
-            <span className="rn">{i + 1}</span>
             <CoverArt url={s.cover ?? undefined} fallbackLetter={s.artist[0] || '?'} className="cov" px={160} style={{ width: '100%', aspectRatio: '1' }} />
             <b>{s.title}</b>
             <small>{s.artist}</small>

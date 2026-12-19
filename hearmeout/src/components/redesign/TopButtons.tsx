@@ -8,6 +8,7 @@ import { BellIcon, GearIcon } from './icons';
 export function TopButtons() {
   const { t, me, showScreen, notifications, state } = useApp();
   if (!me) return null;
+  if (state.activeScreen === 'editProfile') return <button className="save71" form="edit71" type="submit">{t('top4.save')}</button>;
   if (state.activeScreen === 'friend') return null;
   if (state.activeScreen === 'group') {
     const jump = (id: string) => {
