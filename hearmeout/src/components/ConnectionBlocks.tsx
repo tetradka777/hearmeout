@@ -90,6 +90,7 @@ export function ConnectionRows({ onboarding = false }: { onboarding?: boolean })
   const { t, me, syncSpotify, onSpotifyConnected, showToast } = useApp();
   if (!me) return null;
   const disconnect = async () => {
+    if(!window.confirm('Stop Spotify sync and request deletion of data covered by this connection? You can also revoke access in Spotify.'))return;
     const res = await fetch('/api/auth/spotify', { method: 'DELETE' });
     if (!res.ok) { showToast(t('settings.disconnectFailed')); return; }
     await onSpotifyConnected();
@@ -110,7 +111,7 @@ export function ConnectionRows({ onboarding = false }: { onboarding?: boolean })
             <div className="g"><b>{c.name}</b><br /><small className="muted" style={{ fontWeight: 600 }}>{c.soon ? t('settings.comingSoon') : on ? t('settings.connected') : t('settings.notConnected')}</small></div>
             {c.soon ? <button className="btn ghost" disabled>{t('settings.soon')}</button>
               : on ? (onboarding ? null : <div className="acts"><button className="btn ghost" onClick={() => syncSpotify()}>{t('profile.syncNow')}</button><button className="btn ghost" onClick={disconnect}>{t('settings.disconnect')}</button></div>)
-              : <a className="btn" href="/api/auth/spotify">{t('settings.connect')}</a>}
+              : <a className="btn" href="/api/auth/spotify" onClick={e=>{if(!window.confirm('Continue to Spotify? HearMeOut will store access tokens and sync recent plays for listening history and music features. Disconnecting stops future sync but does not erase existing imports.'))e.preventDefault()}}>{t('settings.connect')}</a>}
           </div>
         );
       })}

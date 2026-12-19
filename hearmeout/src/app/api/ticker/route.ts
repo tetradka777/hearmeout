@@ -56,8 +56,8 @@ export async function GET(request: NextRequest) {
     }
     const body: TickerNewsResponse = { items };
     return NextResponse.json(body);
-  } catch (err) {
-    console.error('ticker news:', err);
+  } catch {
+    console.error('ticker unavailable');
     return NextResponse.json({ items: [] } satisfies TickerNewsResponse);
   }
 }

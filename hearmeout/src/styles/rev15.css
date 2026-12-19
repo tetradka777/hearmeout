@@ -3893,3 +3893,26 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 @media(max-width:899px) and (max-height:520px){
   .rd[data-view=discover]:has(.search54input:focus) .dock24{display:none}
 }
+
+/* HMO-08 • decisions, rights and document reading */
+.rd .trust80,.rd .check80{display:grid;min-width:0;gap:14px;color:var(--fg);overflow-wrap:anywhere;text-align:left}
+.rd .standalone80{width:min(100%,720px);margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(80px + env(safe-area-inset-bottom))}
+.rd .trust80 section,.rd .trust80 form,.rd .trust80 nav{display:grid;gap:10px;min-width:0}
+.rd .trust80 h1{font:780 clamp(30px,7vw,48px)/1.1 var(--font-display)}
+.rd .trust80 h2{font:720 23px/1.18 var(--font-display);margin-top:12px}
+.rd .trust80 p,.rd .trust80 label,.rd .check80 label{font:500 16px/1.55 var(--font-body);margin:0}
+.rd .trust80 .field{font-size:16px;max-width:100%;margin-top:6px}
+.rd .check80{border:0;padding:0;margin:16px 0}
+.rd .check80 legend{font-weight:750;margin-bottom:12px}
+.rd .check80 label{display:flex;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer}
+.rd .check80 input[type=checkbox]{appearance:auto;width:22px;height:22px;flex:none;margin:2px 0;accent-color:var(--pick)}
+.rd .trust80 a,.rd .check80 a,.rd a.legal80,.rd .trust80 summary{display:flex;align-items:center;color:inherit;font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.rd .trust80 nav a{padding:10px 16px;background:var(--paper);border-radius:16px;text-decoration:none}
+.rd details.trust80{display:block}
+.rd .trust80 :is(a,button,summary,input,select,textarea),.rd .check80 input{scroll-margin-block:150px}
+.rd .modal:has(.check80){max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-width:0;overscroll-behavior:contain}
+.rd .modalbg:has(.check80){grid-template-columns:minmax(0,1fr)}
+.rd :is(.trust80,.check80,.modal) :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rd .optional80{display:flex;gap:10px;font-size:15px;line-height:1.55;align-items:flex-start}
+.rd .optional80 input[type=checkbox]{width:22px;height:22px;appearance:auto;flex:none}
+.rd .setgrid .tile+.trust80{margin-top:14px}

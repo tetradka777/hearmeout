@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (existing) return NextResponse.json({ error: 'already_member' }, { status: 409 });
 
   const { error } = await admin.from('group_members').insert({ group_id: id, user_id: target.id });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   return NextResponse.json({ ok: true, user: { id: target.id, name: target.name, handle: target.handle, avatarUrl: target.avatar_url } });
 }

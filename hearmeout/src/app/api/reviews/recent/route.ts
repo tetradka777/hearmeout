@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     .not('review', 'is', null)
     .order('created_at', { ascending: false })
     .range(from, from + PAGE - 1);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const raw = data || [];
   const rows = raw.filter((r) => !r.is_private && typeof r.review === 'string' && r.review.trim());
   const privacy = await fetchPrivacy(admin, rows.map((r) => r.user_id as string));

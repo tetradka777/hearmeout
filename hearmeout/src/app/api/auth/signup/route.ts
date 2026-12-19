@@ -1,3 +1,5 @@
+import { approved, confirmed, edition } from '@/lib/legalPolicy';
+import { recordAcceptance } from '@/lib/acknowledgements';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { setCurrentUserId, hasSessionSecret } from '@/lib/identity';
@@ -8,6 +10,8 @@ import { clientIp, hit, underLimit } from '@/lib/rateLimit';
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
+  if (body?.edition !== edition || !confirmed(body?.choices)) return NextResponse.json({error:'review_required'}, {status:428});
+  if (!approved()) return NextResponse.json({error:'registration_paused'}, {status:503});
   const name = typeof body?.name === 'string' ? body.name.trim() : '';
   const password = typeof body?.password === 'string' ? body.password : '';
 
@@ -15,7 +19,7 @@ export async function POST(request: NextRequest) {
     console.error('signup: SESSION_SECRET is missing or shorter than 32 characters');
     return NextResponse.json({ error: 'server_config' }, { status: 500 });
   }
-  if (!name) return NextResponse.json({ error: 'name_required' }, { status: 400 });
+  if (name.length<2) return NextResponse.json({ error: 'name_required' }, { status: 400 });
   if (name.length > 24) return NextResponse.json({ error: 'name_length' }, { status: 400 });
   // A few new accounts per address per hour: enough for a household, not
   // for a script creating thousands.
@@ -46,21 +50,26 @@ export async function POST(request: NextRequest) {
     email_confirm: true,
   });
   if (authErr || !authData.user) {
-    console.error('signup: auth.createUser failed', authErr);
-    return NextResponse.json({ error: authErr?.message || 'signup_failed' }, { status: 500 });
+
+    return NextResponse.json({ error: 'signup_failed' }, { status: 500 });
   }
 
   const { data: created, error: insertErr } = await admin
     .from('users')
-    .insert({ name, handle, auth_user_id: authData.user.id, region: 'US' })
+    .insert({ name, handle, auth_user_id: authData.user.id, region: 'US', is_open_profile:false, discoverable:false, public_reviews:false, ratings_visible:false, share_live:false })
     .select('id, name, handle, avatar_url')
     .single();
   if (insertErr || !created) {
     await admin.auth.admin.deleteUser(authData.user.id);
-    console.error('signup: users insert failed', insertErr);
-    return NextResponse.json({ error: insertErr?.message || 'signup_failed' }, { status: 500 });
+
+    return NextResponse.json({ error: 'signup_failed' }, { status: 500 });
   }
 
+  if (!await recordAcceptance(created.id,'signup')) {
+    const cleanup=await admin.from('users').delete().eq('id',created.id);
+    if(!cleanup.error) await admin.auth.admin.deleteUser(authData.user.id);
+    return NextResponse.json({error:'signup_failed'},{status:503});
+  }
   hit(ipKey);
   await setCurrentUserId(created.id);
   return NextResponse.json({ id: created.id, name: created.name, handle: created.handle, avatarUrl: created.avatar_url });

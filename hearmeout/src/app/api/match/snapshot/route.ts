@@ -22,6 +22,6 @@ export async function POST(request: NextRequest) {
   const { error } = await admin
     .from('match_snapshots')
     .upsert({ user_id: userId, friend_id: friendId, pct, snapshot_date: new Date().toISOString().slice(0, 10) }, { onConflict: 'user_id,friend_id,snapshot_date' });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

@@ -1,4 +1,5 @@
 'use client';
+import { artStorage } from './artStorage';
 
 import { useEffect, useState } from 'react';
 
@@ -29,9 +30,9 @@ const keyOf = (name: string, id?: string | null) => (id ? `#${id}` : name.trim()
 function load(): Record<string, Entry> {
   if (store) return store;
   try {
-    store = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') as Record<string, Entry>;
+    store = JSON.parse(artStorage()?.getItem(STORE_KEY) || '{}') as Record<string, Entry>;
     // Older stores were keyed by name only.
-    for (const old of ['hmo-artist-photos-v1', 'hmo-artist-photos-v2', 'hmo-artist-photos-v3', 'hmo-artist-photos-v4', 'hmo-artist-photos-v5']) localStorage.removeItem(old);
+    for (const old of ['hmo-artist-photos-v1', 'hmo-artist-photos-v2', 'hmo-artist-photos-v3', 'hmo-artist-photos-v4', 'hmo-artist-photos-v5']) artStorage()?.removeItem(old);
   } catch { store = {}; }
   return store!;
 }
@@ -46,7 +47,7 @@ function save() {
       entries.sort((a, b) => b[1][1] - a[1][1]);
       store = Object.fromEntries(entries.slice(0, MAX_KEPT));
     }
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* storage full or blocked */ }
+    try { artStorage()?.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* storage full or blocked */ }
   }, 500);
 }
 

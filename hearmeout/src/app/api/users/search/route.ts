@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   if (!userId) return NextResponse.json({ error: 'not_registered' }, { status: 401 });
 
   const q = new URL(request.url).searchParams.get('q')?.trim() ?? '';
-  if (q.length < 2) return NextResponse.json([]);
+  if (q.length < 2 || q.length > 100) return NextResponse.json([]);
 
   // Two plain .ilike() queries (name, handle) with LIKE wildcards in the
   // query escaped, merged by id — instead of interpolating q into an .or()
@@ -21,11 +21,11 @@ export async function GET(request: NextRequest) {
     .select('id, name, handle, avatar_url')
     .ilike(column, pattern)
     .neq('id', userId)
-    .not('discoverable', 'is', false)
+    .eq('discoverable', true)
     .limit(10);
   const [byName, byHandle] = await Promise.all([query('name'), query('handle')]);
   const error = byName.error || byHandle.error;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const data = [...new Map([...(byName.data || []), ...(byHandle.data || [])].map((u) => [u.id as string, u])).values()].slice(0, 10);
 
   return NextResponse.json(

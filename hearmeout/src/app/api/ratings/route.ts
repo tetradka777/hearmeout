@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       },
       { onConflict: 'user_id,album_id' }
     );
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   // The community averages change: everyone's next read is fresh.
   clearAlbumSummary();
   forgetFeed(userId);

@@ -1,4 +1,8 @@
 'use client';
+import { Choices, emptyChoices } from './TrustCenter';
+import { chooseArt } from '@/lib/artStorage';
+import { confirmed } from '@/lib/legalPolicy';
+import { isStrongEnoughPassword } from '@/lib/authValidation';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
@@ -68,8 +72,10 @@ const INITIAL_AUTH = typeof window !== 'undefined' ? new URLSearchParams(window.
 
 export function RegisterModal() {
   const { t, registerWithPassword, loginWithPassword } = useApp();
-  const [authOpen, setAuthOpen] = useState<'register' | 'login' | null>(null);
+  const [authOpen, setAuthOpen] = useState<'register' | 'login' | null>(()=>INITIAL_AUTH === 'register' || INITIAL_AUTH === 'login' ? INITIAL_AUTH : null);
   const mode = authOpen ?? 'register';
+  const [remember,setRemember]=useState(false);
+  const [choices,setChoices]=useState(emptyChoices);
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
   const [password, setPassword] = useState('');
@@ -78,26 +84,35 @@ export function RegisterModal() {
   const [error2, setError2] = useState('');
   const clearErrors = () => { setError1(''); setError2(''); };
   const [submitting, setSubmitting] = useState(false);
-  const [pendingInviteName, setPendingInviteName] = useState<string | null>(null);
+  const [pendingInviteName] = useState<string | null>(() => {
+    try { return localStorage.getItem(PENDING_INVITE_KEY) ? localStorage.getItem(PENDING_INVITE_NAME_KEY) : null; }
+    catch { return null; }
+  });
 
-  // Arriving from an invite or public profile page's sign-up / sign-in
-  // buttons (/?auth=register|login): open that modal straight away, and
-  // say the friend request will follow (sent by AppContext after auth).
-  useEffect(() => {
-    if (INITIAL_AUTH === 'register' || INITIAL_AUTH === 'login') setAuthOpen(INITIAL_AUTH);
-    try {
-      if (localStorage.getItem(PENDING_INVITE_KEY)) setPendingInviteName(localStorage.getItem(PENDING_INVITE_NAME_KEY));
-    } catch { /* storage unavailable */ }
-  }, []);
+  useEffect(()=>{
+    if(!authOpen) return;
+    const dialog=document.querySelector<HTMLFormElement>('form[role="dialog"]');
+    dialog?.querySelector('input')?.focus({preventScroll:true});
+    function key(e:KeyboardEvent){
+      if(e.key==='Escape'){setAuthOpen(null);return}
+      if(e.key!=='Tab'||!dialog) return;
+      const items=dialog.querySelectorAll<HTMLElement>('input,button:not(:disabled),a[href]');
+      const first=items[0],last=items[items.length-1];
+      if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus()}
+      else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus()}
+    }
+    document.addEventListener('keydown',key);
+    return ()=>document.removeEventListener('keydown',key);
+  },[authOpen]);
 
   function mapError(err: unknown, fallback: TranslationKey): string {
     const code = err instanceof Error ? err.message : '';
     if (ERROR_KEY[code]) return t(ERROR_KEY[code]);
-    return code && code !== 'signup_failed' && code !== 'login_failed' ? `${t(fallback)} (${code})` : t(fallback);
+    return t(fallback);
   }
 
   // Same checks and messages as the prototype's doAuth(): name 2–24,
-  // password 8+, handle 3–20 of a-z 0-9 _. A wrong handle or password is
+  // password 15+, handle 3–20 of a-z 0-9 _. A wrong handle or password is
   // reported under the password field without saying which one was wrong.
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -106,7 +121,7 @@ export function RegisterModal() {
     if (mode === 'register') {
       const n = name.trim();
       if (n.length < 2 || n.length > 24) { setError1(t('register.nameLength')); ok = false; }
-      if (password.length < 8) { setError2(t('register.weakPassword')); ok = false; }
+      if (!isStrongEnoughPassword(password)) { setError2(t('register.weakPassword')); ok = false; }
     } else {
       const h = handle.trim().replace(/^@/, '').toLowerCase();
       if (!/^[a-z0-9_]{3,20}$/.test(h)) { setError1(t('login.handleFormat')); ok = false; }
@@ -117,13 +132,15 @@ export function RegisterModal() {
     setSubmitting(true);
     try {
       if (mode === 'register') {
-        await registerWithPassword(name.trim(), password);
+        if(!confirmed(choices)){setError2('Review each required item to continue.');document.querySelector<HTMLInputElement>('.check80 input:not(:checked)')?.focus();setSubmitting(false);return}
+        await registerWithPassword(name.trim(), password, choices);
+        await chooseArt(remember?'accept':'decline');
       } else {
         await loginWithPassword(handle.trim(), password);
       }
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
-      const message = mapError(err, mode === 'register' ? 'register.failed' : 'login.failed');
+      const message = code==='registration_paused'?'Registration is paused pending approval.':mapError(err, mode === 'register' ? 'register.failed' : 'login.failed');
       if (code === 'name_required') setError1(message);
       else setError2(message);
       setSubmitting(false);
@@ -132,7 +149,7 @@ export function RegisterModal() {
 
   return (
     <div className="rd">
-      <LandingBackground onAuth={(m) => { setAuthOpen(m); clearErrors(); }} />
+      <div inert={!!authOpen}><LandingBackground onAuth={(m) => { setAuthOpen(m); clearErrors(); }} /></div>
       {authOpen && (
         <div className="modalbg">
           <form onSubmit={handleSubmit} className="modal tile" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
@@ -154,6 +171,8 @@ export function RegisterModal() {
             <input id="au2" type="password" className="field" aria-invalid={!!error2} aria-describedby="e2" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'register' ? t('register.passwordPlaceholder') : t('login.passwordPlaceholder')} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
 
             <p className="ferr" id="e2" role="alert">{error2}</p>
+            {mode==='register' && <><Choices value={choices} change={setChoices}/><label className="optional80"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>optional · remember album details, artist photos and colours on this device for faster loading until sign-out or withdrawal</label></>}
+            <a className="legal80" href="/legal" target="_blank" rel="noreferrer">all legal documents</a>
             {pendingInviteName && <p className="tag" style={{ marginTop: 10 }}>{t('register.pendingInviteNote', { name: pendingInviteName })}</p>}
 
             <div className="acts">

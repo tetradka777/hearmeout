@@ -19,7 +19,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (!membership) return NextResponse.json({ error: 'not_a_member' }, { status: 403 });
 
   const { error } = await admin.from('group_members').update({ muted: body.muted }).eq('group_id', id).eq('user_id', userId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   return NextResponse.json({ ok: true, muted: body.muted });
 }

@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
   const trackId = keyOf(albumId, n);
   if (body?.stars == null) {
     const { error } = await admin.from('track_ratings').delete().eq('user_id', userId).eq('track_id', trackId);
-    return error ? NextResponse.json({ error: error.message }, { status: 500 }) : NextResponse.json({ ok: true });
+    return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });
   }
   const stars = Math.round(Number(body.stars) * 10) / 10;
   if (!(stars >= 0.1 && stars <= 5)) return NextResponse.json({ error: 'bad_stars' }, { status: 400 });
@@ -78,5 +78,5 @@ export async function POST(request: NextRequest) {
     { user_id: userId, album_id: albumId, track_id: trackId, track_title: title, stars, updated_at: new Date().toISOString() },
     { onConflict: 'user_id,track_id' },
   );
-  return error ? NextResponse.json({ error: error.message }, { status: 500 }) : NextResponse.json({ ok: true });
+  return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });
 }

@@ -19,7 +19,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     admin.from('ratings').select('user_id, stars, is_private').eq('album_id', id).in('user_id', friendIds),
     fetchPrivacy(admin, friendIds),
   ]);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const ratings = (data || [])
     .filter((r) => !r.is_private && (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible)
     .map((r) => ({ userId: r.user_id as string, stars: Number(r.stars) }));

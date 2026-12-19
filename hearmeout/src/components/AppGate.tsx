@@ -1,4 +1,5 @@
 'use client';
+import { ReviewGate } from './TrustCenter';
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
@@ -50,7 +51,8 @@ export function AppGate() {
   const splash = useSplashPhase(state.authStatus !== 'loading');
 
   let content = null;
-  if (state.authStatus === 'anonymous') {
+  if(state.authStatus==='pending') content=<ReviewGate />;
+  else if (state.authStatus === 'anonymous') {
     content = <RegisterModal />;
   } else if (state.authStatus === 'error') {
     content = <div className="rd startup42" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => window.location.reload()}>{t('crash.retry')}</button></div>;

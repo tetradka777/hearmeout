@@ -13,7 +13,7 @@ export async function GET() {
     .select('id, item_type, item_id, title, artist, cover_url, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const items = (data || []).map((r) => ({
     id: r.id, type: r.item_type, itemId: r.item_id, title: r.title, artist: r.artist, cover: r.cover_url, createdAt: r.created_at,
   }));
@@ -39,14 +39,14 @@ export async function POST(request: NextRequest) {
   existingQuery = itemId ? existingQuery.eq('item_id', itemId) : existingQuery.is('item_id', null);
   existingQuery = artist ? existingQuery.eq('artist', artist) : existingQuery.is('artist', null);
   const { data: existing, error: lookupErr } = await existingQuery.maybeSingle();
-  if (lookupErr) return NextResponse.json({ error: lookupErr.message }, { status: 500 });
+  if (lookupErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   if (existing) {
     const { error } = await admin.from('loved_items').delete().eq('id', existing.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
     return NextResponse.json({ loved: false });
   }
   const { error } = await admin.from('loved_items').insert({ user_id: userId, item_type: type, item_id: itemId, title, artist, cover_url: cover });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   return NextResponse.json({ loved: true });
 }

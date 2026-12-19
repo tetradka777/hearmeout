@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { spotifyAuthUrl } from '@/lib/spotify';
-import { getCurrentUserId } from '@/lib/identity';
+import { currentSession, getCurrentUserId } from '@/lib/identity';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 export async function GET(request: Request) {
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 
   const state = randomBytes(16).toString('hex');
   const cookieStore = await cookies();
-  cookieStore.set('spotify_oauth_state', state, {
+  cookieStore.set('spotify_oauth_state', userId + '.' + state, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -22,13 +22,11 @@ export async function GET(request: Request) {
   return NextResponse.redirect(spotifyAuthUrl(state));
 }
 
-// Settings → Connections → Disconnect: drops this account's Spotify tokens
-// (frees one of the limited beta spots). Play history already imported
-// stays — it belongs to the user, not to the connection.
+// A transaction removes tokens and opens a data-removal ticket.
 export async function DELETE() {
-  const userId = await getCurrentUserId();
+  const userId = (await currentSession())?.id;
   if (!userId) return NextResponse.json({ error: 'not_registered' }, { status: 401 });
-  const { error } = await supabaseAdmin().from('connections').delete().eq('user_id', userId).eq('provider', 'spotify');
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const { error } = await supabaseAdmin().rpc('hmo_disconnect', {uid:userId});
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

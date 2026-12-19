@@ -14,7 +14,7 @@ export async function GET() {
 
   const admin = supabaseAdmin();
   const { data: memberships, error } = await admin.from('group_members').select('group_id').eq('user_id', userId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const groupIds = (memberships || []).map((m) => m.group_id as string);
   if (!groupIds.length) return NextResponse.json([]);
 
@@ -103,11 +103,11 @@ export async function POST(request: NextRequest) {
   }
 
   const { data: group, error } = await admin.from('groups').insert({ name, created_by: userId }).select('id, name').single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   const rows = [{ group_id: group.id, user_id: userId }, ...(inviteeId ? [{ group_id: group.id, user_id: inviteeId }] : [])];
   const { error: memberErr } = await admin.from('group_members').insert(rows);
-  if (memberErr) return NextResponse.json({ error: memberErr.message }, { status: 500 });
+  if (memberErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   return NextResponse.json({ id: group.id, name: group.name });
 }

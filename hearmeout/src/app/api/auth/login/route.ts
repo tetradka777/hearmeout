@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { setCurrentUserId, hasSessionSecret } from '@/lib/identity';
@@ -15,7 +16,7 @@ export async function POST(request: NextRequest) {
     console.error('login: SESSION_SECRET is missing or shorter than 32 characters');
     return NextResponse.json({ error: 'server_config' }, { status: 500 });
   }
-  if (!rawHandle || !password) return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
+  if (!rawHandle || !password || rawHandle.length>100 || password.length>1024) return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
 
   const handle = `@${rawHandle.replace(/^@/, '').toLowerCase()}`;
   // Failed attempts are limited per account and per address (lib/rateLimit).
@@ -27,13 +28,17 @@ export async function POST(request: NextRequest) {
   const fail = (body: { error: string }, status: number) => { hit(ipKey); hit(handleKey); return NextResponse.json(body, { status }); };
 
   const admin = supabaseAdmin();
+  const k = createHmac('sha256',process.env.SESSION_SECRET!).update(handleKey).digest('hex');
+  const allowance = await admin.rpc('hmo_hit',{k,cap:MAX_FAILS_PER_HANDLE});
+  if(allowance.error) return NextResponse.json({error:'busy'},{status:503});
+  if(!allowance.data) return NextResponse.json({error:'too_many_attempts'},{status:429});
   const { data: userRow } = await admin
     .from('users')
     .select('id, name, handle, avatar_url, auth_user_id')
     .eq('handle', handle)
     .maybeSingle();
   if (!userRow) return fail({ error: 'invalid_credentials' }, 401);
-  if (!userRow.auth_user_id) return NextResponse.json({ error: 'account_not_linked' }, { status: 404 });
+  if (!userRow.auth_user_id) return fail({ error: 'invalid_credentials' },401);
 
   // signInWithPassword only takes an email/phone, never a user id — look up
   // the account's (possibly internal, never-shown) email to sign in with.
@@ -41,8 +46,9 @@ export async function POST(request: NextRequest) {
   if (getErr || !authUser.user?.email) return fail({ error: 'invalid_credentials' }, 401);
 
   const { data, error } = await admin.auth.signInWithPassword({ email: authUser.user.email, password });
-  if (error || !data.user) return fail({ error: 'invalid_credentials' }, 401);
+  if (error || !data.user || data.user.id !== userRow.auth_user_id) return fail({ error: 'invalid_credentials' }, 401);
 
+  await admin.auth.signOut({scope:"local"});
   await setCurrentUserId(userRow.id);
   return NextResponse.json({ id: userRow.id, name: userRow.name, handle: userRow.handle, avatarUrl: userRow.avatar_url });
 }

@@ -24,7 +24,7 @@ export async function GET() {
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(30);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const items: AppNotification[] = (data || []).flatMap((n) => {
     const a = n.actor as unknown as { id: string; name: string; handle: string; avatar_url: string | null } | null;
     if (!a && n.kind !== 'release' && n.kind !== 'later') return [];
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     const { data: recent } = await admin.from('notifications').select('id').eq('actor_id', userId).eq('user_id', to).eq('kind', 'hi').gte('created_at', since).limit(1);
     if (recent?.length) return NextResponse.json({ error: 'too_soon' }, { status: 429 });
     const { error } = await admin.from('notifications').insert({ user_id: to, actor_id: userId, kind: 'hi', payload: {} });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
     return NextResponse.json({ sent: 1 });
   }
 
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     if (recent?.length) return NextResponse.json({ error: 'too_soon' }, { status: 429 });
     const rows = [...friendIds].map((to) => ({ user_id: to, actor_id: userId, kind: 'recap', payload: { period, offset } }));
     const { error } = await admin.from('notifications').insert(rows);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
     return NextResponse.json({ sent: rows.length });
   }
 
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     if (!targets.length) return NextResponse.json({ sent: 0, already: to.length });
     const payload = { albumId, title, artist, cover, ...(note ? { note } : {}) };
     const { error } = await admin.from('notifications').insert(targets.map((id) => ({ user_id: id, actor_id: userId, kind: 'album', payload })));
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
     const { data: me } = await admin.from('users').select('name').eq('id', userId).maybeSingle();
     await sendPush(targets, {
       titleKey: 'push.albumShareTitle',

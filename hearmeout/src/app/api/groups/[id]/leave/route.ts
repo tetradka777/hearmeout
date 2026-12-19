@@ -14,7 +14,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const admin = supabaseAdmin();
   const { error } = await admin.from('group_members').delete().eq('group_id', id).eq('user_id', userId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   // The last one out removes the group (and with it its votes and mutes),
   // instead of leaving an empty group in the database for good.

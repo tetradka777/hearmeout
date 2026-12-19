@@ -1,4 +1,5 @@
 'use client';
+import { artStorage } from './artStorage';
 
 import type { Album } from './types';
 
@@ -14,14 +15,12 @@ type Stored = Record<string, { at: number; album: Album }>;
 let cache: Stored | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-function storage(): Storage | null {
-  try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }
-}
+
 
 function load(): Stored {
   if (cache) return cache;
   try {
-    const raw = storage()?.getItem(KEY);
+    const raw = artStorage()?.getItem(KEY);
     cache = raw ? (JSON.parse(raw) as Stored) : {};
   } catch {
     cache = {};
@@ -42,6 +41,6 @@ export function storeAlbums(albums: Record<string, Album>): void {
     saveTimer = null;
     const kept = Object.entries(load()).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_ALBUMS);
     cache = Object.fromEntries(kept);
-    try { storage()?.setItem(KEY, JSON.stringify(cache)); } catch { /* full or blocked */ }
+    try { artStorage()?.setItem(KEY, JSON.stringify(cache)); } catch { /* full or blocked */ }
   }, 2000);
 }

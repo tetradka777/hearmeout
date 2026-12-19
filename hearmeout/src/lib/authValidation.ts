@@ -3,7 +3,8 @@ export function isValidEmail(email: string): boolean {
 }
 
 export function isStrongEnoughPassword(password: string): boolean {
-  return password.length >= 8;
+  const n = [...password].length;
+  return n >= 15 && n <= 128 && !/^(?:password\d*|1234567890\d*|qwertyuiop\d*|letmein\d*|(.)(?:\1)+)$/iu.test(password.trim()) && !!password.trim();
 }
 
 // True for any Supabase Auth "duplicate email" error message — GoTrue's

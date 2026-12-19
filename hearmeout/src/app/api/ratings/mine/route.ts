@@ -12,7 +12,7 @@ export async function GET() {
     .select('album_id, stars, review, tags, created_at, is_private, previous_stars')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   return NextResponse.json(
     (data || []).map((r) => ({

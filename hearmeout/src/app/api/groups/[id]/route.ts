@@ -1,3 +1,4 @@
+import { safeImage } from '@/lib/safeImage';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
@@ -393,7 +394,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const { data: membership } = await admin.from('group_members').select('user_id').eq('group_id', id).eq('user_id', userId).maybeSingle();
   if (!membership) return NextResponse.json({ error: 'not_a_member' }, { status: 403 });
   const body = await request.json().catch(() => null);
-  const cover = validGroupCover(body?.cover);
+  const input = validGroupCover(body?.cover);
+  const cover = input?.startsWith('data:') ? await safeImage(input,300) : input;
   if (cover === undefined) return NextResponse.json({ error: 'invalid_image' }, { status: 400 });
   const { error } = await admin.from('groups').update({ cover }).eq('id', id);
   if (error) return NextResponse.json({ error: 'not_ready' }, { status: 503 });

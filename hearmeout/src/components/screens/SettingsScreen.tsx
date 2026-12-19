@@ -1,4 +1,5 @@
 'use client';
+import { TrustCenter } from '../TrustCenter';
 
 import { useTabRail } from '@/lib/useTabRail';
 import { useEffect, useId, useState } from 'react';
@@ -15,7 +16,7 @@ import { PushToggle } from '../PushToggle';
 import { SettingsAside } from '../SettingsAside';
 import { activateHorizontalTab } from '../ui/horizontalTabs';
 
-type Section = 'audio' | 'appearance' | 'language' | 'account' | 'connections' | 'privacy';
+type Section = 'audio' | 'appearance' | 'language' | 'account' | 'connections' | 'privacy' | 'legal';
 
 // Settings (spec 7.1 / vSettings() in reference/app.js): tabs on the left,
 // one section of tiles on the right. Every switch row is sw(), every
@@ -157,12 +158,9 @@ function LanguageTab() {
 }
 
 function AccountTab() {
-  const { t, me, updateProfileName, claimAccount, logout, logoutEverywhere, replayOnboarding, deleteAccount, showToast, updatePrivacy } = useApp();
+  const { t, me, updateProfileName, logout, logoutEverywhere, replayOnboarding, deleteAccount, showToast, updatePrivacy } = useApp();
   const [confirmSignOutAll, setConfirmSignOutAll] = useState(false);
   const [name, setName] = useState(me?.name ?? '');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [recErr, setRecErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [delText, setDelText] = useState('');
@@ -174,21 +172,6 @@ function AccountTab() {
       navigator.clipboard.writeText(`@${handle}`).then(() => showToast(t('profile.handleCopied')), () => showToast(`@${handle}`));
     } catch {
       showToast(`@${handle}`);
-    }
-  };
-  const saveRecovery = async () => {
-    setRecErr('');
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setRecErr(t('register.invalidEmail')); return; }
-    if (password.length < 8) { setRecErr(t('register.weakPassword')); return; }
-    setBusy(true);
-    try {
-      await claimAccount(email.trim(), password);
-      showToast(t('profile.passwordSetSuccess'));
-      setEmail(''); setPassword('');
-    } catch (err) {
-      setRecErr(err instanceof Error && err.message === 'email_taken' ? t('profile.claimEmailTaken') : t('profile.claimFailed'));
-    } finally {
-      setBusy(false);
     }
   };
   const saveChanges = async () => {
@@ -210,18 +193,7 @@ function AccountTab() {
             <input className="field" id="nm" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 360 }} />
           </div>
         </div>
-        {!me.hasPassword ? (
-          <div className="setrow" style={{ display: 'block' }}>
-            <b>{t('settings.setPasswordEmail')}</b>
-            <small className="muted">{t('settings.setPasswordEmailHint')}</small>
-            <div className="acts">
-              <input className="field" type="email" placeholder="you@mail.com" style={{ maxWidth: 260 }} value={email} onChange={(e) => setEmail(e.target.value)} aria-label={t('profile.emailLabel')} />
-              <input className="field" type="password" placeholder={t('settings.passwordPlaceholder')} style={{ maxWidth: 260 }} value={password} onChange={(e) => setPassword(e.target.value)} aria-label={t('settings.passwordPlaceholder')} />
-              <button className="btn" disabled={busy} onClick={saveRecovery}>{t('profile.passwordSetSubmit')}</button>
-            </div>
-            <p className="ferr" role="alert">{recErr}</p>
-          </div>
-        ) : (
+        {!me.hasPassword ? <p>Verified recovery is required before linking an email.</p> : (
           <div className="setrow">
             <div><b>{t('settings.recoveryEmail')}</b><small className="muted">{me.email || t('settings.noRecoveryEmail')}</small></div>
             <span className="tag">{t('settings.passwordSetTag')}</span>
@@ -249,6 +221,7 @@ function AccountTab() {
 
       <div className="tile danger72">
         <h2>{t('settings.deleteAccountTitle')}</h2>
+        <p>Sign in again within ten minutes. Deletion removes your profile and linked records. Resolve ownership of shared groups first. Backup copies may remain until expiry.</p>
         <p className="muted" style={{ fontWeight: 600 }}>{t('settings.deleteAccountHint')}</p>
         {delOpen ? (
           <div className="acts">
@@ -290,7 +263,7 @@ function PrivacyTab() {
   return (
     <div className="tile">
       <h2>{t('settings.privacy')}</h2>
-      <Sw title={t('settings.privateProfile')} hint={t('settings.privateProfileHint')} on={isPrivate} onToggle={() => updateOpenProfile(isPrivate)} />
+      <Sw title={t('settings.privateProfile')} hint={t('settings.privateProfileHint')} on={isPrivate} onToggle={() => {if(!isPrivate || window.confirm('Make your profile visible outside your friends?')) updateOpenProfile(isPrivate)}} />
       <Sw title={t('settings.ratingsVisible')} hint={t('settings.ratingsVisibleHint')} on={!!me.ratingsVisible} onToggle={() => updatePrivacy({ ratingsVisible: !me.ratingsVisible })} />
       <Sw title={t('settings.shareLive')} hint={t('settings.shareLiveHint')} on={!!me.shareLive} onToggle={() => updatePrivacy({ shareLive: !me.shareLive })} />
       <Sw title={t('settings.publicReviews')} hint={t('settings.publicReviewsHint')} on={!!me.publicReviews} onToggle={() => updatePrivacy({ publicReviews: !me.publicReviews })} />
@@ -325,7 +298,8 @@ export function SettingsScreen(_props: { device: Device }) {
     { key: 'account', label: t('profile.accountSection') },
     { key: 'connections', label: t('settings.connections') },
     { key: 'audio', label: t('sound.audio') },
-    { key: 'privacy', label: t('settings.privacy') },
+    { key: 'privacy', label: 'privacy & security' },
+    { key: 'legal', label: 'legal' },
   ];
 
   return (
@@ -344,7 +318,8 @@ export function SettingsScreen(_props: { device: Device }) {
           {section === 'account' && <AccountTab />}
           {section === 'connections' && <ConnectionsTab />}
           {section === 'audio' && <AudioSettings />}
-          {section === 'privacy' && <PrivacyTab />}
+          {section === 'privacy' && <><PrivacyTab /><TrustCenter /></>}
+          {section==='legal' && <div className="tile trust80"><h2>legal & privacy</h2><a href="/legal" target="_blank" rel="noreferrer">open the legal center</a></div>}
         </div>
         <SettingsAside section={section} />
       </div>

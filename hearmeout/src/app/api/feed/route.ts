@@ -142,9 +142,9 @@ async function build(userId: string, tzMin: number): Promise<FeedResponse> {
   const { friendUsers, friendRatings, myRatings, todayEvents, olderEvents, mySessionRows, myRecentPlays } =
     (await readViaFunction(admin, userId, dayStart)) ?? (await readTables(admin, userId, dayStart, weekAgo, monthAgo));
   const privacy = new Map<string, PrivacyFlags>(friendUsers.map((u) => [u.id, {
-    ratingsVisible: u.ratings_visible !== false,
-    shareLive: u.share_live !== false,
-    publicReviews: u.public_reviews !== false,
+    ratingsVisible: u.ratings_visible === true,
+    shareLive: u.share_live === true,
+    publicReviews: u.public_reviews === true,
   }]));
 
   const recentAlbumIds: string[] = [];

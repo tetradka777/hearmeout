@@ -7,7 +7,7 @@ export function reportClientError(message: string, stack?: string | null): void 
   const key = message.slice(0, 200);
   if (sent.has(key) || sent.size >= 10) return;
   sent.add(key);
-  const body = JSON.stringify({ message, stack: stack ?? null, url: location.pathname + location.search });
+  const body = JSON.stringify({ message: stack ? 'client_exception' : 'client_error' });
   try {
     fetch('/api/errors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
   } catch {

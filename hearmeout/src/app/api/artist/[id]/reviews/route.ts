@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     .not('review', 'is', null)
     .order('created_at', { ascending: false })
     .limit(30);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   // Friends who turned off "Ratings visible to friends" are left out.
   const privacy = await fetchPrivacy(admin, [...friends.keys()]);

@@ -104,7 +104,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   for (const u of people || []) {
     const uid = u.id as string;
     const friend = friendIds.has(uid);
-    if (!(uid === userId || friend || (u.discoverable !== false && u.is_open_profile === true))) continue;
+    if (!(uid === userId || friend || (u.discoverable === true && u.is_open_profile === true))) continue;
     shown.push({
       id: uid, name: u.name as string, handle: u.handle as string, avatarUrl: (u.avatar_url as string | null) ?? null,
       friend, joinedAt: joinedAt.get(uid) ?? '', plays: sharingSet.has(uid) ? playsBy.get(uid) ?? 0 : null,

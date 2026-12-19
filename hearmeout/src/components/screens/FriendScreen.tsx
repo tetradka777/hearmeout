@@ -1,4 +1,5 @@
 'use client';
+import { TrustCenter } from '../TrustCenter';
 import { ProfileSoundtrack } from '../ProfileSoundtrack';
 import { usePlayer } from '@/lib/PlayerContext';
 import { MusicDiaryCard } from '../MusicDiaryCard';
@@ -227,6 +228,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
     return (
       <>
         {head}
+      <details className="trust80"><summary>report or block</summary><TrustCenter key={f.id} target={f.id}/></details>
         {/* Rev 9: who you have in common, what opens up after they accept, and a blurred preview. */}
         <div className="bento b3" style={{ marginTop: 14 }}>
           {f.mutualFriends && f.mutualFriends.length > 0 && (
@@ -278,6 +280,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
   return (
     <>
       {head}
+      <details className="trust80"><summary>report or block</summary><TrustCenter key={f.id} target={f.id}/></details>
 
       {/* The match: your colour flowing into theirs, the % big, how it moved,
           the numbers as pills and the ways to dig deeper. */}

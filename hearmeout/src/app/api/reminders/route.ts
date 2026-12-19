@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     { user_id: userId, album_id: albumId, title, artist, cover_url: cover, release_date: date, sent_at: null },
     { onConflict: 'user_id,album_id' },
   );
-  return error ? NextResponse.json({ error: error.message }, { status: 500 }) : NextResponse.json({ ok: true });
+  return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -27,5 +27,5 @@ export async function DELETE(request: NextRequest) {
   const albumId = new URL(request.url).searchParams.get('albumId') || '';
   if (!albumId) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
   const { error } = await supabaseAdmin().from('release_reminders').delete().eq('user_id', userId).eq('album_id', albumId);
-  return error ? NextResponse.json({ error: error.message }, { status: 500 }) : NextResponse.json({ ok: true });
+  return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });
 }

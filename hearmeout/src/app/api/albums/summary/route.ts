@@ -8,7 +8,7 @@ import { albumSummary } from '@/lib/albumSummary';
 export async function GET() {
   try {
     return NextResponse.json(await albumSummary(), { headers: { 'Cache-Control': 'private, max-age=30' } });
-  } catch (err) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'failed' }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   }
 }

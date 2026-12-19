@@ -1,8 +1,9 @@
+import { safeImage } from '@/lib/safeImage';
 import { NextRequest, NextResponse } from 'next/server';
 import { LANGUAGES, normalizeLanguage } from '@/lib/i18n';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { getCurrentUserId, IDENTITY_COOKIE } from '@/lib/identity';
+import { currentSession, getCurrentUserId, IDENTITY_COOKIE } from '@/lib/identity';
 import { getUserProfile } from '@/lib/userProfile';
 import { readMeProfileRows } from '@/lib/meProfileRows';
 import { slugifyHandle } from '@/lib/slug';
@@ -84,10 +85,10 @@ export async function GET() {
     motionEnabled: prefs?.motion_enabled !== false,
     timeFormat: (prefs?.time_format as Me['timeFormat']) || '24',
     weekStart: (prefs?.week_start as Me['weekStart']) || 'mon',
-    ratingsVisible: prefs?.ratings_visible !== false,
-    shareLive: prefs?.share_live !== false,
-    publicReviews: prefs?.public_reviews !== false,
-    discoverable: prefs?.discoverable !== false,
+    ratingsVisible: prefs?.ratings_visible === true,
+    shareLive: prefs?.share_live === true,
+    publicReviews: prefs?.public_reviews === true,
+    discoverable: prefs?.discoverable === true,
     notifyReleasesMine: (notifyRow as { notify_releases_mine?: boolean } | null)?.notify_releases_mine !== false,
     notifyReleasesPopular: (notifyRow as { notify_releases_popular?: boolean } | null)?.notify_releases_popular === true,
     pinnedAlbums: ((pinnedRow as { pinned_albums?: string[] | null } | null)?.pinned_albums ?? null) || null,
@@ -102,6 +103,7 @@ export async function PATCH(request: NextRequest) {
 
   const admin = supabaseAdmin();
   const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({error:'invalid_payload'},{status:400});
   const patch: Record<string, string | boolean | null> = {};
   // The same limits as the UI, checked here too (a direct request skipped
   // them): name 2–24, handle 3–20, region a country code.
@@ -122,10 +124,9 @@ export async function PATCH(request: NextRequest) {
   for (const [field, column, maxKb] of [['avatarUrl', 'avatar_url', 200], ['bannerUrl', 'banner_url', 700]] as const) {
     const v = body?.[field];
     if (typeof v !== 'string') continue;
-    if (v && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) || v.length > maxKb * 1024)) {
-      return NextResponse.json({ error: 'invalid_image' }, { status: 400 });
-    }
-    patch[column] = v || null;
+    const clean = v ? await safeImage(v, maxKb) : null;
+    if (clean === undefined) return NextResponse.json({error:'invalid_image'}, {status:400});
+    patch[column] = clean;
   }
   if (typeof body?.language === 'string' && (LANGUAGES as readonly string[]).includes(body.language)) patch.language = body.language;
   if ('region' in (body ?? {})) patch.region = typeof body.region === 'string' && /^[A-Z]{2}$/.test(body.region) ? body.region : null;
@@ -147,7 +148,7 @@ export async function PATCH(request: NextRequest) {
     const autoPatch: Record<string, string | boolean> = { region_auto: body.regionAuto };
     if (body.regionAuto && detectedRegion) autoPatch.region = detectedRegion;
     const { error: autoErr } = await admin.from('users').update(autoPatch).eq('id', userId);
-    if (autoErr) return NextResponse.json({ error: autoErr.message }, { status: 500 });
+    if (autoErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
     // Turned on and the country isn't known yet: ask Spotify now, once (no
     // connection yet → on the first sync after connecting).
     if (body.regionAuto && !detectedRegion) {
@@ -162,7 +163,7 @@ export async function PATCH(request: NextRequest) {
   if (typeof body?.notifyReleasesPopular === 'boolean') notifyPatch.notify_releases_popular = body.notifyReleasesPopular;
   if (Object.keys(notifyPatch).length) {
     const { error: notifyErr } = await admin.from('users').update(notifyPatch).eq('id', userId);
-    if (notifyErr) return NextResponse.json({ error: notifyErr.message }, { status: 500 });
+    if (notifyErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   }
   // The device's time zone (migration 031), for the streak reminder.
   if (Number.isInteger(body?.tzOffset) && Math.abs(body.tzOffset) <= 840) {
@@ -174,48 +175,36 @@ export async function PATCH(request: NextRequest) {
     const v = body.pinnedAlbums;
     const ids = Array.isArray(v) ? [...new Set(v.filter((x: unknown) => typeof x === 'string' && /^[\w:.-]{1,64}$/.test(x)) as string[])].slice(0, 4) : null;
     const { error: pinErr } = await admin.from('users').update({ pinned_albums: ids && ids.length ? ids : null }).eq('id', userId);
-    if (pinErr) return NextResponse.json({ error: pinErr.message }, { status: 500 });
+    if (pinErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   }
   if (!Object.keys(patch).length) return NextResponse.json({ ok: true });
 
   const { error } = await admin.from('users').update(patch).eq('id', userId);
   if (error) {
     if (error.code === '23505') return NextResponse.json({ error: 'handle_taken' }, { status: 409 });
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
 }
 
-// Deletes the account and every row of personal data tied to it (ratings,
-// listening history, friendships in both directions, connections, etc.) —
-// not just the users row. Groups this person created are left alone (other
-// members' data shouldn't disappear because one member deleted their
-// account); this user is just removed from group_members.
-export async function DELETE() {
-  const userId = await getCurrentUserId();
-  if (!userId) return NextResponse.json({ error: 'not_registered' }, { status: 401 });
-
+// The transaction refuses shared group destruction and queues Auth cleanup first.
+export async function DELETE(request: NextRequest) {
+  const session = await currentSession();
+  if (!session?.recent) return NextResponse.json({error:'sign_in_again'},{status:403});
+  const body = await request.json().catch(()=>null);
+  if (body?.confirm !== 'DELETE') return NextResponse.json({error:'confirmation_required'},{status:400});
   const admin = supabaseAdmin();
-  const { data: user } = await admin.from('users').select('auth_user_id').eq('id', userId).maybeSingle();
-
-  await Promise.all([
-    admin.from('ratings').delete().eq('user_id', userId),
-    admin.from('listening_events').delete().eq('user_id', userId),
-    admin.from('loved_items').delete().eq('user_id', userId),
-    admin.from('connections').delete().eq('user_id', userId),
-    admin.from('group_members').delete().eq('user_id', userId),
-    admin.from('friendships').delete().eq('user_id', userId),
-    admin.from('friendships').delete().eq('friend_id', userId).then((r) => { forgetFriendIds(); return r; }),
-    admin.from('friend_requests').delete().eq('from_user_id', userId),
-    admin.from('friend_requests').delete().eq('to_user_id', userId),
-    admin.from('match_snapshots').delete().eq('user_id', userId),
-    admin.from('match_snapshots').delete().eq('friend_id', userId),
-  ]);
-
-  await admin.from('users').delete().eq('id', userId);
-  if (user?.auth_user_id) await admin.auth.admin.deleteUser(user.auth_user_id as string);
-
-  const cookieStore = await cookies();
-  cookieStore.delete(IDENTITY_COOKIE);
-  return NextResponse.json({ ok: true });
+  const {data:account} = await admin.from('users').select('auth_user_id').eq('id',session.id).single();
+  if (!account?.auth_user_id) return NextResponse.json({error:'assistance_required'},{status:409});
+  const {data,error} = await admin.rpc('hmo_erase',{uid:session.id});
+  if (error || data !== true) return NextResponse.json({error:'assistance_required'},{status:409});
+  forgetFriendIds();
+  emailMemo.delete(session.id);
+  const jar = await cookies();
+  jar.delete(IDENTITY_COOKIE);
+  jar.delete('spotify_oauth_state');
+  const result = await admin.auth.admin.deleteUser(account.auth_user_id).catch(()=>null);
+  const pending = !result || !!result.error;
+  if (!pending) await admin.from('hmo_erasure').delete().eq('auth_id',account.auth_user_id);
+  return NextResponse.json({ok:true,pending},{status:pending?202:200});
 }

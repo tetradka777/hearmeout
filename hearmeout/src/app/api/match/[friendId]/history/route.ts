@@ -14,7 +14,7 @@ export async function GET(_request: Request, context: { params: Promise<{ friend
     .eq('user_id', userId)
     .eq('friend_id', friendId)
     .order('snapshot_date', { ascending: true });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   const history = (data || []).map((r) => ({ pct: r.pct as number, date: r.snapshot_date as string }));
   return NextResponse.json({ history });

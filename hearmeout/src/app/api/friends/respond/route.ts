@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     .select('id, from_user_id, to_user_id, status')
     .eq('id', requestId)
     .maybeSingle();
-  if (findErr) return NextResponse.json({ error: findErr.message }, { status: 500 });
+  if (findErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   // "cancel" is the sender withdrawing their own pending request (vProfile()
   // has a Cancel button on each outgoing request row) — accept/decline only
   // cover the recipient's side, so this is a separate branch.

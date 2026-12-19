@@ -192,13 +192,10 @@ export async function getUserProfile(
   const showScores = isSelf || privacy.ratingsVisible;
   const showListening = isSelf || privacy.shareLive;
 
-  const ratingsList = ratings || [];
-  const avg = ratingsList.length ? ratingsList.reduce((s, r) => s + Number(r.stars), 0) / ratingsList.length : 0;
-  const reviewsCount = ratingsList.filter((r) => r.review).length;
-  // "Keep private" (spec 6.2/7.4) hides an individual rating/review from
-  // everyone but its owner — it still counts toward the owner's own totals
-  // above, but never surfaces in a list someone else can read through.
-  const visibleRatingsList = isSelf ? ratingsList : ratingsList.filter((r) => !r.is_private);
+  // Totals on another profile must not reveal a private rating by subtraction.
+  const visibleRatingsList = isSelf ? ratings || [] : showScores ? (ratings || []).filter(r=>!r.is_private) : [];
+  const avg = visibleRatingsList.length ? visibleRatingsList.reduce((s,r)=>s+Number(r.stars),0)/visibleRatingsList.length : 0;
+  const reviewsCount = visibleRatingsList.filter(r=>r.review).length;
   // Their own pick when they made one (it's a choice, not scores), else
   // their four best scores.
   const pinned = ((pinnedRow as { pinned_albums?: string[] | null } | null)?.pinned_albums ?? []).slice(0, 4);
@@ -222,13 +219,13 @@ export async function getUserProfile(
     name: user.name,
     handle: user.handle,
     avatarUrl: user.avatar_url,
-    stats: { ratings: ratingsList.length, avg: showScores ? Math.round(avg * 10) / 10 : 0, reviews: reviewsCount },
+    stats: { ratings: visibleRatingsList.length, avg: showScores ? Math.round(avg * 10) / 10 : 0, reviews: reviewsCount },
     // Spec 6.4: non-friends (the open-profile teaser tier) don't see what
     // this person is playing.
     nowPlaying: isOpen && showListening && lastPlay.live ? lastPlay.last : null,
-    genres,
+    genres: showListening ? genres : [],
     top4Albums,
-    minutesToday,
+    minutesToday: showListening ? minutesToday : 0,
     joinedAt: user.created_at as string,
   };
 

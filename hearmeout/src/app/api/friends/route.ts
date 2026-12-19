@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     ? lookup.eq('id', byId)
     : lookup.ilike('handle', handleIlikePattern(raw))
   ).maybeSingle();
-  if (findErr) return NextResponse.json({ error: findErr.message }, { status: 500 });
+  if (findErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   if (!target) return NextResponse.json({ error: 'not_found' }, { status: 404 });
   if (target.id === userId) return NextResponse.json({ error: 'self' }, { status: 400 });
   if (isDemoAccountId(target.id)) return NextResponse.json({ error: 'demo_account' }, { status: 400 });
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
   const { error: upsertErr } = await admin
     .from('friend_requests')
     .upsert({ from_user_id: userId, to_user_id: target.id, status: 'pending' }, { onConflict: 'from_user_id,to_user_id' });
-  if (upsertErr) return NextResponse.json({ error: upsertErr.message }, { status: 500 });
+  if (upsertErr) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   // A push to the other person's devices — once an hour per pair, so
   // cancelling and re-sending doesn't buzz their phone each time.
@@ -93,7 +93,7 @@ export async function DELETE(request: NextRequest) {
     .from('friendships')
     .delete()
     .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   forgetFriendIds(userId, friendId);
 
   await admin

@@ -21,9 +21,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/?spotify_error=not_registered`);
   }
   if (spotifyError) {
-    return NextResponse.redirect(`${origin}/?spotify_error=${encodeURIComponent(spotifyError)}`);
+    return NextResponse.redirect(`${origin}/?spotify_error=cancelled`);
   }
-  if (!code || !state || !expectedState || state !== expectedState) {
+  if (!code || !state || !expectedState || userId + '.' + state !== expectedState) {
     return NextResponse.redirect(`${origin}/?spotify_error=invalid_state`);
   }
 
@@ -62,8 +62,7 @@ export async function GET(request: NextRequest) {
     await syncSpotifyForUser(admin, userId);
 
     return NextResponse.redirect(`${origin}/?spotify=connected`);
-  } catch (err) {
-    console.error('Spotify OAuth callback failed', err);
+  } catch {
     return NextResponse.redirect(`${origin}/?spotify_error=callback_failed`);
   }
 }

@@ -56,7 +56,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const { error } = await admin
     .from('group_votes')
     .upsert({ group_id: id, month_key: monthKey, voter_id: userId, candidate_id: albumId }, { onConflict: 'group_id,month_key,voter_id' });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   return NextResponse.json({ ok: true });
 }
@@ -70,7 +70,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   const admin = supabaseAdmin();
   const monthKey = new Date().toISOString().slice(0, 7);
   const { error } = await admin.from('group_votes').delete().eq('group_id', id).eq('month_key', monthKey).eq('voter_id', userId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   return NextResponse.json({ ok: true });
 }

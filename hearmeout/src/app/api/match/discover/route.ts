@@ -46,7 +46,7 @@ export async function GET() {
   if (!top.length) return NextResponse.json({ people: [] });
 
   // "Appear in Discover" off (Settings → Privacy) keeps a person out of these suggestions.
-  const { data: users } = await admin.from('users').select('id, name, handle, avatar_url').in('id', top.map((t) => t.userId)).not('discoverable', 'is', false);
+  const { data: users } = await admin.from('users').select('id, name, handle, avatar_url').in('id', top.map((t) => t.userId)).eq('discoverable', true);
   const byId = new Map((users || []).map((u) => [u.id as string, u]));
   const people = top
     .map((t) => {

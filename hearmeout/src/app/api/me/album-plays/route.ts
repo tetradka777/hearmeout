@@ -16,6 +16,6 @@ export async function GET(request: NextRequest) {
     .select('user_id', { count: 'exact', head: true })
     .eq('user_id', userId)
     .in('album_id', ids);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   return NextResponse.json({ plays: count ?? 0 });
 }

@@ -18,7 +18,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     .not('review', 'is', null)
     .order('created_at', { ascending: false })
     .limit(50);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const rows = (data || []).filter((r) => !r.is_private && typeof r.review === 'string' && r.review.trim());
 
   const privacy = await fetchPrivacy(admin, rows.map((r) => r.user_id as string));
@@ -32,7 +32,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
   const reviews = rows
     .filter((r) => {
       const uid = r.user_id as string;
-      return (privacy.get(uid) ?? DEFAULT_PRIVACY).publicReviews || uid === viewerId || friendIds.has(uid);
+      return (privacy.get(uid) ?? DEFAULT_PRIVACY).publicReviews || uid === viewerId || (friendIds.has(uid) && privacy.get(uid)?.ratingsVisible === true);
     })
     .map((r) => {
       const u = r.users as unknown as { name: string; handle: string; avatar_url: string | null } | null;

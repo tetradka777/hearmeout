@@ -11,7 +11,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   const { id } = await params;
   const admin = supabaseAdmin();
   const { error } = await admin.from('listen_later').delete().eq('user_id', userId).eq('id', id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
 
@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { data, error } = await supabaseAdmin().from('listen_later')
     .update({ remind_at: remindAt, remind_every: every })
     .eq('user_id', userId).eq('id', id).select('id');
-  if (error) return NextResponse.json({ error: /remind_/.test(error.message) ? 'not_ready' : error.message }, { status: /remind_/.test(error.message) ? 503 : 500 });
+  if (error) return NextResponse.json({ error: /remind_/.test(error.message) ? 'not_ready' : 'request_failed' }, { status: /remind_/.test(error.message) ? 503 : 500 });
   if (!data?.length) return NextResponse.json({ error: 'not_found' }, { status: 404 });
   return NextResponse.json({ ok: true, remindAt, every });
 }

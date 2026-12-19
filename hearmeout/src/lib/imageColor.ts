@@ -1,4 +1,5 @@
 'use client';
+import { artStorage } from './artStorage';
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
@@ -18,7 +19,7 @@ function storedColors(): Map<string, ImageColors> {
   if (stored) return stored;
   stored = new Map();
   try {
-    const raw = localStorage.getItem(STORE_KEY);
+    const raw = artStorage()?.getItem(STORE_KEY);
     if (raw) for (const [k, v] of JSON.parse(raw) as [string, ImageColors][]) {
       if (v && [v.source, v.legacy, v.surface].every(hex => /^#[0-9a-f]{6}$/.test(hex))) stored.set(k, v);
     }
@@ -31,7 +32,7 @@ function legacyColor(src: string): string | undefined {
   if (!legacyStored) {
     legacyStored = new Map();
     try {
-      const raw = localStorage.getItem('hmo-img-colors-v2');
+      const raw = artStorage()?.getItem('hmo-img-colors-v2');
       if (raw) for (const [key, color] of JSON.parse(raw) as [string, string][]) {
         if (/^#[0-9a-f]{6}$/.test(color)) legacyStored.set(key, color);
       }
@@ -47,7 +48,7 @@ function remember(key: string, color: ImageColors): void {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify([...m])); } catch { /* full or blocked */ }
+    try { artStorage()?.setItem(STORE_KEY, JSON.stringify([...m])); } catch { /* full or blocked */ }
   }, 2000);
 }
 

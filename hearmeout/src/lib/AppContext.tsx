@@ -1,4 +1,6 @@
 'use client';
+import { forgetArt } from './artStorage';
+import { edition, type Confirmations } from './legalPolicy';
 
 import { DEFAULT_PALETTE } from './palettes';
 
@@ -48,7 +50,7 @@ function albumDetailToAlbum(d: AlbumDetail, overrideId?: string): Album {
 }
 
 type SortBy = 'year' | 'genre' | 'artist';
-type AuthStatus = 'loading' | 'anonymous' | 'ready' | 'error';
+type AuthStatus = 'pending' | 'loading' | 'anonymous' | 'ready' | 'error';
 
 // Every screen — the 7 top-level tabs included — gets a real browser-
 // history entry and URL, so the browser's own back/forward buttons work
@@ -219,11 +221,10 @@ type AppContextValue = {
   setRatingDraftText: (t: string) => void;
   publishRating: (albumId: string, stars: number, review: string, tags?: string[], isPrivate?: boolean) => Promise<void>;
   ensureRecap: (userId: string, period: RecapPeriod, seasonKey?: string | null, offset?: number) => void;
-  registerWithPassword: (name: string, password: string) => Promise<void>;
+  registerWithPassword: (name: string, password: string, choices: Confirmations) => Promise<void>;
   dismissOnboarding: (silent?: boolean) => void;
   replayOnboarding: () => void;
   loginWithPassword: (handle: string, password: string) => Promise<void>;
-  claimAccount: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<boolean>;
   deleteAccount: () => Promise<boolean>;
@@ -378,6 +379,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshMe = useCallback(async () => {
     try {
       const res = await fetch('/api/me');
+      if(res.status===428) {
+        setJsonCacheOwner(null);
+        setMe(null);
+        patch({authStatus:'pending'});
+        return;
+      }
       if (res.status === 401 || res.status === 404) {
         setJsonCacheOwner(null);
         setMe(null);
@@ -389,7 +396,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!res.ok) { if (!peekJson<Me>('/api/me')) patch({ authStatus: 'error' }); return; }
       const data: Me = await res.json();
       if (peekJson<Me>('/api/me')?.id !== data.id) {
-        // An old persisted account may paint while the cookie is confirmed.
         // Its collections must not survive confirmation of a different owner.
         setMyRatings([]);
         setLovedItems([]);
@@ -663,11 +669,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, [state.authStatus, showToast, t, refreshMe, refreshFriendRequests]);
 
-  const registerWithPassword = useCallback(async (name: string, password: string) => {
+  const registerWithPassword = useCallback(async (name: string, password: string, choices: Confirmations) => {
     const res = await fetch('/api/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, password }),
+      body: JSON.stringify({ name, password, choices, edition }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: null }));
@@ -697,24 +703,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await refreshMe();
   }, [refreshMe]);
 
-  const claimAccount = useCallback(async (email: string, password: string) => {
-    const res = await fetch('/api/auth/claim', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: null }));
-      throw new Error(err.error || 'claim_failed');
-    }
-    await refreshMe();
-  }, [refreshMe]);
-
   const logout = useCallback(async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    const res=await fetch('/api/auth/logout', {method:'POST'}).catch(()=>null);
+    if(!res?.ok){window.alert('Sign-out failed. Check your connection and try again.');return}
     setJsonCacheOwner(null);
     setMe(null);
+    forgetArt();
     patch({ authStatus: 'anonymous' });
+    location.replace('/');
   }, [patch]);
 
   // Signs out every device, this one included (/api/auth/logout-all).
@@ -723,16 +719,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!res?.ok) return false;
     setJsonCacheOwner(null);
     setMe(null);
+    forgetArt();
     patch({ authStatus: 'anonymous' });
+    location.replace('/');
     return true;
   }, [patch]);
 
   const deleteAccount = useCallback(async (): Promise<boolean> => {
-    const res = await fetch('/api/me', { method: 'DELETE' });
-    if (!res.ok) return false;
+    const res = await fetch('/api/me', { method: 'DELETE', headers: {'Content-Type':'application/json'}, body: JSON.stringify({confirm:'DELETE'}) }).catch(()=>null);
+    if (!res?.ok) return false;
     setJsonCacheOwner(null);
     setMe(null);
+    forgetArt();
     patch({ authStatus: 'anonymous' });
+    location.replace('/');
     return true;
   }, [patch]);
 
@@ -1405,7 +1405,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     showScreen, viewHistory, goBack, openAlbum, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts, openRecap, closeRecap,
     setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery, setRecapPeriod, setRecapSeasonKey, setRecapOffset,
     setRatingValue, setRatingDraftText, publishRating, ensureRecap,
-    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, claimAccount, logout, logoutEverywhere, deleteAccount,
+    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere, deleteAccount,
     updateProfileName, updateProfileHandle, updateAvatar, updateBanner, updateLanguage, updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy, updatePinnedAlbums,
     addFriend, respondToFriendRequest, removeFriend, notifications, markNotificationsRead, sendHi, shareRecapWithFriends, syncSpotify, onSpotifyConnected, importStreamingHistory, openArtist, openSpotifyArtist, ensureLiveAlbum, showToast,
   }), [state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds,
@@ -1413,7 +1413,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRecapSeasonKey, setRecapOffset, openDiary, openSwap,
     viewFriend, viewGroup, openFanClub, openConcerts, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
     setRecapPeriod, setRatingValue, setRatingDraftText, publishRating, ensureRecap,
-    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, claimAccount, logout, logoutEverywhere, deleteAccount,
+    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere, deleteAccount,
     updateProfileName, updateProfileHandle, updateAvatar, updateBanner, updateLanguage, updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy, updatePinnedAlbums,
     addFriend, respondToFriendRequest, removeFriend, notifications, markNotificationsRead, sendHi, shareRecapWithFriends, syncSpotify, onSpotifyConnected, importStreamingHistory, openArtist, openSpotifyArtist, ensureLiveAlbum, showToast]);
 

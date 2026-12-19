@@ -6,7 +6,7 @@ import type { Album, RatingRecord } from './types';
 // those is prefixed with a literal quote to force it back to text
 // (redesign fix, item 19).
 function csvField(s: string): string {
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  const safe = /^[\s\uFEFF]*[=+\-@]/.test(s) ? `'${s}` : s;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 

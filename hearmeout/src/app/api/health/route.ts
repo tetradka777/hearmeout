@@ -45,6 +45,10 @@ export async function GET() {
       // preview links are useless after 15 minutes, so those go after a day.
       await supabaseAdmin().from('spotify_cache').delete().lt('expires_at', new Date(Date.now() - 60 * 86400000).toISOString());
       await supabaseAdmin().from('spotify_cache').delete().like('key', 'dz-preview:%').lt('expires_at', new Date(Date.now() - 86400000).toISOString());
+      // Expired sessions and rate buckets no longer serve any purpose.
+      const now = new Date().toISOString();
+      await supabaseAdmin().from('hmo_sessions').delete().lt('expires_at',now);
+      await supabaseAdmin().from('hmo_limits').delete().lt('expires',now);
       // Error log: 30 days is plenty (migration 027).
       await supabaseAdmin().from('app_errors').delete().lt('created_at', new Date(Date.now() - 30 * 86400000).toISOString());
     } catch {
