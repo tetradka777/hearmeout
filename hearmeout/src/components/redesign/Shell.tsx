@@ -9,6 +9,7 @@ import type { TranslationKey } from '@/lib/i18n';
 import { ConcertRequest, CreateSheet } from './CreateSheet';
 import { HomeIcon, CompassSearchIcon } from '../ui/Icons';
 import { GroupsIcon } from './icons';
+import { ProfileSlots } from './ProfileMast';
 import { TopButtons } from './TopButtons';
 import { GlobalPlayer } from '../DockedPlayer';
 import { trackKey, usePlayer } from '@/lib/PlayerContext';
@@ -44,6 +45,9 @@ function focusNavButton(event: MouseEvent<HTMLElement>) {
 export function RedesignShell({ children }: { children: ReactNode }) {
   const { me, t, state, showScreen, goBack, openAlbum, friendRequests } = useApp();
   const screen = state.activeScreen;
+  const profile = screen === 'profile' || screen === 'friend';
+  const [mobileSlot, setMobileSlot] = useState<HTMLDivElement | null>(null);
+  const [wideSlot, setWideSlot] = useState<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState<ScreenName | null>(null);
   const [concert, setConcert] = useState(false);
@@ -140,6 +144,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {!immersive && <>
       <div className="nav">
         {brand}
+        {profile && <div className="slot70" ref={setWideSlot} />}
         {!inbox && <nav aria-label={t('nav.main')} onMouseDown={focusNavButton}>
           {navigation(false)}
         </nav>}
@@ -153,6 +158,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       {screen !== 'groups' && screen !== 'discover' && <header className="mobtop">
         {add}
         {screen !== 'profile' && brand}
+        {profile && <div className="slot70" ref={setMobileSlot} />}
         {title && <span className="title65">{t(title)}</span>}
         <div className="topr"><TopButtons /></div>
       </header>}
@@ -160,7 +166,9 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       </>}
 
       <main id="main" tabIndex={-1}>
-        <ConcertRequest.Provider value={concert && screen === 'catalog' ? consumed : null}>{children}</ConcertRequest.Provider>
+        <ConcertRequest.Provider value={concert && screen === 'catalog' ? consumed : null}>
+          <ProfileSlots.Provider value={[mobileSlot, wideSlot].filter((slot): slot is HTMLDivElement => !!slot)}>{children}</ProfileSlots.Provider>
+        </ConcertRequest.Provider>
       </main>
       </div>
 

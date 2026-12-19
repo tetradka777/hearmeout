@@ -6,17 +6,9 @@ import { warmScreen } from '../screenModules';
 import { BellIcon, GearIcon } from './icons';
 
 export function TopButtons() {
-  const { t, me, showScreen, notifications, state, showToast } = useApp();
+  const { t, me, showScreen, notifications, state } = useApp();
   if (!me) return null;
-  const shareProfile = async () => {
-    const url = new URL('/u/' + encodeURIComponent(me.handle.replace(/^@/, '')), window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast(t('profile.shareLinkCopied'));
-    } catch {
-      showToast(url);
-    }
-  };
+  if (state.activeScreen === 'friend') return null;
   if (state.activeScreen === 'group') {
     const jump = (id: string) => {
       const field = document.getElementById(id);
@@ -29,7 +21,7 @@ export function TopButtons() {
     </div>;
   }
   if (state.activeScreen === 'profile') return <div className="tools65">
-    <button className="ib" onClick={shareProfile} aria-label={t('profile.shareProfile')}><ShareIcon /></button>
+    <ProfileShare handle={me.handle} />
     <button className="ib" onClick={() => showScreen('settings')} aria-label={t('settings.menuSettings')}><GearIcon /></button>
   </div>;
   if (state.activeScreen === 'settings' || state.activeScreen === 'profileSettings' || state.activeScreen === 'discover' || state.activeScreen === 'notifications') return null;
@@ -47,4 +39,18 @@ export function TopButtons() {
       </button>}
     </>
   );
+}
+
+export function ProfileShare({ handle }: { handle: string }) {
+  const { t, showToast } = useApp();
+  const shareProfile = async () => {
+    const url = new URL('/u/' + encodeURIComponent(handle.replace(/^@/, '')), window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t('profile.shareLinkCopied'));
+    } catch {
+      showToast(url);
+    }
+  };
+  return <button className="ib" onClick={shareProfile} aria-label={t('profile.shareProfile')}><ShareIcon /></button>;
 }

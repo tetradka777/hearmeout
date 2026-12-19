@@ -28,7 +28,7 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
       }
       updateEdge();
     };
-    const updateSelection = () => reveal(rail.querySelector('[aria-pressed=true]'));
+    const updateSelection = () => reveal(rail.querySelector('[aria-pressed=true], [role=tab][aria-selected=true]'));
     const onFocus = (event: FocusEvent) => reveal((event.target as HTMLElement).closest('button'));
     const onMouseDown = (event: MouseEvent) => {
       const button = (event.target as HTMLElement).closest('button');

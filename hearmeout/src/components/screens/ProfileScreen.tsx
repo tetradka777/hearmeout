@@ -6,6 +6,8 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ProfileMast } from '../redesign/ProfileMast';
+import { activateHorizontalTab } from '../ui/horizontalTabs';
 import { useTabRail } from '@/lib/useTabRail';
 import { useAlbums } from '@/lib/useAlbum';
 import { ArtistAvatar, useOpenArtist } from '../ui/ArtistName';
@@ -27,6 +29,12 @@ import { AddFriendCard, FriendPlayerCard } from '../FriendPlayerCard';
 import { cachedJson, peekJson, useCachedJson } from '@/lib/cachedJson';
 import { AwardGallery } from '../AwardGallery';
 import { CoverWall, GenreMix, PersonCards, Phrase, ScoreBars } from '../ui/Visual';
+
+// A sticky rail reports its pinned position even when the header is far above it.
+function pinRail(rail: HTMLElement) {
+  const mast = rail.parentElement?.querySelector('.mast70');
+  if (mast) window.scrollBy({ top: mast.getBoundingClientRect().bottom - parseFloat(getComputedStyle(rail).top), behavior: 'instant' });
+}
 
 type ProfileTab = 'overview' | 'ratings' | 'reviews' | 'loved' | 'later' | 'taste' | 'awards' | 'listening' | 'friends';
 const TAB_ORDER: ProfileTab[] = ['overview', 'ratings', 'reviews', 'loved', 'later', 'taste', 'awards', 'listening', 'friends'];
@@ -85,7 +93,7 @@ function ReviewsTab({ list }: { list: RatingRecord[] }) {
   const rv = list.filter((r) => !!r.review);
   if (!rv.length) return <div className="stack"><EmptyTile title={t('profile.noReviewsTitle')} body={t('profile.noReviewsBody')} /></div>;
   return (
-    <div className="stack">
+    <div className="reviews66 home51reviews">
       {rv.map((r) => <ReviewCard key={r.albumId} user={{ id: me?.id, name: me?.name ?? '', avatarUrl: me?.avatarUrl ?? null }} createdAt={r.createdAt} stars={r.stars} review={r.review} tags={r.tags} albumId={r.albumId} />)}
     </div>
   );
@@ -131,7 +139,7 @@ function LaterTab() {
         key: String(item.id), cover: item.cover, title: item.title, artist: item.artist,
         sub: item.type === 'album' ? t('later.tagAlbum') : t('later.tagTrack'), onClick: () => play(item),
       }))} />
-      <div className="acts"><button className="btn ghost" onClick={() => showScreen('later')}>{t('later.openLater')} →</button></div>
+      <div className="acts"><button className="btn ghost" onClick={() => showScreen('later')}>{t('later.openLater')} <i className="ic ic-chev" aria-hidden="true" /></button></div>
     </>
   );
 }
@@ -306,21 +314,11 @@ function AwardsTab({ onGoToFriends }: { onGoToFriends: () => void }) {
 
 function ListeningTab() {
   const { t, language, me, openAlbum } = useApp();
-  const [plays, setPlays] = useState<{ title: string; artist: string; cover: string | null; playedAt: string; albumId: string | null }[] | null>(null);
-  const [week, setWeek] = useState<StatsData | null>(null);
-  useEffect(() => {
-    if (!me) return;
-    let cancelled = false;
-    const url = `/api/stats?period=week&weekStart=${me.weekStart}&offset=0`;
-    const stored = peekJson<StatsData>(url);
-    if (stored) { setPlays(stored.recentPlays ?? []); setWeek(stored); }
-    cachedJson<StatsData>(url).then((d) => { if (!cancelled) { setPlays(d?.recentPlays ?? []); setWeek(d); } });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me?.id]);
+  const { data: week, failed, reload } = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null);
+  const plays = week ? week.recentPlays ?? [] : null;
+  if (!week && failed) return <button className="btn ghost" onClick={reload}>{t('crash.retry')}</button>;
   return (
     <>
-    {/* This week at a glance (rev 9c). */}
     {/* This week as a phrase, then what was played as covers. */}
     {week && week.hours > 0 && (
       <Phrase parts={[
@@ -329,7 +327,7 @@ function ListeningTab() {
       ]} />
     )}
     {plays === null ? <p className="muted">{t('stats.loading')}</p> : plays.length ? (
-      <CoverWall items={plays.slice(0, 12).map((p, i) => ({
+      <CoverWall items={plays.map((p, i) => ({
         key: `${i}-${p.playedAt}`, cover: p.cover, title: p.title, artist: p.artist,
         sub: formatRelative(p.playedAt, language), onClick: p.albumId ? () => openAlbum(p.albumId!) : undefined,
       }))} />
@@ -436,6 +434,7 @@ export function ProfileScreen(_props: { device: Device }) {
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
   const closeAvatar = useCallback(() => setViewingAvatar(false), []);
+  const [editing, setEditing] = useState(false);
   const nameInput = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const field = nameInput.current;
@@ -451,9 +450,23 @@ export function ProfileScreen(_props: { device: Device }) {
     });
     observer.observe(field);
     return () => observer.disconnect();
-  }, [me?.name]);
+  }, [me?.name, editing]);
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'profile' && !!me);
-  const openFriends = () => { setTab('friends'); tabsRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+  const jump = useRef(false);
+  const selectTab = (next: ProfileTab, pin = false) => {
+    const rail = tabsRef.current;
+    if (!rail) return;
+    if (next === tab) {
+      if (pin) pinRail(rail);
+      return;
+    }
+    jump.current = pin || rail.getBoundingClientRect().top <= parseFloat(getComputedStyle(rail).top) + 1;
+    setTab(next);
+  };
+  useLayoutEffect(() => {
+    if (jump.current && tabsRef.current) pinRail(tabsRef.current);
+    jump.current = false;
+  }, [tab, tabsRef]);
   const incomingRequests = friendRequests.incoming.length;
   // The avatar menu's "Friend requests" item lands here on the friends tab.
   useEffect(() => {
@@ -474,56 +487,54 @@ export function ProfileScreen(_props: { device: Device }) {
 
   return (
     <div className="profile63">
-      {/* The visible name is an editable field, so the page heading for
-          screen readers is this hidden one. */}
-      <h1 className="sr">{me.name}</h1>
-      {/* Header: a coloured block with the photo, name, handle and region,
-          then friends / edit profile / share. */}
-      <div className="profile51header">
-      <div className="phd14 ph16 profile40">
-        <div className="profile40art profile44art" aria-hidden="true">
-          {me.avatarUrl && <span className="profile44photo" style={userAvatarStyle(me)} />}
-        </div>
-        <button className="avwrap" onClick={() => setViewingAvatar(true)} aria-label={t('profile.viewPhoto')}>
+      <ProfileMast name={me.name}>
+        <button className="photo70" onClick={() => setViewingAvatar(true)} aria-label={t(editing ? 'profile.changePhoto' : 'profile.viewPhoto')}>
           <span className="avt lgA" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
+          {editing && <small>{t('profile.changePhoto')}</small>}
         </button>
-        <div className="pinfo">
-          <label className="sr" htmlFor="pname">{t('profile.displayName')}</label>
-          <textarea
-            className="pname"
-            id="pname"
-            rows={1}
-            ref={nameInput}
-            onChange={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = event.currentTarget.scrollHeight + 'px'; }}
-            maxLength={24}
-            defaultValue={me.name}
-            key={`n-${me.name}`}
-            onBlur={async (e) => { if (e.target.value.trim() !== me.name && !(await updateProfileName(e.target.value))) e.target.value = me.name; }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-          />
-          <div className="phandle">
-            <span>@</span>
-            <label className="sr" htmlFor="phandle">{t('friends.handleLabel')}</label>
-            <input
-              id="phandle"
-              maxLength={20}
-              defaultValue={handle}
-              key={`h-${handle}`}
-              onBlur={async (e) => { if (e.target.value.trim() !== handle && !(await updateProfileHandle(e.target.value))) e.target.value = handle; }}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        <div className="bio70">
+          {editing ? <div className="fields70">
+            <h1 className="sr">{me.name}</h1>
+            <label className="sr" htmlFor="pname">{t('profile.displayName')}</label>
+            <textarea
+              className="name70"
+              id="pname"
+              rows={1}
+              ref={nameInput}
+              onChange={event => { event.currentTarget.style.height = 'auto'; event.currentTarget.style.height = event.currentTarget.scrollHeight + 'px'; }}
+              maxLength={24}
+              defaultValue={me.name}
+              key={`n-${me.name}`}
+              onBlur={async (e) => { if (e.target.value.trim() !== me.name && !(await updateProfileName(e.target.value))) e.target.value = me.name; }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
             />
-          </div>
-          <p className="ploc">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
+            <div className="handle70">
+              <span>@</span>
+              <label className="sr" htmlFor="phandle">{t('friends.handleLabel')}</label>
+              <input
+                id="phandle"
+                maxLength={20}
+                defaultValue={handle}
+                key={`h-${handle}`}
+                onBlur={async (e) => { if (e.target.value.trim() !== handle && !(await updateProfileHandle(e.target.value))) e.target.value = handle; }}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+              />
+            </div>
+          </div> : <>
+            <span className="handle70">@{handle}</span>
+            <h1 className="name70">{me.name}</h1>
+          </>}
+          <p className="since70">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
         </div>
-        <dl className="pcnt">
+        <dl className="metrics70">
           {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l]) => (
             <div key={l}><dt>{l}</dt><dd className="num">{v}</dd></div>
           ))}
         </dl>
-        <div className="pbt14">
-          <button className="pb" onClick={openFriends}>
+        <div className="actions70">
+          <button onClick={() => selectTab('friends', true)}>
             {me.friends.length > 0 && (
-              <span className="avs">
+              <span className="faces70">
                 {me.friends.slice(0, 3).map((f) => <span key={f.id} className="dot" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span>)}
               </span>
             )}
@@ -531,25 +542,27 @@ export function ProfileScreen(_props: { device: Device }) {
             {incomingRequests > 0 && <span className="badge" aria-label={t('friends.newRequestsAria', { count: incomingRequests })}>{incomingRequests}</span>}
             <i className="ic ic-chev" aria-hidden="true" />
           </button>
+          <button type="button" aria-expanded={editing} onClick={() => setEditing(v => !v)}>
+            {t(editing ? 'queue.close' : 'profile.editBtn')}
+          </button>
         </div>
-        <div className="profile63links">
-          <button type="button" onClick={() => showScreen('profileSettings')}>{t('sound.profileSettings')}</button>
-          <a href={`/u/${handle}`} target="_blank" rel="noreferrer">{t('profile.previewPublicPage')} ↗</a>
-        </div>
-      </div>
+        {editing && <div className="links70">
+          <button type="button" onClick={() => showScreen('profileSettings')}>{t('sound.soundtrack')}</button>
+          <a href={`/u/${handle}`} target="_blank" rel="noreferrer">{t('profile.previewPublicPage')}</a>
+        </div>}
+      </ProfileMast>
 
       {viewingAvatar && <AvatarViewer onClose={closeAvatar} />}
-      </div>
-
-      <div className="section51tabs profile51tabs" ref={tabsRef} role="group" aria-label={t("nav.profile")}>
-        {TAB_ORDER.map(k => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t(TAB_KEY[k])}
+      <div className="section51tabs profile51tabs" ref={tabsRef} role="tablist" onKeyDown={event => activateHorizontalTab(event, true)} aria-label={t("nav.profile")}>
+        {TAB_ORDER.map(k => <button key={k} id={`profile70-${k}`} role="tab" aria-selected={tab === k} aria-controls="panel70" tabIndex={tab === k ? 0 : -1} onClick={() => selectTab(k)}>{t(TAB_KEY[k])}
           {k === "friends" && incomingRequests > 0 && <span className="badge" aria-label={t("friends.newRequestsAria", { count: incomingRequests })}>{incomingRequests}</span>}
         </button>)}
       </div>
+      <div id="panel70" role="tabpanel" aria-labelledby={`profile70-${tab}`} tabIndex={0} data-section={tab}>
       {tab === "overview" && <div className="profile51overview">
       <div className="profile51shelves"><ProfileTopArtists /><ProfileTopRated list={list} /><ProfileOnRepeat /></div>
       <div className="profile48links">
-      <button className="tile t-c5 sst14" onClick={() => showScreen('stats')}>
+      <button className="sst14" onClick={() => showScreen('stats')}>
         <i className="ic ic-bolt" aria-hidden="true" />
         <span className="g"><b>{t('profile.quickStats')}</b>{weekStats && weekStats.hours > 0 && <small>{t('profile.hoursWeek', { h: fmtHours(weekStats.hours) })}</small>}</span>
         <i className="ic ic-chev" aria-hidden="true" />
@@ -559,14 +572,16 @@ export function ProfileScreen(_props: { device: Device }) {
       </div>
       </div>}
 
-      <div className="sec profile51content">        {tab === 'ratings' && <RatingsTab list={list} />}
+      <div className="sec profile51content">
+        {tab === 'ratings' && <RatingsTab list={list} />}
         {tab === 'reviews' && <ReviewsTab list={list} />}
         {tab === 'loved' && <LovedTab />}
         {tab === 'later' && <LaterTab />}
         {tab === 'taste' && <TasteTab list={list} />}
-        {tab === 'awards' && <AwardsTab onGoToFriends={() => setTab('friends')} />}
+        {tab === 'awards' && <AwardsTab onGoToFriends={() => selectTab('friends', true)} />}
         {tab === 'listening' && <ListeningTab />}
         {tab === 'friends' && <FriendsTab />}
+      </div>
       </div>
     </div>
   );
@@ -602,7 +617,7 @@ function ProfileTopRated({ list }: { list: RatingRecord[] }) {
   const albumOf = useAlbumOf(true);
   if (!top.length) return null;
   return (
-    <Shelf title={t('profile.topRatedMusic')} right={<button className="link" onClick={() => viewHistory('profile')}>{t('common.seeAll')} ›</button>}>
+    <Shelf title={t('profile.topRatedMusic')} right={<button className="link" onClick={() => viewHistory('profile')}>{t('common.seeAll')} <i className="ic ic-chev" aria-hidden="true" /></button>}>
       {top.map((r) => {
         const a = albumOf(r.albumId);
         return (
@@ -645,7 +660,7 @@ function ProfileOnRepeat() {
           </button>
         ))}
       </div>
-      <button className="btn ghost full14" onClick={() => openRecap('me', 'week')}>{t('profile.seeFullRecap')} →</button>
+      <button className="btn ghost full14" onClick={() => openRecap('me', 'week')}>{t('profile.seeFullRecap')} <i className="ic ic-chev" aria-hidden="true" /></button>
     </section>
   );
 }

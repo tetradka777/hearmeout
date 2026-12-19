@@ -24,6 +24,7 @@ import { isDemoAccountId } from '@/lib/demoAccounts';
 import { BlendButton } from '../BlendButton';
 import { MascotIcon } from '../redesign/icons';
 import { MATCH_FRIEND_EVENT } from '@/lib/uiEvents';
+import { ProfileMast } from '../redesign/ProfileMast';
 import { CoverWall, PersonCards, Phrase, toneColor, usePersonColor } from '../ui/Visual';
 import { useFriendScores } from '@/lib/useFriendScores';
 import { useAlbums } from '@/lib/useAlbum';
@@ -170,7 +171,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
     return () => { cancelled = true; };
   }, [f?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) return <div className="muted">{t('friend.loadingProfile')}</div>;
+  if (loading || (f && f.id !== state.viewingUserId)) return <div className="muted">{t('friend.loadingProfile')}</div>;
   if (!f || !me) {
     return (
       <div className="tile empty">
@@ -414,14 +415,14 @@ function FriendHead({ f, demo, isFriend, firstName: _firstName, children }: { f:
     ...(f.friends ? [[String(f.friends.length), t('profile.friendsL', { n: f.friends.length })] as [string, string]] : []),
   ];
   return (
-    <div className="phd14 ph16 fh20" style={{ ['--g1' as string]: color, ['--a1' as string]: f.avatarUrl ? `url('${f.avatarUrl}')` : 'none' } as CSSProperties}>
-      <span className="avt lgA" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span>
-      <div className="pinfo">
+    <ProfileMast name={f.name} peer={f} color={color}>
+      <div className="photo70"><span className="avt lgA" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span></div>
+      <div className="bio70">
         <small className="ey">
           {isFriend ? t('friend.eyebrowFriend') : t('friend.eyebrowPerson')}
           {demo && <> · <span className="tag">{t('friends.demoTag')}</span></>}
         </small>
-        <h1 className="pname">{f.name}</h1>
+        <h1 className="name70">{f.name}</h1>
         <p className="ploc">
           @{f.handle.replace(/^@/, '')}
           {isFriend && f.friendsSince ? ` · ${t('friend.friendsSince', { date: sinceLabel(f.friendsSince, language) })}` : ''}
@@ -430,13 +431,13 @@ function FriendHead({ f, demo, isFriend, firstName: _firstName, children }: { f:
           <p className="nowl"><span className="eqs"><span className="eq"><b /><b /><b /></span></span> {t('friend.nowPlaying', { title: f.nowPlaying.title, artist: f.nowPlaying.artist })}</p>
         )}
       </div>
-      <div className="pbt14">{children}</div>
+      <div className="actions70">{children}</div>
       {counts.length > 0 && (
-        <div className="pcnt">
+        <div className="metrics70">
           {counts.map(([v, l]) => <div key={l}><span className="num">{v}</span><small>{l}</small></div>)}
         </div>
       )}
-    </div>
+    </ProfileMast>
   );
 }
 
