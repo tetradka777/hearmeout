@@ -180,12 +180,12 @@ function Discovery() {
   const loaded = useAlbums(picks.map(r => r.albumId));
   const readable = picks.filter(r => loaded.some(a => a.id === r.albumId));
   return <div className="discovery69">
-    {readable.length > 0 && <Shelf title={t('discover.reviewsWorthReading')} className="picks69">{readable.map(r => <ReviewCard key={r.albumId + r.user.id} {...r} />)}</Shelf>}
     <FanClubReleases />
     <PopularNowSection genre="all" />
     <DeferredSection screen="discover" warmUrl="/api/rising"><RisingArtists /></DeferredSection>
     <DeferredSection screen="discover"><TopRatedShelf genre="all" /></DeferredSection>
     <DeferredSection screen="discover" warmUrl={`/api/concerts${me?.region ? '?country=' + encodeURIComponent(me.region) : ''}`}><ConcertsFeed /></DeferredSection>
+    {readable.length > 0 && <Shelf title={t('discover.reviewsWorthReading')} className="picks69">{readable.map(r => <ReviewCard key={r.albumId + r.user.id} {...r} />)}</Shelf>}
     <DeferredSection screen="discover" warmUrl="/api/fanclubs?suggest=0"><FanClubsForYou /></DeferredSection>
     <DeferredSection screen="discover"><ComingSoon /></DeferredSection>
   </div>;

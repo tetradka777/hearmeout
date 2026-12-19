@@ -157,7 +157,7 @@ export function GroupsScreen(_props: { device: Device }) {
           </div> : <p className="muted">{t('match.addFriendHint')}</p>}
           <button className="match68" onClick={() => showScreen('match')}>
             <i className="ic ic-repeat" aria-hidden="true" />
-            <span><b>{t('social.musicMatch')}</b><small>{t('match.eyebrow')}</small></span>
+            <b>{t('social.musicMatch')}</b>
             <i className="ic ic-chev" aria-hidden="true" />
           </button>
         </section>

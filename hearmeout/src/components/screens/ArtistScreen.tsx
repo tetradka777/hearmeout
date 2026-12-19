@@ -6,7 +6,7 @@ import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { FanClubPanel } from './FanClubScreen';
 import { useEffect, useMemo, useState } from 'react';
 import { useTabRail } from '@/lib/useTabRail';
-import { useMediaSurface } from '@/lib/imageColor';
+import { blurStyle } from '@/lib/imageColor';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import { cachedJson, peekJson, storeJson, useCachedJson } from '@/lib/cachedJson';
@@ -17,7 +17,7 @@ import type { Concert } from '@/lib/concerts';
 import { coverArtUrl } from '@/lib/musicbrainz';
 import { regionDisplayName, toLocale } from '@/lib/i18n';
 import { CoverArt } from '../ui/CoverArt';
-import { ReviewCard } from '../ui/SuperCards';
+import { AlbumShelfCard, ReviewCard } from '../ui/SuperCards';
 import { BookmarkIcon, HeartIcon, PlayIcon } from '../ui/Icons';
 import { Initial } from '../ui/Initial';
 import { userAvatarStyle } from '@/lib/format';
@@ -27,24 +27,21 @@ import { MascotIcon } from '../redesign/icons';
 type ArtistTab = 'club' | 'popular' | 'albums' | 'reviews' | 'concerts';
 type FriendReview = { user: ApiUser; albumId: string; stars: number; review: string; createdAt: string };
 
-function SpotifyAlbumCard({ album, fallbackLetter, onOpen, unreleasedLabel, score, scoreLabel }: {
+function SpotifyAlbumCard({ album, artist, artistId, onOpen, unreleasedLabel, score, scoreLabel }: {
   album: SpotifyArtistAlbum;
-  fallbackLetter: string;
+  artist: string;
+  artistId: string;
   onOpen: (id: string) => void;
   unreleasedLabel?: string;
   score?: number;
   scoreLabel?: string;
 }) {
   return (
-    <button className="cvw" onClick={() => onOpen(album.id)} style={{ textAlign: 'left', width: '100%' }}>
-      <CoverArt url={album.cover ?? undefined} fallbackLetter={fallbackLetter} className={`cov${unreleasedLabel ? ' ann' : ''}`} px={170} style={{ width: '100%', aspectRatio: '1' }}>
-        {score != null && <span className="bdg">{fmt1(score)}</span>}
-      </CoverArt>
-      <b style={{ display: 'block', marginTop: 10 }}>{album.title}</b>
-      <small className="muted" style={{ fontWeight: unreleasedLabel ? 700 : 600 }}>
-        {unreleasedLabel ?? `${album.year ?? '—'}${scoreLabel ? ` · ${scoreLabel}` : ''}`}
-      </small>
-    </button>
+    <div className="release72">
+      <AlbumShelfCard cover={album.cover} title={album.title} artist={artist} artistId={artistId}
+        score={score} onClick={() => onOpen(album.id)} />
+      <small>{unreleasedLabel ?? `${album.year ?? '—'}${scoreLabel ? ` · ${scoreLabel}` : ''}`}</small>
+    </div>
   );
 }
 
@@ -65,7 +62,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const [savingMembership, setSavingMembership] = useState(false);
   const [tab, setTab] = useState<ArtistTab>(state.viewingFanClub?.id === art?.id && !!art ? 'club' : 'popular');
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'artist' && !!art?.id);
-  const heroMaterial = useMediaSurface(art?.photo, 320, state.activeScreen === 'artist');
   const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(null);
   // null = not loaded; configured=false = no Ticketmaster key on the server.
   const [concerts, setConcerts] = useState<{ configured: boolean; list: Concert[] } | 'error' | null>(null);
@@ -262,7 +258,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
                   <SpotifyAlbumCard
                     key={al.id}
                     album={al}
-                    fallbackLetter={art.name[0] || '?'}
+                    artist={art.name} artistId={art.id}
                     onOpen={openAlbum}
                     score={mine ?? community}
                     scoreLabel={mine != null ? t('artist.yourScoreLabel') : community != null ? t('artist.communityScoreLabel') : undefined}
@@ -276,7 +272,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
               <h3 style={{ margin: '26px 0 10px' }}>{t('artist.announced')}</h3>
               <div className="cgrid">
                 {art.upcomingAlbums.map((al) => (
-                  <SpotifyAlbumCard key={al.id} album={al} fallbackLetter={art.name[0] || '?'} onOpen={openAlbum} unreleasedLabel={t('artist.unreleased')} />
+                  <SpotifyAlbumCard key={al.id} album={al} artist={art.name} artistId={art.id} onOpen={openAlbum} unreleasedLabel={t('artist.unreleased')} />
                 ))}
               </div>
             </>
@@ -352,7 +348,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     return (
       <>
         {state.activeScreen === "artist" && <ArtworkBackdrop image={art.photo} />}
-        <div className="tile artist47 t-material58 material60dark material60blur" style={{ ...heroMaterial.style, display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }} data-material-pending={heroMaterial.pending || undefined}>
+        <div className="tile artist47 t-material58 material60dark material60blur artwork71" style={blurStyle(art.photo, 320)}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
           <div className="artist54intro">
             <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,60px)' }}>{art.name}</h1>

@@ -33,7 +33,7 @@ import { RECAP_SEEN_EVENT, recapSeenWeek } from '@/lib/recapSeen';
 import { yearRecapOpen, yearRecapYear } from '@/lib/yearRecap';
 import { ratingStreak, recentRatingDays } from '@/lib/streak';
 import { ImportNudge } from '../ConnectionBlocks';
-import { RateQueueCard } from '../RateQueue';
+import { RateQueueCard, RateQueueModal, useRateQueue } from '../RateQueue';
 import { AddFriendCard, FriendPlayerCard } from '../FriendPlayerCard';
 import { OnRepeatSection } from '../OnRepeatSection';
 import { showListeningDay, listeningDayLabel } from '@/lib/homePresentation';
@@ -322,6 +322,7 @@ function RateTile({ reviews = false, activity }: { reviews?: boolean; activity?:
     // No card of its own: the covers under it are the cards.
     <div className="sec rt16">
       <div className="hd10"><h2 style={{ margin: 0 }}>{t(reviews ? 'home.toReview' : 'home.rateWhatPlayed')}</h2>
+        {reviews && <QueueAction />}
         {reviews && <button className="find66" aria-label={t('discover.searchAria')} onClick={() => showScreen('discover')}><CompassSearchIcon /></button>}
       </div>
       {unrated.length ? (
@@ -409,6 +410,18 @@ const HOME_SECTIONS = [
 ] as const;
 type HomeSection = typeof HOME_SECTIONS[number][0];
 
+function QueueAction() {
+  const { t } = useApp();
+  const queue = useRateQueue();
+  const [open, setOpen] = useState(false);
+  return <>
+    {!!queue.length && <button className="queue72" onClick={() => setOpen(true)} aria-label={t('queue.cardTitle', { n: queue.length })}>
+      {t('queue.start')} · {queue.length}
+    </button>}
+    {open && <RateQueueModal onClose={() => setOpen(false)} />}
+  </>;
+}
+
 function HomeReviews() {
   const { t, feed } = useApp();
   const response = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0');
@@ -422,7 +435,6 @@ function HomeReviews() {
   const reviews = recent.filter(review => !shown.has(review.user.id + '|' + review.albumId));
   useAlbums([...friends, ...reviews].map(review => review.albumId));
   return <div className="reviews66">
-    <RateQueueCard />
     <RateTile reviews activity={activity ?? undefined} />
     <section>
       <h2>{t('home.friendReviews')}</h2>

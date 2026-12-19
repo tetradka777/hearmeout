@@ -11,6 +11,7 @@ import { activateHorizontalTab } from '../ui/horizontalTabs';
 import { useTabRail } from '@/lib/useTabRail';
 import { useAlbums } from '@/lib/useAlbum';
 import { ArtistAvatar, useOpenArtist } from '../ui/ArtistName';
+import { PreviewButton } from '../redesign/PreviewButton';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { PROFILE_TAB_EVENT, takeRecentEvent } from '@/lib/uiEvents';
 import { useApp } from '@/lib/AppContext';
@@ -319,7 +320,7 @@ function ListeningTab() {
   if (!week && failed) return <button className="btn ghost" onClick={reload}>{t('crash.retry')}</button>;
   return (
     <>
-    {/* This week as a phrase, then what was played as covers. */}
+    <h2>{t('stats.recentPlays')}</h2>
     {week && week.hours > 0 && (
       <Phrase parts={[
         [`${fmtHours(week.hours)} ${t('unit.h')}`, t('recap.listened')],
@@ -327,10 +328,12 @@ function ListeningTab() {
       ]} />
     )}
     {plays === null ? <p className="muted">{t('stats.loading')}</p> : plays.length ? (
-      <CoverWall items={plays.map((p, i) => ({
+      <div className="plays72"><CoverWall items={plays.map((p, i) => ({
         key: `${i}-${p.playedAt}`, cover: p.cover, title: p.title, artist: p.artist,
-        sub: formatRelative(p.playedAt, language), onClick: p.albumId ? () => openAlbum(p.albumId!) : undefined,
-      }))} />
+        corner: <time dateTime={p.playedAt}>{formatRelative(p.playedAt, language)}</time>,
+        sub: <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={44} />,
+        onClick: p.albumId ? () => openAlbum(p.albumId!) : undefined,
+      }))} /></div>
     ) : (
       <EmptyTile title={t('profile.notEnoughData')} body="">
         {/* No plays and no Spotify: offer the connection right here. */}
@@ -429,7 +432,7 @@ function FriendsTab() {
 }
 
 export function ProfileScreen(_props: { device: Device }) {
-  const { t, language, me, myRatings, showScreen, friendRequests, state } = useApp();
+  const { t, language, me, myRatings, showScreen, friendRequests, state, viewHistory } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
@@ -521,7 +524,13 @@ export function ProfileScreen(_props: { device: Device }) {
 
       <div className="sec profile51content">
         {tab === 'ratings' && <RatingsTab list={list} />}
-        {tab === 'reviews' && <ReviewsTab list={list} />}
+        {tab === 'reviews' && <section>
+          <div className="heading72">
+            <h2>{t('profile.tabReviews')}</h2>
+            {!!list.length && <button onClick={() => viewHistory('profile')}>{t('history.title')}<i className="ic ic-chev" aria-hidden="true" /></button>}
+          </div>
+          <ReviewsTab list={list} />
+        </section>}
         {tab === 'loved' && <LovedTab />}
         {tab === 'later' && <LaterTab />}
         {tab === 'taste' && <TasteTab list={list} />}

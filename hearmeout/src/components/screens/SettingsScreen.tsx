@@ -1,5 +1,6 @@
 'use client';
 
+import { useTabRail } from '@/lib/useTabRail';
 import { useEffect, useId, useState } from 'react';
 import { setAutoplay, useAutoplay } from '@/lib/audioPreferences';
 import { useApp } from '@/lib/AppContext';
@@ -244,7 +245,7 @@ function AccountTab() {
         </div>
       </div>
 
-      <div className="tile" style={{ marginTop: 14 }}>
+      <div className="tile danger72">
         <h2>{t('settings.deleteAccountTitle')}</h2>
         <p className="muted" style={{ fontWeight: 600 }}>{t('settings.deleteAccountHint')}</p>
         {delOpen ? (
@@ -303,8 +304,9 @@ function PrivacyTab() {
 
 export function SettingsScreen(_props: { device: Device }) {
   const panelId = useId();
-  const { t, me } = useApp();
+  const { t, me, state } = useApp();
   const [section, setSection] = useState<Section>('appearance');
+  const rail = useTabRail<HTMLDivElement>(section, state.activeScreen === 'settings');
   // Home's "import your history" lands on Connections.
   useEffect(() => {
     const onSection = (e: Event) => setSection((e as CustomEvent<Section>).detail);
@@ -326,10 +328,10 @@ export function SettingsScreen(_props: { device: Device }) {
 
   return (
     <>
-      <p className="eyebrow muted">{t('settings.eyebrow')}</p>
+      <p className="sr">{t('settings.eyebrow')}</p>
       <h1 className="big">{t('settings.title')}</h1>
       <div className={`setgrid${section === 'appearance' ? '' : ' has3'}`}>
-        <div className="stabs" role="tablist" aria-label={t('settings.sectionsAria')} onKeyDown={event => activateHorizontalTab(event)}>
+        <div ref={rail} className="stabs" role="tablist" aria-label={t('settings.sectionsAria')} onKeyDown={event => activateHorizontalTab(event)}>
           {NAV.map((n) => (
             <button key={n.key} id={`${panelId}-${n.key}`} role="tab" aria-controls={panelId} tabIndex={section === n.key ? 0 : -1} aria-selected={section === n.key} className={section === n.key ? 'on' : ''} onClick={() => setSection(n.key)}>{n.label}</button>
           ))}
