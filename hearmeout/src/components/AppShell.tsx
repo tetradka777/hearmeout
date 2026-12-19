@@ -72,7 +72,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'profileSettings', Component: ProfileSettingsScreen },
   { name: 'settings', Component: SettingsScreen },
   { name: 'notifications', Component: NotificationsScreen },
-  { name: 'states', Component: StatesScreen },
+  ...(process.env.NODE_ENV === 'development' ? [{ name: 'states' as const, Component: StatesScreen }] : []),
   { name: 'later', Component: LaterScreen },
   { name: 'diary', Component: DiaryScreen },
   { name: 'swap', Component: AlbumSwapScreen },

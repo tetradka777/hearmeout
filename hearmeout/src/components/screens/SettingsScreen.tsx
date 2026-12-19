@@ -96,7 +96,9 @@ function AppearanceTab() {
         <h2>{t('settings.extras')}</h2>
         <Sw title={t('settings.activityStrip')} hint={t('settings.activityStripHint')} on={me.tickerEnabled} onToggle={() => updateAppearance({ tickerEnabled: !me.tickerEnabled })} />
         <Sw title={t('settings.animations')} hint={t('settings.animationsHint')} on={me.motionEnabled} onToggle={() => updateAppearance({ motionEnabled: !me.motionEnabled })} />
-        <div className="acts"><button className="btn ghost" onClick={() => showScreen('states')}>{t('settings.viewStates')}</button></div>
+        {process.env.NODE_ENV === 'development' && (
+          <div className="acts"><button className="btn ghost" onClick={() => showScreen('states')}>{t('settings.viewStates')}</button></div>
+        )}
       </div>
     </>
   );

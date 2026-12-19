@@ -35,7 +35,11 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
       if (!button || event.button !== 0) return;
       // WebKit can scroll a focused sticky control to its original position.
       event.preventDefault();
-      button.focus({ preventScroll: true });
+      // Pointer activation must not inherit a keyboard ring from a text field.
+      // Keyboard focus still follows focusin and the tablist arrow handlers.
+      if (document.activeElement !== button && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
     };
     updateSelection();
     const observer = new ResizeObserver(updateSelection);

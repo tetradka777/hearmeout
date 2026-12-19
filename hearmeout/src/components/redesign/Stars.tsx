@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useApp } from '@/lib/AppContext';
 
 // Pixel-exact port of the prototype's star rendering (reference/app.js
 // `stars()` + `.st`/`.s0`/`.sf` in reference/styles.css): five independent
@@ -43,6 +44,7 @@ export function Stars({ value, size = 22, onDark = false }: { value: number; siz
 }
 
 export function StarSlider({ value, onChange, size = 28, onDark = false }: { value: number; onChange: (v: number) => void; size?: number; onDark?: boolean }) {
+  const { t } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
@@ -70,6 +72,7 @@ export function StarSlider({ value, onChange, size = 28, onDark = false }: { val
       ref={ref}
       className={`stars rs${onDark ? ' on-dark' : ''}`}
       role="slider"
+      aria-label={t('album.ratingOne')}
       tabIndex={0}
       aria-valuemin={0.1}
       aria-valuemax={5}

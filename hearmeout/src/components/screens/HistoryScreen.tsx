@@ -5,7 +5,7 @@ import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import type { Device, RatingRecord } from '@/lib/types';
 import { toLocale, pluralForKey } from '@/lib/i18n';
-import { REVIEW_TAG_LABEL_KEY } from '@/lib/reviewTags';
+import { isReviewTagId, REVIEW_TAG_LABEL_KEY, type ReviewTagId } from '@/lib/reviewTags';
 import { MascotIcon } from '../redesign/icons';
 import { CoverWall, GenreFill } from '../ui/Visual';
 import { useMediaSurface } from '@/lib/imageColor';
@@ -103,8 +103,10 @@ export function HistoryScreen(_props: { device: Device }) {
   const habits = useMemo(() => {
     const reviewed = myRatings.filter((r) => !!r.review).length;
     const privateCount = myRatings.filter((r) => r.isPrivate).length;
-    const tagCounts = new Map<string, number>();
-    for (const r of myRatings) for (const tag of r.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+    const tagCounts = new Map<ReviewTagId, number>();
+    for (const r of myRatings) for (const tag of r.tags) {
+      if (isReviewTagId(tag)) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+    }
     const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     return { reviewed, total: myRatings.length, privateCount, topTags };
   }, [myRatings]);
@@ -182,7 +184,7 @@ export function HistoryScreen(_props: { device: Device }) {
         <div className="tile nt23">
           <h2>{t('history.favouriteTags')}</h2>
           {habits.topTags.length ? (
-            <GenreFill items={habits.topTags.map(([id, count]) => ({ name: t(REVIEW_TAG_LABEL_KEY[id as keyof typeof REVIEW_TAG_LABEL_KEY]), share: count / habits.topTags[0][1] }))} />
+            <GenreFill items={habits.topTags.map(([id, count]) => ({ name: t(REVIEW_TAG_LABEL_KEY[id]), share: count / habits.topTags[0][1] }))} />
           ) : <p className="muted" style={{ fontWeight: 600 }}>{t('history.noTagsYet')}</p>}
         </div>
       </div>
