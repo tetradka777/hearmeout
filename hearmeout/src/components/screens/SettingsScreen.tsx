@@ -221,8 +221,7 @@ function AccountTab() {
 
       <div className="tile danger72">
         <h2>{t('settings.deleteAccountTitle')}</h2>
-        <p>Sign in again within ten minutes. Deletion removes your profile and linked records. Resolve ownership of shared groups first. Backup copies may remain until expiry.</p>
-        <p className="muted" style={{ fontWeight: 600 }}>{t('settings.deleteAccountHint')}</p>
+        <p className="deleteHint81">{t('settings.deleteAccountHint')}</p>
         {delOpen ? (
           <div className="acts">
             <input className="field" placeholder={t('settings.deleteAccountTypeDelete')} aria-label={t('settings.deleteAccountTypeDelete')} style={{ maxWidth: 280 }} value={delText} onChange={(e) => setDelText(e.target.value)} />
@@ -261,18 +260,22 @@ function PrivacyTab() {
   if (!me) return null;
   const isPrivate = !me.isOpenProfile;
   return (
-    <div className="tile">
-      <h2>{t('settings.privacy')}</h2>
+    <div className="privacy81">
+      <section>
+      <div className="privacyTitle81"><h2>{t('settings.privacy')}</h2>
+        <a href="/privacy" target="_blank" rel="noreferrer">{t('landing.whatWeStore')}</a>
+      </div>
       <Sw title={t('settings.privateProfile')} hint={t('settings.privateProfileHint')} on={isPrivate} onToggle={() => {if(!isPrivate || window.confirm('Make your profile visible outside your friends?')) updateOpenProfile(isPrivate)}} />
       <Sw title={t('settings.ratingsVisible')} hint={t('settings.ratingsVisibleHint')} on={!!me.ratingsVisible} onToggle={() => updatePrivacy({ ratingsVisible: !me.ratingsVisible })} />
       <Sw title={t('settings.shareLive')} hint={t('settings.shareLiveHint')} on={!!me.shareLive} onToggle={() => updatePrivacy({ shareLive: !me.shareLive })} />
       <Sw title={t('settings.publicReviews')} hint={t('settings.publicReviewsHint')} on={!!me.publicReviews} onToggle={() => updatePrivacy({ publicReviews: !me.publicReviews })} />
       <Sw title={t('settings.discoverable')} hint={t('settings.discoverableHint')} on={!!me.discoverable} onToggle={() => updatePrivacy({ discoverable: !me.discoverable })} />
-      <div className="acts">
-        {/* Same ratings CSV as History's own export button (prototype doCsv()). */}
+      </section>
+      <TrustCenter ratingsExport={<>
+        <p>CSV lists your album ratings, previous scores, reviews, tags and privacy flags for use in a spreadsheet.</p>
         <button className="btn ghost" disabled={!myRatings.length} onClick={() => exportRatingsCsv(myRatings, (id) => liveAlbums[id] || albums.find((x) => x.id === id))}>{t('settings.exportMyData')}</button>
-        <a className="btn ghost" href="/privacy" target="_blank" rel="noreferrer">{t('landing.whatWeStore')}</a>
-      </div>
+      </>}/>
+
     </div>
   );
 }
@@ -301,24 +304,37 @@ export function SettingsScreen(_props: { device: Device }) {
     { key: 'privacy', label: 'privacy & security' },
     { key: 'legal', label: 'legal' },
   ];
+  const index = NAV.findIndex(item => item.key === section);
+  const step = (direction: -1 | 1) => (
+    <button className="step81" aria-label={direction === -1 ? 'previous section' : 'next section'}
+      disabled={!NAV[index + direction]} onClick={() => setSection(NAV[index + direction].key)}>
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d={direction === -1 ? 'M13 4l-6 6 6 6' : 'M7 4l6 6-6 6'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </button>
+  );
 
   return (
     <>
       <p className="sr">{t('settings.eyebrow')}</p>
       <h1 className="big">{t('settings.title')}</h1>
       <div className={`setgrid${section === 'appearance' ? '' : ' has3'}`}>
-        <div ref={rail} className="stabs" role="tablist" aria-label={t('settings.sectionsAria')} onKeyDown={event => activateHorizontalTab(event)}>
+        <div className="tabs81">
+          {step(-1)}
+          <div ref={rail} className="stabs" role="tablist" aria-label={t('settings.sectionsAria')} onKeyDown={event => activateHorizontalTab(event)}>
           {NAV.map((n) => (
             <button key={n.key} id={`${panelId}-${n.key}`} role="tab" aria-controls={panelId} tabIndex={section === n.key ? 0 : -1} aria-selected={section === n.key} className={section === n.key ? 'on' : ''} onClick={() => setSection(n.key)}>{n.label}</button>
           ))}
+          </div>
+          {step(1)}
         </div>
-        <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${section}`}>
+        <div id={panelId} className={section === 'appearance' ? undefined : 'functional81'} role="tabpanel" aria-labelledby={`${panelId}-${section}`}>
           {section === 'appearance' && <AppearanceTab />}
           {section === 'language' && <LanguageTab />}
           {section === 'account' && <AccountTab />}
           {section === 'connections' && <ConnectionsTab />}
           {section === 'audio' && <AudioSettings />}
-          {section === 'privacy' && <><PrivacyTab /><TrustCenter /></>}
+          {section === 'privacy' && <PrivacyTab />}
           {section==='legal' && <div className="tile trust80"><h2>legal & privacy</h2><a href="/legal" target="_blank" rel="noreferrer">open the legal center</a></div>}
         </div>
         <SettingsAside section={section} />

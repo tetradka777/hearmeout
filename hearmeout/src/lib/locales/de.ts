@@ -342,7 +342,7 @@ const de: Dict = {
   'settings.title': 'einstellungen',
   'settings.appearance': 'darstellung',
   'settings.privateProfile': 'privates Profil',
-  'settings.deleteAccountHint': 'das löscht deine Bewertungen, Rezensionen, Gruppen und deinen Hörverlauf. nicht umkehrbar.',
+  'settings.deleteAccountHint': 'Profil, Bewertungen, Rezensionen und Hörverlauf werden endgültig gelöscht. Wenn dir eine geteilte Gruppe gehört, wird die Löschung bis zur Klärung der Inhaberschaft ausgesetzt. Sicherungskopien können bis zum Ablauf bestehen bleiben. Melde dich nach zehn Minuten erneut an.',
   'settings.deleteAccountTypeDelete': 'DELETE eingeben zum Bestätigen',
   'settings.deleteAccountCancel': 'abbrechen',
   'settings.deleteAccountFailed': 'das Konto konnte nicht gelöscht werden. bitte versuche es erneut.',
@@ -390,7 +390,7 @@ const de: Dict = {
   'settings.shareLive': 'zeigen, was ich gerade höre',
   'settings.publicReviews': 'öffentliche Rezensionen',
   'settings.discoverable': 'in „Entdecken“ auffindbar sein',
-  'settings.exportMyData': 'meine Daten exportieren (CSV)',
+  'settings.exportMyData': 'Bewertungen herunterladen (CSV)',
   'settings.privacy': 'datenschutz',
 
   'onboarding.lookTitle': 'wähle deinen Look',

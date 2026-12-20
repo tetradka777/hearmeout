@@ -30,16 +30,16 @@ const ERROR_KEY: Record<string, TranslationKey> = {
 // (demoAccounts.ts) instead of the prototype's fake example data.
 function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login') => void }) {
   const { t } = useApp();
-  const FEATURES: { title: string; bodyKey: TranslationKey; cls: string }[] = [
-    { title: 'Rate', bodyKey: 'landing.featureRateBody', cls: 't-pop' },
-    { title: 'Compare', bodyKey: 'landing.featureCompareBody', cls: 't-soft2' },
-    { title: 'Track', bodyKey: 'landing.featureTrackBody', cls: '' },
-    { title: 'Belong', bodyKey: 'landing.featureBelongBody', cls: 't-ac' },
+  const FEATURES: { title: string; bodyKey: TranslationKey }[] = [
+    { title: 'Rate', bodyKey: 'landing.featureRateBody' },
+    { title: 'Compare', bodyKey: 'landing.featureCompareBody' },
+    { title: 'Track', bodyKey: 'landing.featureTrackBody' },
+    { title: 'Belong', bodyKey: 'landing.featureBelongBody' },
   ];
   const demo = DEMO_PROFILES[0];
   return (
     <div className="wrap">
-      <div className="tile t-ink hero glow" style={{ minHeight: 420 }}>
+      <div className="tile t-paper hero" style={{ minHeight: 420 }}>
         <span className="pill">{t('landing.pill')}</span>
         <h1>{t('landing.heroTitle')}</h1>
         <p className="muted" style={{ fontWeight: 600, maxWidth: '46ch', marginBottom: 10 }}>{t('landing.heroBody')}</p>
@@ -50,7 +50,7 @@ function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login') =>
       </div>
       <div className="bento b3" style={{ marginTop: 14 }}>
         {FEATURES.map((f) => (
-          <div className={`tile ${f.cls}`.trim()} key={f.title}>
+          <div className="tile t-paper" key={f.title}>
             <h3>{f.title}</h3>
             <p className="muted" style={{ fontWeight: 600, marginTop: 6 }}>{t(f.bodyKey)}</p>
           </div>
@@ -82,7 +82,8 @@ export function RegisterModal() {
   // Errors sit under their own field (prototype authHtml(): #e1 / #e2).
   const [error1, setError1] = useState('');
   const [error2, setError2] = useState('');
-  const clearErrors = () => { setError1(''); setError2(''); };
+  const [confirmationError, setConfirmationError] = useState('');
+  const clearErrors = () => { setError1(''); setError2(''); setConfirmationError(''); };
   const [submitting, setSubmitting] = useState(false);
   const [pendingInviteName] = useState<string | null>(() => {
     try { return localStorage.getItem(PENDING_INVITE_KEY) ? localStorage.getItem(PENDING_INVITE_NAME_KEY) : null; }
@@ -92,6 +93,18 @@ export function RegisterModal() {
   useEffect(()=>{
     if(!authOpen) return;
     const dialog=document.querySelector<HTMLFormElement>('form[role="dialog"]');
+    // On mobile the keyboard can shrink the visual viewport without resizing 100dvh.
+    const viewport = window.visualViewport;
+    const overlay = dialog?.parentElement;
+    function fitDialog() {
+      if (!viewport || !overlay) return;
+      const zoomed = viewport.scale > 1;
+      overlay.style.height = zoomed ? '' : viewport.height + 'px';
+      overlay.style.top = zoomed ? '' : viewport.offsetTop + 'px';
+    }
+    fitDialog();
+    viewport?.addEventListener('resize', fitDialog);
+    viewport?.addEventListener('scroll', fitDialog);
     dialog?.querySelector('input')?.focus({preventScroll:true});
     function key(e:KeyboardEvent){
       if(e.key==='Escape'){setAuthOpen(null);return}
@@ -102,7 +115,11 @@ export function RegisterModal() {
       else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus()}
     }
     document.addEventListener('keydown',key);
-    return ()=>document.removeEventListener('keydown',key);
+    return () => {
+      document.removeEventListener('keydown', key);
+      viewport?.removeEventListener('resize', fitDialog);
+      viewport?.removeEventListener('scroll', fitDialog);
+    };
   },[authOpen]);
 
   function mapError(err: unknown, fallback: TranslationKey): string {
@@ -128,11 +145,15 @@ export function RegisterModal() {
       if (!password) { setError2(t('register.passwordRequired')); ok = false; }
     }
     if (!ok) return;
+    if (mode === 'register' && !confirmed(choices)) {
+      setConfirmationError('Review each required item to continue.');
+      e.currentTarget.querySelector<HTMLInputElement>('.check80 input:not(:checked)')?.focus();
+      return;
+    }
 
     setSubmitting(true);
     try {
       if (mode === 'register') {
-        if(!confirmed(choices)){setError2('Review each required item to continue.');document.querySelector<HTMLInputElement>('.check80 input:not(:checked)')?.focus();setSubmitting(false);return}
         await registerWithPassword(name.trim(), password, choices);
         await chooseArt(remember?'accept':'decline');
       } else {
@@ -141,20 +162,21 @@ export function RegisterModal() {
     } catch (err) {
       const code = err instanceof Error ? err.message : '';
       const message = code==='registration_paused'?'Registration is paused pending approval.':mapError(err, mode === 'register' ? 'register.failed' : 'login.failed');
-      if (code === 'name_required') setError1(message);
+      if (code === 'registration_paused') setConfirmationError(message);
+      else if (code === 'name_required') setError1(message);
       else setError2(message);
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="rd">
+    <div className="rd functional81 auth81">
       <div inert={!!authOpen}><LandingBackground onAuth={(m) => { setAuthOpen(m); clearErrors(); }} /></div>
       {authOpen && (
         <div className="modalbg">
-          <form onSubmit={handleSubmit} className="modal tile" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
+          <form onSubmit={handleSubmit} className="modal tile t-paper" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
             <h2 id="mt" style={{ marginBottom: 6 }}>{mode === 'register' ? t('register.titleSignup') : t('login.title')}</h2>
-            <p className="muted" style={{ fontWeight: 600, marginBottom: 14 }}>{mode === 'register' ? t('register.subtitleSignup') : t('login.subtitle')}</p>
+            <p className="muted" style={{ fontWeight: 500, marginBottom: 12 }}>{mode === 'register' ? t('register.subtitleSignup') : t('login.subtitle')}</p>
             {mode === 'register' ? (
               <>
                 <label htmlFor="au1">{t('register.nameLabel')}</label>
@@ -171,8 +193,17 @@ export function RegisterModal() {
             <input id="au2" type="password" className="field" aria-invalid={!!error2} aria-describedby="e2" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'register' ? t('register.passwordPlaceholder') : t('login.passwordPlaceholder')} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
 
             <p className="ferr" id="e2" role="alert">{error2}</p>
-            {mode==='register' && <><Choices value={choices} change={setChoices}/><label className="optional80"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>optional · remember album details, artist photos and colours on this device for faster loading until sign-out or withdrawal</label></>}
-            <a className="legal80" href="/legal" target="_blank" rel="noreferrer">all legal documents</a>
+            {mode === 'register' && <>
+              <Choices value={choices} error={confirmationError} change={next => {
+                setChoices(next);
+                if (confirmed(next)) setConfirmationError('');
+              }} />
+              <label className="optional80">
+                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                <span>Optional. Cache album details, artist photos and colours on this device until sign-out or withdrawal.</span>
+              </label>
+            </>}
+            <nav aria-label="legal"><a href="/legal/cookies" target="_blank" rel="noreferrer">cookie policy</a><a href="/legal" target="_blank" rel="noreferrer">all legal documents</a></nav>
             {pendingInviteName && <p className="tag" style={{ marginTop: 10 }}>{t('register.pendingInviteNote', { name: pendingInviteName })}</p>}
 
             <div className="acts">
@@ -183,7 +214,7 @@ export function RegisterModal() {
               </button>
             </div>
 
-            <button type="button" className="link" style={{ marginTop: 14, display: 'inline-block' }} onClick={() => { setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
+            <button type="button" className="link" style={{ marginTop: 6 }} onClick={() => { setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
               {mode === 'register' ? t('register.switchToLogin') : t('login.switchToRegister')}
             </button>
           </form>

@@ -96,10 +96,10 @@ export function ConnectionRows({ onboarding = false }: { onboarding?: boolean })
     await onSpotifyConnected();
     showToast(t('settings.disconnected'));
   };
-  const rows: { id: string; letter: string; name: string; color: string; soon: boolean }[] = [
-    { id: 'spotify', letter: 'S', name: 'Spotify', color: '#1DB954', soon: false },
-    { id: 'apple', letter: 'A', name: 'Apple Music', color: '#FA243C', soon: true },
-    { id: 'lastfm', letter: 'L', name: 'Last.fm', color: '#D51007', soon: true },
+  const rows: { id: string; letter: string; name: string; soon: boolean }[] = [
+    { id: 'spotify', letter: 'S', name: 'Spotify', soon: false },
+    { id: 'apple', letter: 'A', name: 'Apple Music', soon: true },
+    { id: 'lastfm', letter: 'L', name: 'Last.fm', soon: true },
   ];
   return (
     <>
@@ -107,7 +107,7 @@ export function ConnectionRows({ onboarding = false }: { onboarding?: boolean })
         const on = c.id === 'spotify' && me.connections.spotify;
         return (
           <div className="conn" key={c.id}>
-            <span className="lg" style={{ background: c.color, color: '#fff', opacity: c.soon ? 0.55 : 1 }}>{c.letter}</span>
+            <span className="lg provider81">{c.letter}</span>
             <div className="g"><b>{c.name}</b><br /><small className="muted" style={{ fontWeight: 600 }}>{c.soon ? t('settings.comingSoon') : on ? t('settings.connected') : t('settings.notConnected')}</small></div>
             {c.soon ? <button className="btn ghost" disabled>{t('settings.soon')}</button>
               : on ? (onboarding ? null : <div className="acts"><button className="btn ghost" onClick={() => syncSpotify()}>{t('profile.syncNow')}</button><button className="btn ghost" onClick={disconnect}>{t('settings.disconnect')}</button></div>)

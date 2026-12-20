@@ -1,31 +1,38 @@
 'use client';
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useId, type FormEvent, type ReactNode } from 'react';
 import { artEnabled, chooseArt, forgetArt } from '@/lib/artStorage';
 import { approved, edition, required, release, type Confirmations } from '@/lib/legalPolicy';
 
 export const emptyChoices: Confirmations = {terms:false,community:false,privacy:false,age:false};
 const labels = {
-  terms:'I agree to the Terms of Service.',
-  community:'I agree to the Community Guidelines and acceptable use rules.',
-  privacy:'I acknowledge the Privacy Policy. This does not opt me into optional processing.',
-  age:'I meet the age and capacity requirements described in Age Requirements.',
-};
-export function Choices({value,change}:{value:Confirmations;change:(v:Confirmations)=>void}) {
+  terms: ['I agree to the ', 'Terms of Service'],
+  community: ['I agree to the ', 'Community Guidelines and Acceptable Use'],
+  privacy: ['I acknowledge the ', 'Privacy Policy'],
+  age: ['I meet the age and capacity rules in ', 'Age Requirements'],
+} as const;
+
+export function Choices({value,change,error}:{error?:string;value:Confirmations;change:(v:Confirmations)=>void}) {
+  const prefix=useId();
   return <fieldset className="check80">
-    <legend>before you join · required</legend>
-    {!approved() && <p role="status">Draft for review. Registration is paused until the terms and age rules are approved.</p>}
-    {required.map(k=><div key={k}>
-      <label><input type="checkbox" required checked={value[k]} onChange={e=>change({...value,[k]:e.target.checked})}/>{labels[k]}</label>
-      <a href={'/legal/'+k} target="_blank" rel="noopener noreferrer">read {k}</a>
-    </div>)}
-    <a target="_blank" rel="noopener noreferrer" href="/legal/cookies">cookie policy</a>
+    <legend>required confirmations</legend>
+    {!approved() && <p role="status">Registration is paused until the draft terms and age rules are approved.</p>}
+    <p className="ferr" id={prefix+"error"} role="alert">{error}</p>
+    {required.map(k=>{
+      const id=prefix+k;
+      const [action,title]=labels[k];
+      return <div key={k}>
+        <input id={id} type="checkbox" required checked={value[k]} aria-labelledby={id+'-text'} aria-describedby={error ? prefix+"error" : undefined}
+          onChange={e=>change({...value,[k]:e.target.checked})}/>
+        <span id={id+'-text'}><label htmlFor={id}>{action}</label><a href={'/legal/'+k} target="_blank" rel="noopener noreferrer">{title}</a>.</span>
+      </div>;
+    })}
   </fieldset>;
 }
 
 export function ReviewGate() {
   const [choices,set]=useState(emptyChoices);
   const [message,setMessage]=useState('');
-  return <main className="rd"><div className="trust80 standalone80">
+  return <main className="rd functional81"><div className="trust80 standalone80">
     <h1>review updated terms</h1>
     <p>Review the current edition ({edition}) before continuing. Your account has not been deleted.</p>
     <form onSubmit={async e=>{
@@ -50,7 +57,8 @@ export function ReviewGate() {
 
 type Summary={blocked:{id:string;name:string;handle:string}[];tickets:{id:string;kind:string;status:string}[]};
 type Receipt={purpose:string;edition:string;decision:string;recorded_at:string};
-export function TrustCenter({target,pending=false}:{target?:string;pending?:boolean}) {
+export function TrustCenter({target,pending=false,ratingsExport}:{target?:string;pending?:boolean;ratingsExport?:ReactNode}) {
+  const helpId=useId();
   const [enabled,setEnabled]=useState(artEnabled);
   const [data,setData]=useState<Summary>();
   const [events,setEvents]=useState<Receipt[]>();
@@ -94,13 +102,17 @@ export function TrustCenter({target,pending=false}:{target?:string;pending?:bool
     if(await send(['user','content','copyright','illegal'].includes(kind)?'report':'request',{kind,details:fields.get('details'),userId:target})) form.reset();
   }
   const blocked=data?.blocked.some(b=>b.id===target);
-  return <div className="trust80">
+  return <div className="trust80 functional81">
     {!target&&<>
-      <section className="tile"><h2>privacy records</h2>
-      <p>These are contractual choices and notices. No optional advertising or analytics switches are enabled.</p>
-      <a href="/legal/cookies" target="_blank" rel="noreferrer">cookies and device storage</a>
-      <h3>optional device storage</h3>
-      <p>Remember album details, artist photos and colours on this device for faster loading until sign-out or withdrawal. Other people using this browser may see what you explored.</p>
+      <section>
+        <h2>your data</h2>
+        {ratingsExport}
+        <p>JSON includes your profile, ratings, diary, listening history and privacy choices. Sign in within the last ten minutes. For missing records, request access below.</p>
+        <button className="btn ghost" disabled={busy} onClick={()=>send('export')}>download account data (JSON)</button>
+      </section>
+      <section>
+      <h2>optional device storage</h2>
+      <p>Cache album details, artist photos and colours until you sign out or withdraw permission. Other people on this device may see what you explored.</p>
       <button className="btn ghost" disabled={busy||(!enabled && (!approved()||pending))} onClick={async()=>{
         setBusy(true);
         const ok=await chooseArt(enabled?'withdraw':'accept');
@@ -110,26 +122,29 @@ export function TrustCenter({target,pending=false}:{target?:string;pending?:bool
         refresh(t=>t+1);
       }}>{enabled?'withdraw and clear cache':'allow device cache'}</button>
       {!approved()&&!enabled&&<small>Off during draft review.</small>}
-      {events?.map(r=><p key={r.purpose+r.recorded_at}>{r.purpose} · {r.decision}<br/><small>{r.edition} · {new Date(r.recorded_at).toLocaleDateString()}</small></p>)}
-      <h3>your data</h3><p>Download your account records as JSON. For security, sign in within the last ten minutes. For missing records, request access below.</p>
-      <button className="btn" disabled={busy} onClick={()=>send('export')}>download my data</button>
+      <a href="/legal/cookies" target="_blank" rel="noreferrer">cookie policy</a>
       </section>
-      {!pending&&<section className="tile"><h2>blocked people</h2>
+      <section>
+        <h2>privacy records</h2>
+        <p>Agreements and acknowledgements are separate from optional permissions. We do not use advertising or analytics cookies.</p>
+        {events?.map(r=><p key={r.purpose+r.recorded_at}>{r.purpose.replaceAll('_',' ')} · {r.decision}<br/><small>{r.edition} · {new Date(r.recorded_at).toLocaleDateString()}</small></p>)}
+      </section>
+      {!pending&&<section><h2>blocked people</h2>
         {data?.blocked.length===0&&<p>No blocked accounts.</p>}
         {data?.blocked.map(b=><button key={b.id} className="btn ghost" disabled={busy} onClick={()=>send('unblock',{userId:b.id})}>unblock {b.handle}</button>)}
       </section>}
     </>}
     {target&&<><p>Blocking ends this friendship and pending invitations. You may still see public posts and shared groups. Unblocking does not restore a friendship.</p>
       <button disabled={!data||busy} className="btn ghost" onClick={()=>send(blocked?'unblock':'block',{userId:target})}>{blocked?'unblock':'block this person'}</button></>}
-    <form className="tile" onSubmit={submit}>
+    <form className="request81" onSubmit={submit}>
       <h2>{target?'report a concern':'requests and reports'}</h2>
       <label>reason<select className="field" name="kind">
         {!target&&<><option value="access">access my information</option><option value="correct">correct information</option><option value="restrict">restrict processing</option><option value="object">object to processing</option><option value="erase">request erasure</option><option value="withdraw">withdraw permission</option><option value="appeal">appeal a decision</option></>}
         {!pending&&<><option value="user">report a user</option><option value="content">report content</option><option value="copyright">copyright concern</option><option value="illegal">illegal content</option></>}
       </select></label>
-      <label>details<textarea className="field" name="details" required minLength={10} maxLength={3000} rows={4}/></label>
-      <p>Include a link or handle and what happened. Use 10–3,000 characters. Never send passwords or identity documents.</p>
-      <button disabled={busy} className="btn">submit request</button>
+      <label>details<textarea className="field" name="details" aria-describedby={helpId} required minLength={10} maxLength={3000} rows={4}/></label>
+      <p id={helpId}>Describe what happened in 10–3,000 characters. Include a link or handle if relevant. Leave out passwords and identity documents.</p>
+      <button disabled={busy} className="btn">{target?'send report':'submit request'}</button>
     </form>
     <p role="status">{message}</p>
     {!target&&data?.tickets.map(t=><p key={t.id}>{t.kind} · {t.status}<br/><small>{t.id}</small></p>)}

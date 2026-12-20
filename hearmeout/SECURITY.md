@@ -9,4 +9,6 @@ This branch is for isolated review. Do not deploy the draft release or apply its
 5. Never ship a provider without signed-off use cases and a tested disconnect and erasure path. HMO_PROVIDER_CLEARANCE must stay unset until all active uses have passed review. The flag is not a licence.
 6. Review redacted diagnostics, backup access, dependency audit, secret scans, keyboard and screen-reader access, mobile layouts and a negative access matrix before each release. Block promotion on unresolved high risks. Assign owners and test contact channels before publishing them.
 
+7. Use neutral surfaces for authentication, settings, access, legal, moderation and other functional UI. Use the cream canvas and neutral surface tokens in light mode and pure black in dark mode. Never derive system colours from position, IDs, decorative gradients or artwork. Reserve lime for active controls and semantic colours for meaningful states. Preserve keyboard focus, appearance previews, avatars and music artwork. Check both themes before release.
+
 Project-specific evidence and checklists are maintained locally in docs/audit/HMO-08.

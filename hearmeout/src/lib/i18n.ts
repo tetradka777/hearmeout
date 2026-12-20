@@ -348,7 +348,7 @@ const en = {
   'settings.title': 'settings',
   'settings.appearance': 'appearance',
   'settings.privateProfile': 'private profile',
-  'settings.deleteAccountHint': 'this removes your ratings, reviews, groups and listening history. it can’t be undone.',
+  'settings.deleteAccountHint': 'Deleting your account permanently removes your profile, ratings, reviews and listening history. If you own a shared group, deletion is paused until ownership is resolved. Request help in Privacy & Security. Backup copies may remain until they expire. Sign in again if more than ten minutes have passed.',
   'settings.deleteAccountTypeDelete': 'type DELETE to confirm',
   'settings.deleteAccountCancel': 'cancel',
   'settings.deleteAccountFailed': 'couldn\'t delete the account. please try again.',
@@ -396,7 +396,7 @@ const en = {
   'settings.shareLive': 'show what I’m playing',
   'settings.publicReviews': 'public reviews',
   'settings.discoverable': 'appear in discover',
-  'settings.exportMyData': 'export my data (CSV)',
+  'settings.exportMyData': 'download ratings (CSV)',
   'settings.privacy': 'privacy',
 
   'onboarding.lookTitle': 'pick your look',

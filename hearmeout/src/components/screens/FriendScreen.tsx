@@ -228,11 +228,11 @@ export function FriendScreen({ device: _device }: { device: Device }) {
     return (
       <>
         {head}
-      <details className="trust80"><summary>report or block</summary><TrustCenter key={f.id} target={f.id}/></details>
+      <details className="trust80 functional81"><summary>report or block</summary><TrustCenter key={f.id} target={f.id}/></details>
         {/* Rev 9: who you have in common, what opens up after they accept, and a blurred preview. */}
-        <div className="bento b3" style={{ marginTop: 14 }}>
+        <div className="bento b3 functional81 access81" style={{ marginTop: 14 }}>
           {f.mutualFriends && f.mutualFriends.length > 0 && (
-            <div className="tile t-pop">
+            <div className="tile t-paper">
               <small className="k9">{t('friend.youAnd', { name: f.name })}</small>
               <h3 style={{ margin: '2px 0 8px' }}>{t('friend.mutualN', { n: f.mutualFriends.length })}</h3>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -242,7 +242,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
               </div>
             </div>
           )}
-          <div className={`tile t-soft2 ${f.mutualFriends && f.mutualFriends.length > 0 ? 's2' : 's3'}`}>
+          <div className={`tile t-paper ${f.mutualFriends && f.mutualFriends.length > 0 ? 's2' : 's3'}`}>
             <small className="k9 muted">{t('friend.afterAccept')}</small>
             <h3 style={{ margin: '2px 0 10px' }}>{t('friend.whatYouWillSee')}</h3>
             <div className="chips" style={{ margin: 0 }}>
@@ -280,7 +280,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
   return (
     <>
       {head}
-      <details className="trust80"><summary>report or block</summary><TrustCenter key={f.id} target={f.id}/></details>
+      <details className="trust80 functional81"><summary>report or block</summary><TrustCenter key={f.id} target={f.id}/></details>
 
       {/* The match: your colour flowing into theirs, the % big, how it moved,
           the numbers as pills and the ways to dig deeper. */}

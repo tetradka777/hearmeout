@@ -342,7 +342,7 @@ const es: Dict = {
   'settings.title': 'ajustes',
   'settings.appearance': 'apariencia',
   'settings.privateProfile': 'perfil privado',
-  'settings.deleteAccountHint': 'esto elimina tus valoraciones, reseñas, grupos e historial de escucha. no se puede deshacer.',
+  'settings.deleteAccountHint': 'Se eliminarán de forma permanente tu perfil, valoraciones, reseñas e historial. Si tienes un grupo compartido, la eliminación se pausa hasta resolver su titularidad. Las copias de seguridad pueden conservarse hasta que caduquen. Vuelve a iniciar sesión si han pasado más de diez minutos.',
   'settings.deleteAccountTypeDelete': 'escribe DELETE para confirmar',
   'settings.deleteAccountCancel': 'cancelar',
   'settings.deleteAccountFailed': 'no se pudo eliminar la cuenta. inténtalo de nuevo.',
@@ -390,7 +390,7 @@ const es: Dict = {
   'settings.shareLive': 'mostrar lo que estoy escuchando en vivo',
   'settings.publicReviews': 'reseñas públicas',
   'settings.discoverable': 'aparecer en Descubrir',
-  'settings.exportMyData': 'exportar mis datos (CSV)',
+  'settings.exportMyData': 'descargar valoraciones (CSV)',
   'settings.privacy': 'privacidad',
 
   'onboarding.lookTitle': 'elige tu estilo',

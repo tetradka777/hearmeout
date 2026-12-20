@@ -346,17 +346,17 @@
    themes otherwise) takes one of the six deep tones, by its place among
    its neighbours so cards side by side differ. Settings and windows stay
    neutral. Inside a toned card the text colours follow (--fg). */
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty){outline:0;--tfg:var(--cfg);--fg:var(--cfg);--bb:var(--cfg);--bf:var(--cdk);--tb:color-mix(in srgb,var(--cfg) 30%,transparent);--soft2:color-mix(in srgb,#fff 9%,transparent)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):nth-child(6n+1){--tbg:var(--c3)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):nth-child(6n+2){--tbg:var(--c1)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):nth-child(6n+3){--tbg:var(--c6)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):nth-child(6n+4){--tbg:var(--c4)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):nth-child(6n+5){--tbg:var(--c2)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):nth-child(6n){--tbg:var(--c5)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])){outline:0;--tfg:var(--cfg);--fg:var(--cfg);--bb:var(--cfg);--bf:var(--cdk);--tb:color-mix(in srgb,var(--cfg) 30%,transparent);--soft2:color-mix(in srgb,#fff 9%,transparent)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+1){--tbg:var(--c3)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+2){--tbg:var(--c1)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+3){--tbg:var(--c6)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+4){--tbg:var(--c4)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+5){--tbg:var(--c2)}
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n){--tbg:var(--c5)}
 /* Toned tiles of t-c* too: their text colours follow. */
 .rd .tile.t-c1,.rd .tile.t-c2,.rd .tile.t-c3,.rd .tile.t-c4,.rd .tile.t-c5,.rd .tile.t-c6,.rd .tile.tn15{--fg:var(--cfg);--soft2:color-mix(in srgb,#fff 9%,transparent)}
 /* Inputs inside a toned card read as light fields (not in settings). */
-.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty) .field{background:color-mix(in srgb,#fff 12%,transparent);color:inherit}
+.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])) .field{background:color-mix(in srgb,#fff 12%,transparent);color:inherit}
 
 /* Group cards: its own colour, the people big, the latest event. */
 .rd .tile.gc16{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:20px}
@@ -546,8 +546,8 @@
 
 /* Chips on the dark coloured cards: see-through with the card's text
    colour, the chosen one cream (they were cream on cream). */
-.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty) .chip{background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;outline:0}
-.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty) .chip.on{background:#FFF7EA;color:#181513}
+.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])) .chip{background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;outline:0}
+.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])) .chip.on{background:#FFF7EA;color:#181513}
 
 .rd .tile.pt19{outline:0;color:#fff;--tfg:#fff;--fg:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 72%,#141210),color-mix(in srgb,var(--g2) 72%,#141210))}
 .rd .tile.pt19 .muted{color:rgba(255,255,255,.75)}
@@ -2126,7 +2126,7 @@ html,body{margin:0}
 .rd .seg>button.on,
 [data-design] .rd .nav nav>button.on,
 [data-design] .rd button.chip.on,
-.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty) button.chip.on{
+.rd main .tile:not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])) button.chip.on{
   background:transparent;color:inherit;opacity:1
 }
 .rd :is(.section51tabs,.stabs,.btab14,.seg,.nav nav)>button:not(:focus-visible),.rd button.chip:not(:focus-visible){outline:0}
@@ -3894,25 +3894,136 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   .rd[data-view=discover]:has(.search54input:focus) .dock24{display:none}
 }
 
-/* HMO-08 • decisions, rights and document reading */
-.rd .trust80,.rd .check80{display:grid;min-width:0;gap:14px;color:var(--fg);overflow-wrap:anywhere;text-align:left}
-.rd .standalone80{width:min(100%,720px);margin:auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(80px + env(safe-area-inset-bottom))}
-.rd .trust80 section,.rd .trust80 form,.rd .trust80 nav{display:grid;gap:10px;min-width:0}
-.rd .trust80 h1{font:780 clamp(30px,7vw,48px)/1.1 var(--font-display)}
-.rd .trust80 h2{font:720 23px/1.18 var(--font-display);margin-top:12px}
-.rd .trust80 p,.rd .trust80 label,.rd .check80 label{font:500 16px/1.55 var(--font-body);margin:0}
-.rd .trust80 .field{font-size:16px;max-width:100%;margin-top:6px}
-.rd .check80{border:0;padding:0;margin:16px 0}
-.rd .check80 legend{font-weight:750;margin-bottom:12px}
-.rd .check80 label{display:flex;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer}
-.rd .check80 input[type=checkbox]{appearance:auto;width:22px;height:22px;flex:none;margin:2px 0;accent-color:var(--pick)}
-.rd .trust80 a,.rd .check80 a,.rd a.legal80,.rd .trust80 summary{display:flex;align-items:center;color:inherit;font-weight:650;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-.rd .trust80 nav a{padding:10px 16px;background:var(--paper);border-radius:16px;text-decoration:none}
+/* HMO-08.1 • functional surfaces opt out of media and positional colours. */
+.rd:is(.functional81,[data-view=settings]),.rd :is(.functional81,.modal[role=dialog]:not(.rq19)){
+  --ui-line:color-mix(in srgb,var(--material-neutral-ink) 16%,transparent);
+  --ui-field:color-mix(in srgb,var(--material-neutral-ink) 52%,transparent);
+  --fg:var(--material-neutral-ink);--paper:var(--material-neutral);--focus:var(--fg);
+  --ui-canvas:var(--canvas);--bb:var(--fg);--bf:var(--paper);
+  color:var(--fg)
+}
+[data-mode=dark] .rd:is(.functional81,[data-view=settings]),
+[data-mode=dark] .rd :is(.functional81,.modal[role=dialog]:not(.rq19)){
+  --ui-canvas:var(--pure-black);color-scheme:dark
+}
+.rd:is(.functional81,[data-view=settings]){--bg:var(--ui-canvas);background:var(--bg);min-height:100dvh}
+.rd .provider81{background:var(--material-neutral);color:var(--material-neutral-ink);border:1px solid var(--ui-line)}
+.rd[data-view=settings] .setgrid :is(.functional81,.setside) .tile,
+.rd .access81 .tile,.rd .modal.tile[role=dialog]:not(.rq19),
+.rd.auth81 .tile{
+  --tbg:var(--material-neutral);--tfg:var(--material-neutral-ink);--fg:var(--material-neutral-ink);
+  --bb:var(--fg);--bf:var(--material-neutral);background:var(--material-neutral);color:var(--fg);
+  box-shadow:none;outline:none
+}
+.rd .access81 .tile,.rd .functional81 .request81{border:1px solid var(--ui-line)}
+[data-mode=dark] .rd .functional81:is(details,.access81){background:var(--pure-black)}
+.rd .functional81 .request81{padding:16px;border-radius:20px;background:var(--paper)}
+.rd .access81 .tile .chip{background:transparent;color:inherit;border:1px solid var(--ui-line)}
+.rd .trust80,.rd .check80{display:grid;min-width:0;gap:12px;overflow-wrap:anywhere;text-align:left}
+.rd .standalone80{width:min(100%,700px);margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(64px + env(safe-area-inset-bottom))}
+.rd .trust80 :is(section,form,nav){display:grid;gap:10px;min-width:0}
+.rd .trust80 h1{font:780 clamp(30px,7vw,42px)/1.1 var(--font-display);margin:10px 0 0;letter-spacing:-.03em}
+.rd .trust80 h2{font:720 22px/1.18 var(--font-display);margin:0}
+.rd .trust80 p,.rd .trust80 label,.rd .deleteHint81{font:var(--type-copy);line-height:1.48;margin:0}
+.rd .trust80 p:empty{margin:0;display:none}
+.rd .trust80 small,.rd .trust80 p,.rd .deleteHint81{color:var(--material-neutral-muted)}
+.rd .trust80 a,.rd .trust80 summary,.rd.auth81 .modal nav a,.rd .privacyTitle81 a{
+  display:flex;align-items:center;color:inherit;font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:3px;cursor:pointer
+}
 .rd details.trust80{display:block}
-.rd .trust80 :is(a,button,summary,input,select,textarea),.rd .check80 input{scroll-margin-block:150px}
-.rd .modal:has(.check80){max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-width:0;overscroll-behavior:contain}
-.rd .modalbg:has(.check80){grid-template-columns:minmax(0,1fr)}
-.rd :is(.trust80,.check80,.modal) :focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.rd .optional80{display:flex;gap:10px;font-size:15px;line-height:1.55;align-items:flex-start}
-.rd .optional80 input[type=checkbox]{width:22px;height:22px;appearance:auto;flex:none}
-.rd .setgrid .tile+.trust80{margin-top:14px}
+.rd details.trust80 .trust80{padding-block:4px 12px}
+.rd .trust80 .request81 :is(label,p){font-size:15px}
+.rd .trust80 .request81 label{font-weight:600}
+.rd .trust80 .request81 p{font:var(--type-note);line-height:1.45}
+.rd :is(.functional81,.modal[role=dialog]:not(.rq19)) .field{
+  border:1px solid var(--ui-field);background:var(--paper);color:var(--fg);border-radius:14px;
+  margin-top:5px;max-width:100%;min-width:0;min-height:44px;padding:10px 12px;font:var(--type-copy);box-shadow:none
+}
+.rd .functional81.trust80 .request81 textarea.field{border-radius:12px;resize:vertical;display:block}
+.rd :is(.functional81,.modal) .field::placeholder{color:var(--material-neutral-muted);opacity:1}
+.rd :is(.functional81,.modal) .field:focus-visible{
+  outline:2px solid var(--focus)!important;outline-offset:-2px!important;border-color:transparent;box-shadow:none
+}
+.rd :is(.functional81,.modal) :is(a,button,summary,input,select,textarea){scroll-margin-block:100px}
+.rd .trust80 .btn,.rd.auth81 .modal .btn{min-height:44px;font:var(--type-action)}
+.rd .trust80 .btn:not(.ghost),.rd.auth81 .modal .btn{background:var(--material-neutral-ink);color:var(--material-neutral)}
+.rd .trust80 .btn.ghost{color:var(--fg);border:1px solid var(--ui-field);background:transparent}
+.rd .trust80 .btn:disabled{opacity:1;color:var(--material-neutral-muted);border-color:var(--ui-line);cursor:not-allowed}
+.rd .trust80 .btn:focus-visible,.rd.auth81 .modal .btn:focus-visible{outline-color:var(--material-neutral-ink)!important}
+
+/* Inline links remain separate targets from the checkbox labels. */
+.rd.auth81 .modalbg{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);bottom:auto;height:100dvh;overflow:auto;
+  padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--pure-black) 56%,transparent)
+}
+.rd.auth81 .modal.tile{
+  min-width:0;max-height:100%;overflow:auto;width:min(440px,100%);padding:clamp(16px,5vw,22px);
+  overscroll-behavior:contain;scroll-padding-block:10px;border:1px solid var(--ui-line);border-radius:22px
+}
+.rd.auth81 .modal :is(input,button,a){scroll-margin-block:18px}
+.rd.auth81 .modal p.muted{font:var(--type-note);color:var(--material-neutral-muted);opacity:1}
+.rd.auth81 .modal :is(label,.link){font-size:15px;margin-bottom:0}
+.rd.auth81 .modal>h2{margin-top:0}
+.rd.auth81 .modal .link{min-height:44px;line-height:1.35;color:inherit;width:100%;font-weight:600}
+.rd.auth81 .modal nav{display:flex;flex-wrap:wrap;column-gap:18px;font:var(--type-note)}
+.rd.auth81 .modal .acts{margin-top:4px}
+.rd.auth81 .modal .acts .btn{width:100%}
+.rd .check80{border:0;border-top:1px solid var(--ui-line);padding:0;margin:16px 0 0;gap:0}
+.rd .check80 legend{font-weight:700;font-size:15px;padding-right:10px}
+.rd .check80 p[role=status]{font:var(--type-note);line-height:1.4;color:var(--material-neutral-muted);margin:6px 0}
+.rd .check80>div,.rd.auth81 label.optional80{
+  display:flex;align-items:flex-start;gap:10px;min-height:40px;padding-block:7px;line-height:1.35;font-size:15px
+}
+.rd .check80>div :is(label,span),.rd.auth81 label.optional80{font:500 15px/1.35 var(--font-body);cursor:pointer}
+.rd .check80>div label{display:inline;margin:0}
+.rd .check80>div a{display:inline;min-height:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.rd.auth81 label.optional80{border-top:1px solid var(--ui-line);margin-top:4px;padding-top:12px}
+.rd :is(.check80,.optional80) input[type=checkbox]{appearance:auto;width:24px;height:24px;flex:none;margin:0;accent-color:var(--pick);cursor:pointer}
+.rd.auth81 .modal label.optional80 span{color:var(--material-neutral-muted)}
+.rd.auth81 .modal .ferr:empty,.rd .check80 .ferr:empty{display:none}
+.rd :is(.trust80,.check80,.modal) :focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:3px}
+
+/* Document order, edition and prose remain readable at narrow widths. */
+.rd.legal81 .trust80{gap:14px}
+.rd.legal81 .trust80 nav[aria-label=legal] a{width:fit-content}
+.rd.legal81 .edition81{font:var(--type-note)}
+.rd.legal81 .trust80 p{line-height:1.55}
+.rd.legal81 .trust80 .documentList81{gap:0;border-block:1px solid var(--ui-line);margin-block:4px}
+.rd.legal81 .documentList81 a{font:600 16px/1.35 var(--font-body);padding:12px 0;min-height:48px;text-decoration:none}
+.rd.legal81 .documentList81 a+a{border-top:1px solid var(--ui-line)}
+.rd.legal81 .documentList81 a:hover{text-decoration:underline}
+.rd.legal81 .trust80 section{margin-top:14px;scroll-margin-top:24px}
+.rd.legal81 .trust80 section p{color:var(--fg);line-height:1.65}
+
+/* Settings navigation and rights. */
+.rd .tabs81{display:contents}
+.rd .tabs81>.step81{display:none}
+.rd[data-view=settings] .setgrid .stabs>button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.rd[data-view=settings] .setgrid .stabs>button.on{color:var(--fg);background:var(--paper)}
+.rd[data-view=settings] .privacy81{min-width:0}
+.rd[data-view=settings] .setgrid .privacy81 h2{margin:0;font-size:22px;font-weight:720}
+.rd .privacyTitle81{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rd .privacyTitle81 a{font:var(--type-note);text-align:right}
+.rd[data-view=settings] .privacy81 .setrow{min-height:52px;padding-block:9px}
+.rd[data-view=settings] .privacy81 .setrow b{font:550 16px/1.3 var(--font-body)}
+.rd .privacy81 .trust80{gap:0}
+.rd .privacy81 .trust80>section,.rd .privacy81 .trust80 .request81{
+  border:0;border-top:1px solid var(--ui-line);border-radius:0;background:transparent;
+  margin-top:20px;padding:20px 0 0;gap:12px
+}
+.rd .privacy81 .trust80 :is(p,label){font-size:15px}
+.rd .privacy81 .trust80 .btn{min-width:0;white-space:normal}
+.rd .privacy81 .trust80 [role=status]:not(:empty){padding-top:12px}
+.rd[data-view=settings] .setgrid .danger72 .acts{gap:10px;flex-wrap:wrap}
+.rd[data-view=settings] .setgrid .danger72 .field{flex:1 0 100%;max-width:100%!important}
+.rd[data-view=settings] .setgrid .danger72 .btn{min-height:44px}
+.rd[data-view=settings] .setgrid .danger72 .btn.danger{background:var(--solid-red);color:var(--pure-black)}
+.rd[data-view=settings] .setgrid .danger72 .btn.danger:disabled{background:transparent;color:var(--material-neutral-muted);opacity:1;border:1px solid var(--ui-line);cursor:not-allowed}
+@media(max-width:899px){
+  .rd .tabs81{display:flex;align-items:center;position:sticky;top:var(--shell-header);background:var(--bg);z-index:5;min-width:0}
+  .rd .tabs81>.step81{display:grid;place-items:center;flex:none;width:36px;height:44px;color:var(--fg);background:transparent;border:0}
+  .rd .tabs81>.step81:disabled{opacity:.35}
+  .rd[data-view=settings] .setgrid .tabs81 .stabs{flex:1;min-width:0;position:static;scroll-padding-inline:6px}
+  .rd[data-view=settings] .setgrid .tabs81 .stabs>button{padding-inline:10px}
+}

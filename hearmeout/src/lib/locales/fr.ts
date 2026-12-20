@@ -342,7 +342,7 @@ const fr: Dict = {
   'settings.title': 'réglages',
   'settings.appearance': 'apparence',
   'settings.privateProfile': 'profil privé',
-  'settings.deleteAccountHint': 'cela supprime tes notes, critiques, groupes et ton historique d’écoute. c’est irréversible.',
+  'settings.deleteAccountHint': 'Le profil, les notes, les avis et les écoutes seront supprimés définitivement. Si tu possèdes un groupe partagé, la suppression est suspendue jusqu’au règlement de sa propriété. Les sauvegardes peuvent subsister jusqu’à expiration. Reconnecte-toi si ta session date de plus de dix minutes.',
   'settings.deleteAccountTypeDelete': 'tape DELETE pour confirmer',
   'settings.deleteAccountCancel': 'annuler',
   'settings.deleteAccountFailed': 'impossible de supprimer le compte. réessaie.',
@@ -390,7 +390,7 @@ const fr: Dict = {
   'settings.shareLive': "montrer ce que j'écoute en direct",
   'settings.publicReviews': 'avis publics',
   'settings.discoverable': 'apparaître dans Découvrir',
-  'settings.exportMyData': 'exporter mes données (CSV)',
+  'settings.exportMyData': 'télécharger les notes (CSV)',
   'settings.privacy': 'confidentialité',
 
   'onboarding.lookTitle': 'choisis ton style',
