@@ -355,7 +355,7 @@
 .rd .tr11 .g small{white-space:nowrap}
 .rd .alr10 .tag{flex:none}
 @media(max-width:520px){.rd .pf10{display:flex;flex-direction:column}
-.rd .pf10 .disp{font-size:26px;word-break:break-word}}
+.rd .pf10 .disp{font-size:26px;word-break:normal}}
 .rd .lb10 .gap10{margin-top:12px}
 .rd .sum11 .kv11 .num{font-size:22px}
 .rd .sum11 .kv11{gap:4px 20px}
@@ -378,8 +378,8 @@
 
 /* App adjustments: award names are already written as they should read
    (no Title Case), and long Russian words wrap at syllables, not mid-letter. */
-.rd .awc9 b{text-transform:none;font-size:15px;overflow-wrap:normal;word-break:normal;hyphens:auto}
-.rd .aw9 b{overflow-wrap:normal;word-break:normal;hyphens:auto}/* The one-line recap strip fits a phone: the title gives way, not the button. */
+.rd .awc9 b{text-transform:none;font-size:15px;overflow-wrap:normal;word-break:normal;hyphens:none}
+.rd .aw9 b{overflow-wrap:normal;word-break:normal;hyphens:none}/* The one-line recap strip fits a phone: the title gives way, not the button. */
 .rd .rcstrip .tt{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rd .rcstrip{max-width:100%}
 

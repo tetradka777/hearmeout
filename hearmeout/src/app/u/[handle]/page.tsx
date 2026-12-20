@@ -70,7 +70,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   if (!data) {
     return (
       <div className="rd">
-        <div className="wrap">
+        <div className="wrap pubwrap">
           {topBar}
           <div className="tile empty" style={{ marginTop: 14 }}><p className="muted" style={{ fontWeight: 600 }}>{t('pub.notFound')}</p></div>
         </div>
@@ -86,7 +86,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   // "Add" goes through the invite page, which already handles every state
   // (signed out → sign up with the request queued, pending, friends…).
   const addButton = isSelf ? null : (
-    <a className="btn" href={`/invite/${profile.id}`}>{viewerId ? t('pub.addName', { name: first }) : t('pub.signUpToAdd', { name: first })}</a>
+    <a className="btn" title={profile.name} href={`/invite/${profile.id}`}>{viewerId ? t('pub.addName', { name: first }) : t('pub.signUpToAdd', { name: first })}</a>
   );
 
   return (
@@ -103,9 +103,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             {!profile.avatarUrl && profile.name[0].toUpperCase()}
           </span>
           <div style={{ flex: 1, minWidth: 180 }}>
-            <p className="eyebrow muted" style={{ margin: 0 }}>{t('pub.eyebrow', { url: `${host}/u/${bareHandle}` })}</p>
-            <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,56px)' }}>{profile.name}</h1>
-            <p className="muted" style={{ fontWeight: 600 }}>{profile.handle}</p>
+            <p className="eyebrow muted" tabIndex={0} style={{ margin: 0 }}>{t('pub.eyebrow', { url: `${host}/u/${bareHandle}` })}</p>
+            <h1 className="big" title={profile.name} style={{ margin: 0, fontSize: 'clamp(34px,7vw,56px)' }}>{profile.name}</h1>
+            <p className="muted" title={profile.handle} style={{ fontWeight: 600 }}>{profile.handle}</p>
           </div>
           {addButton && <div className="acts" style={{ margin: 0 }}>{addButton}</div>}
         </div>
@@ -123,7 +123,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             <div className="stats3">
               <div className="tile t-pop"><span className="num">{profile.stats.ratings}</span><small>{t('pub.ratings')}</small></div>
               <div className="tile t-ac"><span className="num">{avg}</span><small>{t('pub.avgScore')}</small></div>
-              <div className="tile t-ink"><span className="num" style={{ fontSize: 26 }}>{topGenre ?? '—'}</span><small>{t('pub.topGenre')}</small></div>
+              <div className="tile t-ink"><span className="num" title={topGenre ?? undefined} style={{ fontSize: 26 }}>{topGenre ?? '—'}</span><small>{t('pub.topGenre')}</small></div>
             </div>
             <div className="bento">
               <div className="tile">
@@ -132,7 +132,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                   <div className="fp">
                     {fingerprint.map((f) => (
                       <div className="fpc" key={f.genre}>
-                        <b>{f.genre}</b>
+                        <b title={f.genre}>{f.genre}</b>
                         <span className="num">{fmt1(f.avg, lang)}</span>
                         <div className="meter"><i style={{ width: `${Math.round((f.avg / 5) * 100)}%` }} /></div>
                         <small className="muted" style={{ fontWeight: 700 }}>{t('pub.albumsCount', { count: f.count })}</small>
@@ -151,7 +151,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                           <div className="cov" role="img" aria-label={a.title} style={{ aspectRatio: '1', width: '100%', backgroundImage: a.cover ? `url('${a.cover}')` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }} />
                           <span className="bdg">{i + 1}</span>
                         </div>
-                        <b style={{ display: 'block', marginTop: 8, fontSize: 14 }}>{a.title}</b>
+                        <b title={a.title} style={{ display: 'block', marginTop: 8, fontSize: 14 }}>{a.title}</b>
                       </div>
                     ))}
                   </div>

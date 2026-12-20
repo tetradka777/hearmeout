@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePanelFocus } from '@/lib/usePanelFocus';
 import { useApp } from '@/lib/AppContext';
 import { toLocale } from '@/lib/i18n';
 import type { LaterRepeat } from '@/lib/types';
@@ -52,11 +53,7 @@ function ReminderSheet({ target, onClose }: { target: RemindTarget; onClose: () 
   const [every, setEvery] = useState<LaterRepeat | null>(target.remindEvery ?? null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const panel = usePanelFocus(onClose);
 
   const save = async (next: Date | null) => {
     if (next && next.getTime() < Date.now() - 60000) { showToast(t('remind.inPast')); return; }
@@ -74,7 +71,7 @@ function ReminderSheet({ target, onClose }: { target: RemindTarget; onClose: () 
 
   return (
     <div className="modalbg rm23bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal tile rm23" role="dialog" aria-modal="true" aria-labelledby="rmtitle">
+      <div className="modal tile rm23" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rmtitle">
         <div className="rmh">
           <CoverArt url={target.cover ?? undefined} fallbackLetter={(target.artist || target.title)[0] || '?'} className="cov" px={64} />
           <span className="g">

@@ -143,8 +143,10 @@ export function RedesignShell({ children }: { children: ReactNode }) {
       <div className="wrap">
       {!immersive && <>
       <div className="nav">
-        {brand}
-        {profile && <div className="slot70" ref={setWideSlot} />}
+        <div className="identity91">
+          {brand}
+          {profile && <div className="slot70" ref={setWideSlot} />}
+        </div>
         {!inbox && <nav aria-label={t('nav.main')} onMouseDown={focusNavButton}>
           {navigation(false)}
         </nav>}

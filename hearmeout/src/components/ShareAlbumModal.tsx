@@ -1,8 +1,9 @@
 'use client';
 import { Initial } from './ui/Initial';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePanelFocus } from '@/lib/usePanelFocus';
 import { useApp } from '@/lib/AppContext';
 import { userAvatarStyle } from '@/lib/format';
 import { CloseIcon } from './ui/Icons';
@@ -21,11 +22,7 @@ export function ShareAlbumModal({ album, onClose }: {
   const friends = me?.friends ?? [];
   const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://hearmeoutt.art'}/?screen=rate&id=${encodeURIComponent(album.id)}`;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const panel = usePanelFocus(onClose);
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -59,7 +56,7 @@ export function ShareAlbumModal({ album, onClose }: {
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
   return createPortal(
     <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal tile sha19" role="dialog" aria-modal="true" aria-labelledby="shat">
+      <div className="modal tile sha19" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="shat">
         <div className="hd">
           <CoverArt url={album.cover ?? undefined} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56, flex: 'none' }} />
           <div className="g">
@@ -77,13 +74,13 @@ export function ShareAlbumModal({ album, onClose }: {
                 return (
                   <button key={f.id} className={on ? 'on' : ''} aria-pressed={on} onClick={() => toggle(f.id)}>
                     <span className="dot" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span>
-                    <small>{f.name}</small>
+                    <small title={f.name}>{f.name}</small>
                     {on && <i className="ic ic-check" aria-hidden="true" />}
                   </button>
                 );
               })}
             </div>
-            <input className="field" maxLength={200} placeholder={t('share.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} />
+            <input className="field" aria-label={t('share.notePlaceholder')} maxLength={200} placeholder={t('share.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} />
             <button className="btn" disabled={!picked.length || busy} onClick={send}>
               {picked.length ? t('share.sendTo', { n: picked.length }) : t('share.pickFriends')}
             </button>

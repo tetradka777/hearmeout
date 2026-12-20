@@ -26,7 +26,7 @@ export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?:
   const pct = profile && me ? computeMatch(me.genres, profile.genres) : null;
   const play = profile?.nowPlaying || profile?.lastPlayed || null;
   return (
-    <button ref={ref} className="tile fc20 friend25 t-material58" style={{ ...style, '--friend-fallback': toneColor(user.id || user.name) } as CSSProperties} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
+    <button ref={ref} title={user.name || user.handle} className="tile fc20 friend25 t-material58" style={{ ...style, '--friend-fallback': toneColor(user.id || user.name) } as CSSProperties} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
       <span className="initial25"><Initial name={user.name} /></span>
       {near && user.avatarUrl && <img key={user.avatarUrl} className="photo25" src={user.avatarUrl} alt="" decoding="async" draggable={false}
         onLoad={event => { event.currentTarget.dataset.ready = ''; }}

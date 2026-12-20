@@ -167,7 +167,7 @@ export function HistoryScreen(_props: { device: Device }) {
           {myRatings.length ? (
             <>
               {/* Half-star steps, the count over each bar. */}
-              <div className="hd23" role="img" aria-label={t('album.ratingDistribution')}>
+              <div className="hd23" role="img" aria-label={[t('album.ratingDistribution'), ...halfBuckets.map((n, i) => fmt1((i + 1) / 2) + ': ' + n)].join(', ')}>
                 {halfBuckets.map((n, i) => (
                   <div key={i} className={n === maxHalf ? 'on' : ''}>
                     <small>{n || ''}</small>

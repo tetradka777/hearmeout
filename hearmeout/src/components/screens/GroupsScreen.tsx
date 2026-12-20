@@ -49,7 +49,7 @@ function GroupCard({ g }: { g: GroupSummary }) {
         </span>)}
       </span>
       <span className="groupText68">
-        <b>{g.name}</b>
+        <b title={g.name}>{g.name}</b>
         <span className="names68"><span>{names || t('groups.memberCount', { count: g.memberCount, word: pluralForKey(language, g.memberCount, 'groups.memberOne', 'groups.memberFew', 'groups.memberMany') })}</span>{more > 0 && names && <strong>+{more}</strong>}</span>
         <small>{t('groups.hoursThisWeek', { n: g.hoursWeek ?? 0 })}{g.newPlays > 0 && <> · {t('groups.newPlaysTag', { count: g.newPlays })}</>}</small>
         <small>{g.leadingVote ? <LeadingVote albumId={g.leadingVote} /> : t('groups.voteOpenHint')}</small>

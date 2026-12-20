@@ -115,8 +115,8 @@ export default function InviteClient({ id, initialInviter, initialLanguage, host
     body = (
       <>
         <span className="avt lgA" style={userAvatarStyle(inviter)}>{!inviter.avatarUrl && inviter.name[0].toUpperCase()}</span>
-        <p className="eyebrow muted" style={{ margin: 0 }}>{host}/invite/{inviter.handle.replace(/^@/, '')}</p>
-        <h1 className="big" style={{ margin: 0, fontSize: 'clamp(30px,6vw,48px)' }}>{t('invite.title', { name: inviter.name })}</h1>
+        <p className="eyebrow muted" tabIndex={0} style={{ margin: 0 }}>{host}/invite/{inviter.handle.replace(/^@/, '')}</p>
+        <h1 className="big" title={inviter.name} style={{ margin: 0, fontSize: 'clamp(30px,6vw,48px)' }}>{t('invite.title', { name: inviter.name })}</h1>
         <p className="muted" style={{ fontWeight: 600, maxWidth: '40ch' }}>{t('invite.body', { name: first })}</p>
         <div className="acts" style={{ justifyContent: 'center' }}>{cta}</div>
         {status === 'error' && <p className="ferr" role="alert">{t('invite.error')}</p>}
@@ -127,7 +127,7 @@ export default function InviteClient({ id, initialInviter, initialLanguage, host
 
   return (
     <div className="rd">
-      <div className="wrap">
+      <div className="wrap invite91">
         <div className="tile t-ink glow" style={{ maxWidth: 640, margin: '20px auto', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 10 }}>
           {body}
         </div>

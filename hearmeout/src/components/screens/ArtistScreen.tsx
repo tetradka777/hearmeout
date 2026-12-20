@@ -351,7 +351,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
         <div className="tile artist47 t-material58 material60dark material60blur artwork71" style={blurStyle(art.photo, 320)}>
           <CoverArt url={art.photo ?? undefined} fallbackLetter={art.name[0] || '?'} className="ph" />
           <div className="artist54intro">
-            <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,60px)' }}>{art.name}</h1>
+            <h1 className="big" title={art.name} style={{ margin: 0, fontSize: 'clamp(34px,7vw,60px)' }}>{art.name}</h1>
             {art.fans != null && art.fans > 0 && (
               <p className="muted" style={{ fontWeight: 600, marginTop: 4 }}>
                 {t('artist.fansCount', { count: art.fans.toLocaleString(language) })}
@@ -441,7 +441,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
         <ArtistAvatar name={art.name} size={86} />
         <div style={{ flex: 1, minWidth: 200 }}>
           <p className="eyebrow muted" style={{ margin: 0 }}>{t('artist.mbEyebrow')}</p>
-          <h1 className="big" style={{ margin: 0, fontSize: 'clamp(34px,7vw,56px)' }}>{art.name}</h1>
+          <h1 className="big" title={art.name} style={{ margin: 0, fontSize: 'clamp(34px,7vw,56px)' }}>{art.name}</h1>
         </div>
         {/* Rev 9: how many albums and the years active. */}
         {art.albums && art.albums.length > 0 && (() => {

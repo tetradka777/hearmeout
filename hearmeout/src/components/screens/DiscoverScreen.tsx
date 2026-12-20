@@ -40,7 +40,7 @@ function PersonRow({ person, compact = false }: { person: PersonResult; compact?
           </CoverArt>
         ) : <span className="dot" style={userAvatarStyle(person)}>{!person.avatarUrl && <Initial name={person.name} />}</span>}
         <span className="g">
-          <b>{person.name}</b>
+          <b title={person.name}>{person.name}</b>
           <small className="muted" style={{ fontWeight: 600 }}>
             @{person.handle.replace(/^@/, '')}{person.score != null ? ` · ${t('match.discoverRowSubtitle', { score: person.score, count: person.sharedAlbums ?? 0 })}` : ''}
           </small>
@@ -94,7 +94,7 @@ function AlbumRow({ album: a }: { album: Album }) {
     <div className="record69">
       <CoverArt url={spotifyCovers[a.id] || a.cover} fallbackLetter={a.artist[0] || '?'} className="cov" px={48} style={{ width: 48, height: 48 }} />
       <div className="g">
-        <button className="title69" onClick={() => openAlbum(a.id)}><b>{a.title}</b></button>
+        <button className="title69" onClick={() => openAlbum(a.id)}><b title={a.title}>{a.title}</b></button>
         <small><ArtistName name={a.artist} id={a.artistId} noAvatar />{a.year ? ' · ' + a.year : ''}</small>
       </div>
       <span className="scores69">
@@ -341,11 +341,11 @@ export function DiscoverScreen(_props: { device: Device }) {
         </section>}
         {users && !currentPeople && <p role="status">{t('discover.people')} · {t('discover.searching')}</p>}
         {users && currentPeople?.results === null && <div role="status">{t('discover.people')} · {t('generic.loadError')} <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t('crash.retry')}</button></div>}
-        {artists && artistResults.length > 0 && <section>
+        {artists && artistResults.length > 0 && <section className="artistResult91">
           <h2>{t('discover.artistsHeading')}</h2>
           <div className="artists69">{artistResults.map(a => <ArtistChip key={a.name} {...a} />)}</div>
         </section>}
-        {records && albumResults.length > 0 && <section>
+        {records && albumResults.length > 0 && <section className="albumResult91">
           <h2>{t('discover.albumsHeading')}</h2>
           <div className="records69">{albumResults.slice(0, 12).map(a => <AlbumRow key={a.id} album={a} />)}</div>
         </section>}

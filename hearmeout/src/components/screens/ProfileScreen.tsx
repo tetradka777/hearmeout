@@ -6,6 +6,7 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePanelFocus } from '@/lib/usePanelFocus';
 import { ProfileMast } from '../redesign/ProfileMast';
 import { activateHorizontalTab } from '../ui/horizontalTabs';
 import { useTabRail } from '@/lib/useTabRail';
@@ -210,6 +211,7 @@ function TasteTab({ list }: { list: RatingRecord[] }) {
 // remove (the order you tap is the order shown), save or go back to the
 // automatic pick.
 function Top4Picker({ list, initial, onClose }: { list: RatingRecord[]; initial: string[]; onClose: () => void }) {
+  const panel = usePanelFocus(onClose);
   const { t, updatePinnedAlbums, showToast } = useApp();
   const albumOf = useAlbumOf();
   const [sel, setSel] = useState<string[]>(initial.slice(0, 4));
@@ -226,7 +228,7 @@ function Top4Picker({ list, initial, onClose }: { list: RatingRecord[]; initial:
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
   return createPortal(
     <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal tile t4p19" role="dialog" aria-modal="true" aria-labelledby="t4pt">
+      <div className="modal tile t4p19" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="t4pt">
         <h2 id="t4pt" style={{ marginBottom: 4 }}>{t('top4.pickTitle')}</h2>
         <div className="grd">
           {albums.map((r) => {
@@ -414,7 +416,7 @@ function FriendsTab() {
 
       <div className="tile t-ac">
         <h2>{t('friends.inviteLinkTitle')}</h2>
-        <p style={{ fontWeight: 700, wordBreak: 'break-all' }}>{inviteLabel}</p>
+        <p className="inviteLink91" tabIndex={0}>{inviteLabel}</p>
         <div className="acts">
           <button className="btn" onClick={share}>{t('friends.getInviteLink')}</button>
           <button className="btn ghost" aria-pressed={showQr} onClick={toggleQr}>{showQr ? t('friends.hideQr') : t('friends.showQr')}</button>
@@ -478,8 +480,8 @@ export function ProfileScreen(_props: { device: Device }) {
           <span className="avt lgA" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
         </button>
         <div className="bio70">
-          <span className="handle70">@{handle}</span>
-          <h1 className="name70">{me.name}</h1>
+          <span className="handle70" title={`@${handle}`}>@{handle}</span>
+          <h1 className="name70" title={me.name}>{me.name}</h1>
           <p className="since70">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
         </div>
         <dl className="metrics70">
@@ -557,7 +559,7 @@ function ProfileTopArtists() {
         {artists.map((a) => (
           <button key={a.id || a.name} onClick={() => openArtist(a.name, a.id)}>
             <ArtistAvatar name={a.name} id={a.id} size={104} />
-            <span className="nm">{a.name}</span>
+            <span className="nm" title={a.name}>{a.name}</span>
           </button>
         ))}
       </div>

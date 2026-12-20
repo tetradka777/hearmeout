@@ -128,7 +128,7 @@ function GroupDetails() {
             <CoverArt url={heroBg ?? undefined} fallbackLetter={detail.name[0]?.toUpperCase() || '?'} className="cov" px={150} />
           </button>
           <div className="g">
-            <h1>{detail.name}</h1>
+            <h1 title={detail.name}>{detail.name}</h1>
             <span className="avs">
               {detail.members.slice(0, 6).map((m) => (
                 <button key={m.id} disabled={m.id === me.id} aria-label={m.name} onClick={() => openMember(m.id)}><span className="avt" style={{ ...userAvatarStyle(m), backgroundSize: 'cover' }}>{!m.avatarUrl && <Initial name={m.name} />}</span></button>

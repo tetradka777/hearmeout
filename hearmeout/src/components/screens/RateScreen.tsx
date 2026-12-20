@@ -216,7 +216,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
       <div className="ah23">
         <CoverArt url={cover} fallbackLetter={a.artist[0] || '?'} className="cov" />
         <p className="ahr"><ArtistName name={a.artist} id={a.artistId} size={22} /></p>
-        <h1 className="big">{a.title}</h1>
+        <h1 className="big" title={a.title}>{a.title}</h1>
         <p className="muted ahm">
           {[a.genre, a.year || null, a.tracklist.length ? `${a.tracklist.length} ${t('album.tracksCount')}` : null].filter(Boolean).join(' · ')}
         </p>

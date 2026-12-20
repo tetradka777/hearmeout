@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePanelFocus } from '@/lib/usePanelFocus';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
 import { useAlbums } from '@/lib/useAlbum';
@@ -63,11 +64,7 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
   const album = current ? known.find((k) => k.id === current.albumId)?.album : undefined;
 
   useEffect(() => setDraft(0), [current?.albumId]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const panel = usePanelFocus(onClose);
 
   const save = async () => {
     if (!current || !draft || busy) return;
@@ -85,7 +82,7 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
   return createPortal(
     <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal tile rq19" role="dialog" aria-modal="true" aria-labelledby="rqt">
+      <div className="modal tile rq19" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rqt">
         <div className="hd">
           <h2 id="rqt">{t('queue.title')}</h2>
           <button className="ib" onClick={onClose} aria-label={t('recap.close')}><CloseIcon /></button>

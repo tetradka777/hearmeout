@@ -34,7 +34,7 @@
 /* feed event inside a dark card */
 .rd .fd13{display:flex;gap:16px;align-items:center;margin-right:-18px}
 .rd .fd13 .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 0}
-.rd .fd13 h3{font:800 clamp(26px,6vw,34px)/1.05 var(--font-display);letter-spacing:-.03em;margin:0;overflow-wrap:anywhere}
+.rd .fd13 h3{font:800 clamp(26px,6vw,34px)/1.05 var(--font-display);letter-spacing:-.03em;margin:0;overflow-wrap:normal}
 .rd .fd13 .sub{font-size:18px;font-weight:700;margin:0}
 .rd .fd13 .meta{font-size:15px;font-weight:600;color:rgba(244,238,226,.7);margin:0;display:flex;align-items:center;flex-wrap:wrap}
 .rd .fd13 .q13{font-size:16px}
@@ -142,7 +142,7 @@
 .rd .sst14{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:18px 22px;border-radius:calc(var(--r) + 4px);background:color-mix(in srgb,var(--ink) 30%,#0e0e11);color:#F4EEE2;text-align:left}
 .rd .sst14 .ic{font-size:26px;color:var(--acc)}
 .rd .sst14 .g{flex:1;min-width:0;display:flex;flex-direction:column}
-.rd .sst14 b{font:800 20px/1.15 var(--font-display);overflow-wrap:normal;hyphens:manual}
+.rd .sst14 b{font:800 20px/1.15 var(--font-display);overflow-wrap:normal;hyphens:none}
 .rd .sst14 small{font-weight:700;opacity:.7}
 .rd .sst14 .op{font-weight:800;opacity:.85}
 .rd .tal14{gap:14px;margin-top:14px}
@@ -194,7 +194,7 @@
 .rd .cm14 .cmt{display:flex;gap:10px;align-items:flex-start}
 .rd .cm14 .cmt .dot{flex:none;width:34px;height:34px;font-size:14px}
 .rd .cm14 .cmt .g{flex:1;min-width:0}
-.rd .cm14 .cmt p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rd .cm14 .cmt p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:normal}
 .rd .cm14 .cmt .del{font-size:13px;flex:none}
 .rd .cm14 .nw{display:flex;gap:8px;align-items:flex-end}
 .rd .cm14 .nw textarea{flex:1;resize:none;min-height:46px}
