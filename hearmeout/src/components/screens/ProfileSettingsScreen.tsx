@@ -54,7 +54,7 @@ function SoundtrackSettings() {
     void change('PUT');
   }
 
-  return <section className="profileSettings48">
+  return <section className="profileSettings48 functional81">
     <h1 className="big">{t('sound.profileSettings')}</h1>
     <div className="tile t-paper">
       <h2>{t('sound.soundtrack')}</h2>

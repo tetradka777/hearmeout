@@ -38,28 +38,28 @@ function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login') =>
   ];
   const demo = DEMO_PROFILES[0];
   return (
-    <div className="wrap">
-      <div className="tile t-paper hero" style={{ minHeight: 420 }}>
-        <span className="pill">{t('landing.pill')}</span>
+    <div className="wrap welcome90">
+      <header className="hero">
+        <span className="logo"><span className="mk" aria-hidden="true" />hearmeout</span>
         <h1>{t('landing.heroTitle')}</h1>
-        <p className="muted" style={{ fontWeight: 600, maxWidth: '46ch', marginBottom: 10 }}>{t('landing.heroBody')}</p>
+        <p className="muted">{t('landing.heroBody')}</p>
         <div className="acts">
           <button className="btn lg" onClick={() => onAuth('register')}>{t('landing.createAccount')}</button>
           <button className="btn ghost lg" onClick={() => onAuth('login')}>{t('landing.signIn')}</button>
         </div>
-      </div>
-      <div className="bento b3" style={{ marginTop: 14 }}>
-        {FEATURES.map((f) => (
-          <div className="tile t-paper" key={f.title}>
-            <h3>{f.title}</h3>
-            <p className="muted" style={{ fontWeight: 600, marginTop: 6 }}>{t(f.bodyKey)}</p>
+      </header>
+      <dl>
+        {FEATURES.map(f => (
+          <div key={f.title}>
+            <dt>{f.title.toLowerCase()}</dt>
+            <dd>{t(f.bodyKey)}</dd>
           </div>
         ))}
-      </div>
-      <div className="acts">
-        <a className="btn ghost" href={`/invite/${demo.id}`}>{t('landing.seeInviteExample')}</a>
-        <a className="btn ghost" href={`/u/${demo.handle}`}>{t('landing.seePublicExample')}</a>
-        <a className="btn ghost" href="/privacy">{t('landing.whatWeStore')}</a>
+      </dl>
+      <div className="resources90">
+        <a href={`/invite/${demo.id}`}>{t('landing.seeInviteExample')}</a>
+        <a href={`/u/${demo.handle}`}>{t('landing.seePublicExample')}</a>
+        <a href="/privacy">{t('landing.whatWeStore')}</a>
       </div>
     </div>
   );

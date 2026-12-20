@@ -20,7 +20,7 @@ export function GroupDialog({ titleId, close, children }: {
   }, []);
 
   return createPortal(
-    <dialog className="dialog68" ref={ref} aria-labelledby={titleId} onCancel={close}
+    <dialog className="dialog68 functional81" ref={ref} aria-labelledby={titleId} onCancel={close}
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       {children}
     </dialog>,

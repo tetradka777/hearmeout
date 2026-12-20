@@ -117,22 +117,19 @@ export function LaterScreen(_props: { device: Device }) {
 
   const play = useLaterPlay();
 
-  const summary = laterItems.length
-    ? t('later.summaryTemplate', {
-        albums: nAlbums,
-        albumWord: pluralForKey(language, nAlbums, 'later.albumOne', 'later.albumFew', 'later.albumMany'),
-        tracks: nTracks,
-        trackWord: pluralForKey(language, nTracks, 'later.trackOne', 'later.trackFew', 'later.trackMany'),
-      })
-    : t('later.empty');
+  const summary = t('later.summaryTemplate', {
+    albums: nAlbums,
+    albumWord: pluralForKey(language, nAlbums, 'later.albumOne', 'later.albumFew', 'later.albumMany'),
+    tracks: nTracks,
+    trackWord: pluralForKey(language, nTracks, 'later.trackOne', 'later.trackFew', 'later.trackMany'),
+  });
 
   return (
     <>
-      <p className="eyebrow muted">{t('later.eyebrow')}</p>
       <h1 className="big">{t('nav.later')}</h1>
-      <p style={{ fontWeight: 800, margin: '-6px 0 18px' }}>{summary}</p>
-
-      <>
+      {laterItems.length > 0 && (
+        <div className="functional81 later90">
+          <p>{summary}</p>
           <input
             className="field"
             type="search"
@@ -143,33 +140,34 @@ export function LaterScreen(_props: { device: Device }) {
             style={{ maxWidth: 420, marginBottom: 12 }}
           />
           <div className="chips" role="group" aria-label={t('later.showGroupLabel')}>
-            <button className={`chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>{t('later.chipAll', { n: laterItems.length })}</button>
-            <button className={`chip${filter === 'album' ? ' on' : ''}`} onClick={() => setFilter('album')}>{t('later.chipAlbums', { n: nAlbums })}</button>
-            <button className={`chip${filter === 'track' ? ' on' : ''}`} onClick={() => setFilter('track')}>{t('later.chipTracks', { n: nTracks })}</button>
+            <button aria-pressed={filter === 'all'} className={`chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>{t('later.chipAll', { n: laterItems.length })}</button>
+            <button aria-pressed={filter === 'album'} className={`chip${filter === 'album' ? ' on' : ''}`} onClick={() => setFilter('album')}>{t('later.chipAlbums', { n: nAlbums })}</button>
+            <button aria-pressed={filter === 'track'} className={`chip${filter === 'track' ? ' on' : ''}`} onClick={() => setFilter('track')}>{t('later.chipTracks', { n: nTracks })}</button>
           </div>
           <div className="chips" role="group" aria-label={t('later.sortGroupLabel')}>
-            <button className={`chip${sort === 'new' ? ' on' : ''}`} onClick={() => setSort('new')}>{t('later.sortNewest')}</button>
-            <button className={`chip${sort === 'old' ? ' on' : ''}`} onClick={() => setSort('old')}>{t('later.sortOldest')}</button>
+            <button aria-pressed={sort === 'new'} className={`chip${sort === 'new' ? ' on' : ''}`} onClick={() => setSort('new')}>{t('later.sortNewest')}</button>
+            <button aria-pressed={sort === 'old'} className={`chip${sort === 'old' ? ' on' : ''}`} onClick={() => setSort('old')}>{t('later.sortOldest')}</button>
           </div>
-      </>
+        </div>
+      )}
 
       <div>
         {!laterItems.length ? (
-          <div className="tile t-soft2 empty">
+          <div className="empty later90empty">
             <MascotIcon />
             <h3>{t('later.emptyTitle')}</h3>
-            <p className="muted" style={{ fontWeight: 600 }}>{t('later.emptyBody')}</p>
+            <p className="muted">{t('later.emptyBody')}</p>
             <button className="btn" onClick={() => showScreen('discover')}>{t('later.findMusic')}</button>
           </div>
         ) : !filtered.length ? (
-          <div className="tile t-soft2 empty">
+          <div className="empty later90empty">
             <MascotIcon />
             <h3>{t('later.noMatchesTitle')}</h3>
-            <p className="muted" style={{ fontWeight: 600 }}>{t('later.noMatchesBody')}</p>
+            <p className="muted">{t('later.noMatchesBody')}</p>
             <button className="btn" onClick={() => { setFilter('all'); setQuery(''); }}>{t('later.showAll')}</button>
           </div>
         ) : (
-          <div className="tile">
+          <div className="tile t-paper">
             {filtered.map((item) => <LaterRow key={item.id} item={item} onPlay={play} />)}
           </div>
         )}
@@ -188,7 +186,7 @@ export function LaterScreen(_props: { device: Device }) {
           )}
         </div>
       )}
-      <p className="muted" style={{ fontWeight: 600, marginTop: 14, fontSize: 14 }}>{t('later.footnote')}</p>
+      <p className="muted later90note">{t('later.footnote')}</p>
     </>
   );
 }

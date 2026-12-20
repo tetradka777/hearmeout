@@ -341,18 +341,12 @@
 .rd .ptl16 .row.ptr16 .tag:not([style]){background:rgba(255,255,255,.18);color:#fff}
 .rd .ptl16 .row.ptr16 .rowlink,.rd .ptl16 .row.ptr16 .num{color:#fff}
 
-/* ---- No colourless cards left (round 18) ----
-   Every plain card on the pages (white / soft / sand, the same in both
-   themes otherwise) takes one of the six deep tones, by its place among
-   its neighbours so cards side by side differ. Settings and windows stay
-   neutral. Inside a toned card the text colours follow (--fg). */
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])){outline:0;--tfg:var(--cfg);--fg:var(--cfg);--bb:var(--cfg);--bf:var(--cdk);--tb:color-mix(in srgb,var(--cfg) 30%,transparent);--soft2:color-mix(in srgb,#fff 9%,transparent)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+1){--tbg:var(--c3)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+2){--tbg:var(--c1)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+3){--tbg:var(--c6)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+4){--tbg:var(--c4)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n+5){--tbg:var(--c2)}
-.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15):not(.bh15):not(.mh16):not(.sac15):not(.rvc15):not(.dkc13):not(.setgrid .tile):not(.alp17 .tile):not(.empty):not(:where(.functional81,.functional81 *,[role=dialog])):nth-child(6n){--tbg:var(--c5)}
+/* Unthemed content has no artwork or semantic colour. Explicit media
+   materials and the recap, album and settings palettes own their tokens. */
+.rd main .tile:is(.t-soft2,.t-pop,:not([class*="t-"])):not(.tn15,.bh15,.mh16,.sac15,.rvc15,.dkc13,.setgrid .tile,.alp17 .tile,.empty,.functional81,.functional81 *,[role=dialog],.yr19,.rc){
+  --tbg:var(--material-neutral);--tfg:var(--material-neutral-ink);
+  --fg:var(--tfg);--bb:var(--fg);--bf:var(--tbg);--soft2:var(--material-neutral-inset)
+}
 /* Toned tiles of t-c* too: their text colours follow. */
 .rd .tile.t-c1,.rd .tile.t-c2,.rd .tile.t-c3,.rd .tile.t-c4,.rd .tile.t-c5,.rd .tile.t-c6,.rd .tile.tn15{--fg:var(--cfg);--soft2:color-mix(in srgb,#fff 9%,transparent)}
 /* Inputs inside a toned card read as light fields (not in settings). */
@@ -3825,7 +3819,7 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .social68 .match68>.ic:first-child{width:18px;height:18px;color:inherit;margin:0}
 .rd .social68 .group68{padding:12px 14px;min-height:78px;gap:12px}
 .rd .social68 .groupText68 small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rd[data-view=discover] .search69 .bar69 .search54field:focus-within{border-color:var(--fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--pick) 42%,transparent);background:var(--paper)}
+.rd[data-view=discover] .search69 .bar69 .search54field:focus-within{border-color:var(--fg);box-shadow:none;background:var(--paper)}
 .rd .search69 .filters69 button{min-height:40px}
 .rd .profile51content .plays72 .wall28{position:relative}
 .rd .profile51content .plays72 .ow23 .cn{position:absolute;top:8px;right:8px;left:auto;pointer-events:none}
@@ -4027,3 +4021,148 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   .rd[data-view=settings] .setgrid .tabs81 .stabs{flex:1;min-width:0;position:static;scroll-padding-inline:6px}
   .rd[data-view=settings] .setgrid .tabs81 .stabs>button{padding-inline:10px}
 }
+
+/* HMO-09 · The page photograph and its sampled chrome form one backdrop.
+   Keep the crop continuous under the header. Preserve the actual cover. */
+.rd:is([data-view=artist],[data-view=rate]) .abg17.artwork53::before{
+  filter:blur(24px) brightness(.41);
+  mask-image:linear-gradient(to bottom,rgb(0 0 0/.28),rgb(0 0 0/.72) 20%,black 47%,rgb(0 0 0/.9) 70%,transparent);
+}
+.rd:is([data-view=artist],[data-view=rate]) .artwork53::after{content:none}
+.rd[data-view=rate] .alp17 .ah23 :is(.ahr,.ahr button){font-weight:620}
+.rd[data-view=rate] .alp17 .ah23 .ahm{font:500 15px/1.4 var(--font-body);opacity:1}
+.rd[data-view=rate] .alp17 .ah23 .aha>.ib:not(.on){border-width:1px;background:rgb(0 0 0/.15)}
+.rd[data-view=rate] .alp17 .asc23 .tile:has(.trw19)>.muted{font:500 15px/1.45 var(--font-body)!important;opacity:1}
+.rd[data-view=rate] .alp17 .trw19 .rowlink .g b{font-weight:580}
+.rd[data-view=rate] .alp17 .trw19 .rowlink span.ticn{width:32px;height:32px;outline:none!important}
+.rd[data-view=rate] .alp17 .trw19 .row.trk>button.ib{border-width:1px}
+.rd[data-view=artist] .artist47.artwork71.t-material58.material60blur{
+  background:transparent;padding:12px 0 8px;overflow:visible
+}
+.rd[data-view=artist] .artist47.artwork71.t-material58.material60blur::before{content:none}
+.rd[data-view=artist] .artist47 .artist54intro span.chip.on{
+  font:500 15px/1.35 var(--font-body)!important;background:none!important;color:inherit!important;
+  padding:0!important;min-height:0;border:none;box-shadow:none
+}
+.rd[data-view=artist] .artist54intro span.chip.on+span.chip.on::before{content:"·";margin-right:6px}
+.rd[data-view=artist] .artist54metrics{background:rgb(0 0 0/.18);border-radius:14px}
+.rd[data-view=artist] .artist54metrics dt{font:500 14px/1.35 var(--font-body);opacity:1}
+.rd[data-view=artist] .artist51tabs>button{font-weight:580;opacity:.87}
+.rd[data-view=artist] .artist51tabs>button[aria-pressed=true]{font-weight:740;opacity:1}
+.rd[data-view=artist] .ptl16 .row.ptr16.t-material58{
+  --material-fill:transparent;background:transparent;box-shadow:none;
+  padding:12px 0;border-radius:0;margin:0
+}
+.rd[data-view=artist] .ptl16 .row.ptr16+.row.ptr16{border-top:1px solid rgb(255 255 255/.18)}
+.rd[data-view=artist] .ptr16 .rowlink b{font-weight:650}
+.rd[data-view=artist] .ptr16 .rowlink small{font-size:14px;opacity:.9}
+.rd[data-view=artist] .artist51friends{padding:0;border:0;background:transparent;box-shadow:none}
+.rd[data-view=artist] .artist51friends li button{background:rgb(0 0 0/.2);padding:10px 12px}
+.rd[data-view=artist] .artist51friends li button b{font-weight:600}
+@media(max-width:360px){
+  .rd[data-view=rate] .alp17 .trw19 .rowlink .ticn{width:28px}
+}
+
+/* Search and Profile · make selection distinct in monochrome too. */
+.rd[data-view=discover] .bar69 .search54input{font:500 16px/1.35 var(--font-body)}
+.rd[data-view=discover] .filters69 button{font:550 15px/1.2 var(--font-body);background:transparent;padding-inline:12px;min-height:44px}
+.rd[data-view=discover] .filters69 button[aria-pressed=true]{background:var(--pick);color:var(--pick-on);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.rd .people69 .g b{font-weight:620}
+.rd .people69 .row .tag{background:none;color:var(--search-sub);padding:0;font:500 14px/1.3 var(--font-body)}
+.rd .people69 .row .btn{font-weight:600}
+.rd .profile63 .profile51tabs>button:not([aria-selected=true]){font-weight:570;opacity:.83}
+.rd .profile63 .profile51shelves .hd h2{font-weight:720;letter-spacing:-.025em}
+.rd .profile63 .profile51shelves .hd button{font-weight:600}
+.rd .mast70 .bio70 .handle70,.rd .mast70 .actions70>button{font-weight:600}
+.rd #edit71 :is(label,.editLinks71>*){font-weight:550}
+.rd #edit71 label{margin:0;grid-template-columns: minmax(0, 38%) minmax(0,1fr)}
+.rd #edit71 label input{font-weight:500;min-width:0;text-align:end}
+.rd[data-view=discover] .results69>div[role=status]:has(>.btn){display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.rd[data-view=discover] .results69>div[role=status]>.btn{min-height:44px}
+.rd[data-view=discover] .results69 .record69{border-radius:14px}
+
+/* HMO-09 · Functional text, controls and secondary actions */
+.rd.auth81 .welcome90{max-width:760px;padding-block:max(28px,env(safe-area-inset-top)) calc(36px + env(safe-area-inset-bottom))}
+.rd.auth81 .welcome90 .hero{min-height:0;background:none}
+.rd.auth81 .welcome90 .hero h1{font-size:clamp(34px,8vw,52px);line-height:1.04;letter-spacing:-.035em;margin:28px 0 14px;text-wrap:balance;max-width:19ch}
+.rd.auth81 .welcome90 :is(dd,p){margin:0;color:var(--material-neutral-muted);font:var(--type-copy);line-height:1.5;opacity:1;max-width:50ch}
+.rd.auth81 .welcome90 .acts{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.rd.auth81 .welcome90 .acts .btn{flex:1 1 max-content;min-height:48px;max-width:100%;padding-inline:14px;font:var(--type-action)}
+.rd.auth81 .welcome90 dl{margin:28px 0 18px;border-block:1px solid var(--ui-line);padding:10px 0}
+.rd.auth81 .welcome90 dl>div{display:grid;grid-template-columns:minmax(76px,24%) 1fr;gap:12px;padding:10px 0;overflow-wrap:anywhere}
+.rd.auth81 .welcome90 dt{font:650 17px/1.35 var(--font-display)}
+.rd.auth81 .resources90{display:flex;gap:4px 22px;flex-wrap:wrap}
+.rd.auth81 .resources90 a{display:flex;align-items:center;color:inherit;text-decoration:underline;text-underline-offset:3px;font:550 15px/1.35 var(--font-body);min-height:44px}
+.rd.auth81 .modal h2{font:740 26px/1.15 var(--font-display);letter-spacing:-.025em}
+.rd.auth81 .modal>label:not(.optional80),.rd .check80 legend{font:620 15px/1.35 var(--font-body)}
+.rd.auth81 .modal p.muted{line-height:1.45}
+.rd.auth81 .modal .link,.rd.auth81 .modal nav a{font-weight:550}
+.rd.auth81 .modal .link{text-decoration:none}
+.rd.auth81 .modal .link:hover{text-decoration:underline}
+.rd.auth81 .modal nav{align-items:center;gap:0 20px}
+.rd .check80>div a{font-weight:580}
+.rd .check80>div :is(span,label),.rd.auth81 label.optional80{font-weight:450}
+.rd .dialog68.functional81,.rd .dialog68.functional81>.tile{
+  background:var(--material-neutral);color:var(--material-neutral-ink);box-shadow:none;border:0
+}
+.rd .dialog68.functional81>form.tile:not(:focus-visible){outline:none!important}
+.rd .dialog68.functional81{border:1px solid var(--ui-line);border-radius:20px}
+.rd .dialog68 h2{margin-top:0}
+.rd .dialog68 .create68>p.muted{font:var(--type-copy)!important;color:var(--material-neutral-muted);opacity:1}
+.rd .dialog68 label{margin-bottom:0;font:600 15px/1.35 var(--font-body)}
+.rd .dialog68 .field{font-size:16px;border-radius:12px}
+.rd .dialog68 .btn{font:var(--type-action)}
+.rd .functional81.profileSettings48>.tile{--tbg:var(--material-neutral);--fg:var(--material-neutral-ink);background:var(--tbg);color:var(--fg)}
+.rd:is([data-view=editProfile],[data-view=profileSettings],[data-view=later],[data-view=notifications]){
+  --bg:var(--canvas);--paper:var(--material-neutral);--fg:var(--material-neutral-ink);--shell-top:var(--bg);background:var(--bg)
+}
+[data-mode=dark] .rd:is([data-view=editProfile],[data-view=profileSettings],[data-view=later],[data-view=notifications]){--bg:var(--pure-black)}
+.rd[data-view=settings] .setgrid .functional81 .setrow b{font:580 16px/1.35 var(--font-body)}
+.rd[data-view=settings] .setgrid .functional81 .setrow small.muted{color:var(--material-neutral-muted);opacity:1;font-weight:450}
+.rd[data-view=settings] .setgrid .functional81 .setrow .btn{font-weight:600;min-height:44px}
+.rd[data-view=settings] .setgrid .functional81 h2{font-weight:700;letter-spacing:-.025em}
+.rd[data-view=settings] .setgrid .privacy81 h2{margin-bottom:0}
+.rd[data-view=settings] .setgrid .privacy81 .setrow{border:0;min-height:50px}
+.rd[data-view=settings] .setgrid .privacy81 .setrow b{font-weight:500}
+.rd[data-view=settings] .setgrid .privacy81 .trust80>section{gap:10px;margin-top:18px;padding-top:20px}
+.rd .privacy81 .trust80 .btn{font-weight:600}
+.rd .privacy81 .trust80 .btn+p{margin-top:8px}
+.rd[data-view=settings] .stabs>button:not(.on){font-weight:530}
+.rd[data-view=settings] .stabs>button[data-clipped-start62]:not(.on):not(:focus-visible){opacity:0;pointer-events:none}
+.rd[data-view=settings] .functional81 .setrow:has(>.btn.ghost){display:flex;flex-flow:row wrap;gap:8px;align-items:center}
+.rd[data-view=settings] .functional81 .setrow:has(>.btn.ghost)>div{flex:1 1 152px}
+.rd[data-view=settings] .functional81 .setrow:has(>.btn.ghost)>.btn{flex:none;width:auto;max-width:100%;margin:0;white-space:normal}
+.rd.legal81 .documentList81 a{font-weight:550;padding-block:14px}
+.rd.legal81 .trust80 section p{font-weight:450;max-width:66ch}
+.rd.legal81 .trust80 section h2{font-weight:680;line-height:1.25}
+.rd details.trust80>.trust80{gap:14px}
+.rd details.trust80 .trust80>.request81{
+  padding:20px 0 0;margin-top:6px;border:0;border-top:1px solid var(--ui-line);border-radius:0;background:transparent
+}
+.rd .trust80 .request81 label{font-weight:550}
+.rd .trust80 .request81 textarea{line-height:1.45}
+.rd .trust80 .request81 p{font-weight:450}
+.rd .trust80 .request81 .btn{margin-top:4px}
+.rd .trust80 .request81 input,.rd .trust80 .request81 select,.rd .trust80 .request81 textarea{font-size:16px}
+.rd .trust80 .request81 :is(select,textarea):focus-visible{outline-offset:-2px!important}
+
+/* Empty collections have one heading, a next step and no inactive tools. */
+.rd .later90 p{font:var(--type-copy);margin:0 0 16px}
+.rd .later90 .chips button{min-height:44px;font-weight:550}
+.rd[data-view=later] .later90empty,.rd .inbox54list .nfe,.rd[data-view=diary] .diary36-empty{
+  display:grid;justify-items:center;align-content:start;max-width:440px;margin:clamp(28px,8vh,80px) auto 0;
+  padding:16px;gap:12px;border:0;background:none;box-shadow:none;text-align:center;color:var(--fg)
+}
+.rd .inbox54list .nfe .bl,.rd[data-view=diary] .diary36-empty .empty50icon{
+  display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--pick);color:var(--pick-on)
+}
+.rd .inbox54list .nfe .bl svg{width:26px;height:26px}
+.rd .inbox54list .nfe>b,.rd[data-view=later] .later90empty h3,.rd[data-view=diary] .diary36-empty h2{font:720 24px/1.14 var(--font-display);letter-spacing:-.025em;margin:4px 0 0}
+.rd .inbox54list .nfe p,.rd[data-view=later] .later90empty p,.rd[data-view=diary] .diary36-empty .muted{
+  margin:0;max-width:32ch;font:var(--type-copy);line-height:1.48;opacity:1;color:var(--material-neutral-muted);text-wrap:pretty
+}
+.rd .later90empty .btn{min-height:44px}
+.rd .later90note{max-width:46ch;font:var(--type-note);line-height:1.5;color:var(--material-neutral-muted);opacity:1;margin:20px 0}
+.rd[data-view=later] main:has(.later90empty) .later90note{margin-inline:auto;text-align:center}
+.rd[data-view=group] .tile[role=status]{border:0;background:var(--material-neutral);color:var(--material-neutral-ink);box-shadow:none}
+.rd[data-view=group] .tile[role=status] p{font:var(--type-copy);margin:0 0 12px}

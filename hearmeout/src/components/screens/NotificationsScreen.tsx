@@ -1,4 +1,5 @@
 'use client';
+import { BellIcon } from '../redesign/icons';
 import { Initial } from '../ui/Initial';
 
 import { useEffect, useRef, useState } from 'react';
@@ -101,8 +102,8 @@ function NotificationsInbox() {
             {earlier.length > 0 && <>{fresh.length > 0 && <p className="nfs">{t('notify.earlier')}</p>}{earlier.map(row)}</>}
           </>
         ) : (
-          <div className="nfe">
-            <span className="bl" aria-hidden="true"><i className="ic ic-spark" /></span>
+          <div className="nfe" role="status">
+            <span className="bl" aria-hidden="true"><BellIcon /></span>
             <b>{t('notify.empty')}</b>
             <p className="muted">{t('notify.emptyHint')}</p>
           </div>
