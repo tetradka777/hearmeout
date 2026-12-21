@@ -196,12 +196,12 @@ export function HistoryScreen(_props: { device: Device }) {
         <div className="chips hc23">
           <span role="group" aria-label={t('history.filterGroupLabel')}>
             {FILTERS.map((f) => (
-              <button key={f.key} className={`chip ${filter === f.key ? 'on' : ''}`} onClick={() => setFilter(f.key)}>{f.label}</button>
+              <button key={f.key} aria-pressed={filter === f.key} className={`chip ${filter === f.key ? 'on' : ''}`} onClick={() => setFilter(f.key)}>{f.label}</button>
             ))}
           </span>
           <span role="group" aria-label={t('history.sortGroupLabel')}>
-            <button className={`chip ${sort === 'newest' ? 'on' : ''}`} onClick={() => setSort('newest')}>{t('history.sortNewest')}</button>
-            <button className={`chip ${sort === 'oldest' ? 'on' : ''}`} onClick={() => setSort('oldest')}>{t('history.sortOldest')}</button>
+            <button aria-pressed={sort === 'newest'} className={`chip ${sort === 'newest' ? 'on' : ''}`} onClick={() => setSort('newest')}>{t('history.sortNewest')}</button>
+            <button aria-pressed={sort === 'oldest'} className={`chip ${sort === 'oldest' ? 'on' : ''}`} onClick={() => setSort('oldest')}>{t('history.sortOldest')}</button>
           </span>
         </div>
 

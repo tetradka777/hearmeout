@@ -105,3 +105,21 @@ test('adaptive materials keep light covers light and maintain contrast in both s
     assert(Math.max(ratio(text, inset), ratio(inset, text)) >= 4.5);
   }
 });
+
+test('page chrome stays neutral without a usable colour', () => {
+  for (const value of [null, '', '#fff', 'invalid']) assert.equal(artworkChrome(value), '#000000');
+  for (const grey of ['#000000', '#434343', '#787878']) {
+    assert.match(artworkChrome(grey), /^#([0-9a-f]{2})\1\1$/);
+  }
+});
+
+test('cream type stays readable above sampled page colours and a white highlight', () => {
+  // Maximum photographic contribution in .artwork53 is .63 at .46 brightness.
+  for (const r of [0, 64, 128, 192, 255]) for (const g of [0, 64, 128, 192, 255]) {
+    for (const b of [0, 64, 128, 192, 255]) {
+      const sample = extractArtworkColors(new Uint8ClampedArray([r, g, b, 255]))!;
+      const merged = compositeOverExtreme(artworkChrome(sample.legacy), .37, Math.ceil(255 * .46));
+      assert(ratio('#fff7ea', merged) >= 4.5, merged);
+    }
+  }
+});

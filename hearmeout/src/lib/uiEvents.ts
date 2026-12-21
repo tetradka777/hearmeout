@@ -21,8 +21,13 @@ if (typeof window !== 'undefined') {
   }
 }
 
-export function takeRecentEvent<T>(type: string): T | undefined {
+export function recentEvent<T>(type: string): T | undefined {
   const v = last.get(type);
-  last.delete(type);
   return v && Date.now() - v.at < PICKUP_MS ? (v.detail as T) : undefined;
+}
+
+export function takeRecentEvent<T>(type: string): T | undefined {
+  const value = recentEvent<T>(type);
+  last.delete(type);
+  return value;
 }

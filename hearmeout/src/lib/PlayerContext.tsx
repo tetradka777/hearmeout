@@ -68,6 +68,8 @@ export function usePlayer(): PlayerValue {
 // docked transport bar instead of the old per-component CirclePlayer
 // islands. Auto-advances through the queue when a preview ends.
 export function PlayerProvider({ children }: { children: ReactNode }) {
+  const { me } = useApp();
+  const [owner, setOwner] = useState(me?.id);
   const [queue, setQueue] = useState<QueueTrack[]>([]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -174,9 +176,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('pagehide', pauseNow);
     };
   }, []);
-  const { me } = useApp();
-  const signedIn = !!me;
-  useEffect(() => { if (!signedIn) close(); }, [signedIn, close]);
+  // Clear the previous listener's queue before a new account can see it.
+  if (owner !== me?.id) {
+    setOwner(me?.id);
+    setQueue([]);
+    setIndex(0);
+    setPlaying(false);
+    setQuiet(false);
+    setStatus('idle');
+  }
+  useEffect(() => {
+    const audio = audioRef.current;
+    const token = requestToken;
+    return () => {
+      token.current++;
+      audio?.pause();
+      if (audio) audio.loop = false;
+      progressStore.set(0);
+    };
+  }, [me?.id, progressStore]);
 
   const getProgress = useCallback(() => {
     const a = audioRef.current;

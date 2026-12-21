@@ -204,6 +204,18 @@ export function DiscoverScreen(_props: { device: Device }) {
   const pendingY = useRef<number | null>(null);
   const active = state.activeScreen === 'discover';
   const rail = useTabRail<HTMLDivElement>(filter, active && searching);
+  useEffect(() => {
+    if (!active) return;
+    function focusSearch(event: KeyboardEvent) {
+      if (event.key !== '/' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+          document.querySelector('dialog[open], [role=dialog][aria-modal=true]') ||
+          (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable]'))) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+    }
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, [active]);
   // Screen-level history remains owned by AppShell. Only restore local switches here.
   useLayoutEffect(() => {
     if (!active || pendingY.current === null) return;
@@ -314,11 +326,18 @@ export function DiscoverScreen(_props: { device: Device }) {
           {searching && <button className="back47" aria-label={t('artist.back')} onClick={close}><i className="arr47" /></button>}
           <div className="search54field">
             <CompassSearchIcon />
-            <input ref={inputRef} className="search54input" enterKeyHint="search" type="search" maxLength={120}
+            <input aria-keyshortcuts="/" ref={inputRef} className="search54input" enterKeyHint="search" type="search" maxLength={120}
               autoComplete="off" autoCapitalize="none" spellCheck={false} onFocus={start}
               placeholder={t('discover.searchPlaceholder')} aria-label={t('discover.searchAria')} value={searching ? query : ''}
               onChange={e => change(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
+              onKeyDown={e => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'ArrowDown' && !e.altKey && !e.shiftKey) {
+                  const first = e.currentTarget.closest('.search69')?.querySelector<HTMLElement>('.results69 :is(button:enabled,a[href]):not([tabindex="-1"])');
+                  if (first) { e.preventDefault(); first.focus(); }
+                }
+              }} />
             {searching && query && <button className="search54clear" type="button" aria-label={t('track.clear')}
               onMouseDown={e => e.preventDefault()} onClick={() => { change(''); inputRef.current?.focus(); }}><CloseIcon /></button>}
           </div>

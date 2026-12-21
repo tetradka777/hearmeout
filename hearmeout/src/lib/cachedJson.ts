@@ -1,6 +1,7 @@
 'use client';
+import { useScopedState } from '@/lib/useScopedState';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 // Account responses live only in this page, never restored before authentication.
 const FRESH_MS = 30000;
@@ -111,23 +112,22 @@ export function useCachedJson<T>(url: string | null, opts: { sensitive?: boolean
   const maxAgeMs = opts.maxAgeMs;
   const version = useSyncExternalStore(subscribeOwner, ownerVersion, serverOwnerVersion);
   type View = { url: string | null; version: number; data: T | null; confirmed: boolean; failed: boolean };
-  const [view, setView] = useState<View>(() => ({ url, version, data: url && !sensitive ? peekJson<T>(url) : null, confirmed: false, failed: false }));
+  const [view, setView] = useScopedState<View>(JSON.stringify([url, version, sensitive, maxAgeMs]), { url, version, data: url && !sensitive ? peekJson<T>(url) : null, confirmed: false, failed: false });
   useEffect(() => {
     let active = true;
-    setView({ url, version, data: url && !sensitive ? peekJson<T>(url) : null, confirmed: false, failed: false });
     if (!url) return;
     const receive = (d: unknown) => { if (active) setView({ url, version, data: d as T | null, confirmed: d != null, failed: d == null }); };
     const set = listeners.get(url) || new Set(); set.add(receive); listeners.set(url, set);
     void cachedJson<T>(url, { sensitive, force: sensitive, maxAgeMs }).then(receive);
     return () => { active = false; set.delete(receive); if (!set.size) listeners.delete(url); };
-  }, [url, sensitive, version, maxAgeMs]);
+  }, [url, sensitive, version, maxAgeMs, setView]);
   const reload = useCallback(async () => {
     if (!url) return null;
     setView(previous => previous.url === url && previous.version === version ? { ...previous, failed: false } : previous);
     const data = await cachedJson<T>(url, { force: true, sensitive, maxAgeMs });
     setView(previous => previous.url === url && previous.version === version ? { url, version, data, confirmed: data != null, failed: data == null } : previous);
     return data;
-  }, [url, sensitive, version, maxAgeMs]);
+  }, [url, sensitive, version, maxAgeMs, setView]);
   // A changed URL/account must never render the previous resource, even for
   // the commit before its effect runs (which could expose stale action ids).
   const current = view.url === url && view.version === version;

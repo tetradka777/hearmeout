@@ -4,9 +4,10 @@ import { useLayoutEffect, useRef } from 'react';
 
 export function useTabRail<T extends HTMLElement>(selected: string, active: boolean) {
   const ref = useRef<T>(null);
+  const last = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const rail = ref.current;
-    if (!active || !rail) return;
+    if (!active || !rail) { last.current = null; return; }
     let clippedTab: Element | undefined;
     const updateEdge = () => {
       const { left } = rail.getBoundingClientRect();
@@ -42,12 +43,29 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
       }
     };
     updateSelection();
+    // Move just the underline between two visible labels. Measure after reveal.
+    const current = rail.querySelector<HTMLElement>('button[aria-pressed=true], button[aria-selected=true]');
+    const from = last.current;
+    last.current = current;
+    if (from && current && from !== current && rail.contains(from) && rail.matches('.section51tabs,.profile51tabs,.filters69')) {
+      const start = from.getBoundingClientRect();
+      const end = current.getBoundingClientRect();
+      const viewport = rail.getBoundingClientRect();
+      if (end.width && start.width && start.left >= viewport.left - 1 && start.right <= viewport.right + 1) {
+        current.style.setProperty('--shift92', (start.left - end.left) + 'px');
+        current.style.setProperty('--ratio92', String(start.width / end.width));
+        current.setAttribute('data-slide92', '');
+      }
+    }
     const observer = new ResizeObserver(updateSelection);
     observer.observe(rail);
     rail.addEventListener('focusin', onFocus);
     rail.addEventListener('mousedown', onMouseDown);
     rail.addEventListener('scroll', updateEdge, { passive: true });
     return () => {
+      current?.removeAttribute('data-slide92');
+      current?.style.removeProperty('--shift92');
+      current?.style.removeProperty('--ratio92');
       clippedTab?.removeAttribute('data-clipped-start62');
       observer.disconnect();
       rail.removeEventListener('focusin', onFocus);

@@ -19,8 +19,9 @@ function useLoadingPhrase() {
   useEffect(() => {
     const lang = pickLanguage(navigator.languages);
     const key = JOKE_KEYS[Math.floor(Math.random() * JOKE_KEYS.length)];
-    setPhrase(translate('en', key));
-    void loadLanguage(lang).then(() => setPhrase(translate(lang, key)));
+    let active = true;
+    void loadLanguage(lang).then(() => { if (active) setPhrase(translate(lang, key)); });
+    return () => { active = false; };
   }, []);
   return phrase;
 }

@@ -1,7 +1,7 @@
 'use client';
 import { artStorage } from './artStorage';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 // Artist photos for the avatars next to artist names. Looked up by Spotify
 // artist id when it's known, else by name — and kept under that same key,
@@ -99,16 +99,16 @@ function request(name: string, id?: string | null) {
 // The photo for this artist, asked for only once `enabled` (the avatar is
 // on screen), so hidden screens and long lists don't fetch everything at once.
 export function useArtistPhoto(name: string, enabled: boolean, id?: string | null): string | null | undefined {
-  const [photo, setPhoto] = useState<string | null | undefined>(() => peekArtistPhoto(name, id));
-  useEffect(() => {
-    const k = keyOf(name, id);
-    setPhoto(peekArtistPhoto(name, id));
-    const fn = () => setPhoto(peekArtistPhoto(name, id));
-    const set = listeners.get(k) || new Set();
-    set.add(fn);
-    listeners.set(k, set);
-    if (enabled) request(name, id);
-    return () => { set.delete(fn); };
-  }, [name, enabled, id]);
-  return photo;
+  const key = keyOf(name, id);
+  const subscribe = useCallback((update: () => void) => {
+    const set = listeners.get(key) || new Set();
+    set.add(update);
+    listeners.set(key, set);
+    return () => {
+      set.delete(update);
+      if (!set.size) listeners.delete(key);
+    };
+  }, [key]);
+  useEffect(() => { if (enabled) request(name, id); }, [name, enabled, id]);
+  return useSyncExternalStore(subscribe, () => peekArtistPhoto(name, id), () => undefined);
 }

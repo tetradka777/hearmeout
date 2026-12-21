@@ -2,8 +2,8 @@
 
 /* eslint-disable @next/next/no-html-link-for-pages -- a full page load home is
    the point: it starts the app fresh after a crash. */
-import { useEffect, useState } from 'react';
-import { pickLanguage, translate, type Language, type TranslationKey } from '@/lib/i18n';
+import { useEffect } from 'react';
+import { pickLanguage, translate, type TranslationKey } from '@/lib/i18n';
 import { useLoadedLanguage } from '@/lib/useLoadedLanguage';
 import { reportClientError } from '@/lib/reportClientError';
 
@@ -12,9 +12,8 @@ import { reportClientError } from '@/lib/reportClientError';
 // app's own state (that is what crashed), so the language comes from <html
 // lang>, which the app keeps on the account's language.
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const [language, setLanguage] = useState<Language>('en');
+  const language = typeof document === 'undefined' ? 'en' : pickLanguage([document.documentElement.lang || navigator.language]);
   useEffect(() => {
-    setLanguage(pickLanguage([document.documentElement.lang || navigator.language]));
     reportClientError(error.message || 'render error', error.stack || error.digest || null);
   }, [error]);
   const textLanguage = useLoadedLanguage(language);

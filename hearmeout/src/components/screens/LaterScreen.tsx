@@ -50,7 +50,7 @@ export function LaterRow({ item, onPlay }: { item: LaterItem; onPlay: (item: Lat
           className="ib"
           aria-label={item.type === 'album' ? t('later.listenedAlbumAria') : t('later.listenedTrackAria')}
           onClick={async () => {
-            if (!(await removeLaterItem(item.id))) return;
+            if (!(await removeLaterItem(item.id))) { showToast(t('toast.laterFailed')); return; }
             if (item.type === 'album') {
               openAlbum(item.albumId);
               showToast(t('toast.markedListenedAlbum'));
@@ -64,7 +64,7 @@ export function LaterRow({ item, onPlay }: { item: LaterItem; onPlay: (item: Lat
         <button
           className="ib"
           aria-label={t('later.removeAria')}
-          onClick={async () => { if (await removeLaterItem(item.id)) showToast(t('toast.removedLater')); }}
+          onClick={async () => { showToast(t(await removeLaterItem(item.id) ? 'toast.removedLater' : 'toast.laterFailed')); }}
         >
           <CloseIcon />
         </button>
@@ -178,7 +178,7 @@ export function LaterScreen(_props: { device: Device }) {
           {confirmingClear ? (
             <span className="conf">
               <b>{pluralForKey(language, laterItems.length, 'later.removeAllConfirmOne', 'later.removeAllConfirmFew', 'later.removeAllConfirm').replace('{n}', String(laterItems.length))}</b>
-              <button className="btn danger" onClick={async () => { if (await removeAllLater()) showToast(t('toast.laterCleared')); setConfirmingClear(false); }}>{t('later.removeAll')}</button>
+              <button className="btn danger" onClick={async () => { if (await removeAllLater()) { showToast(t('toast.laterCleared')); setConfirmingClear(false); } else showToast(t('toast.laterFailed')); }}>{t('later.removeAll')}</button>
               <button className="btn ghost" onClick={() => setConfirmingClear(false)}>{t('later.keepThem')}</button>
             </span>
           ) : (

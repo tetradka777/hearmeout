@@ -7,7 +7,7 @@ import { DEFAULT_PALETTE } from './palettes';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { setNumberLanguage } from './numberFormat';
 import { ALBUMS } from './data';
-import { normalizeLanguage, pickLanguage, translate, type Language, type TranslationKey } from './i18n';
+import { pickLanguage, translate, type Language, type TranslationKey } from './i18n';
 import { useLoadedLanguage } from './useLoadedLanguage';
 import { clearStatsCache } from './statsClientCache';
 import { cachedJson, jsonAge, peekJson, setJsonCacheOwner, storeJson } from './cachedJson';
@@ -219,7 +219,7 @@ type AppContextValue = {
   setRecapOffset: (o: number) => void;
   setRatingValue: (v: number) => void;
   setRatingDraftText: (t: string) => void;
-  publishRating: (albumId: string, stars: number, review: string, tags?: string[], isPrivate?: boolean) => Promise<void>;
+  publishRating: (albumId: string, stars: number, review: string, tags?: string[], isPrivate?: boolean) => Promise<boolean>;
   ensureRecap: (userId: string, period: RecapPeriod, seasonKey?: string | null, offset?: number) => void;
   registerWithPassword: (name: string, password: string, choices: Confirmations) => Promise<void>;
   dismissOnboarding: (silent?: boolean) => void;
@@ -340,18 +340,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [recapCache, setRecapCache] = useState<Record<string, RecapData>>({});
   const [recapLocked, setRecapLocked] = useState<Record<string, true>>({});
   const [reviewsVersion, setReviewsVersion] = useState(0);
-  const [fetchedAlbums, setFetchedAlbums] = useState<Record<string, Album>>({});
+  const [fetchedAlbums, setFetchedAlbums] = useState<Record<string, Album>>(storedAlbums);
   const [failedAlbumIds, setFailedAlbumIds] = useState<Record<string, true>>({});
   const requestedAlbumIds = useRef<Set<string>>(new Set());
   // Albums already fetched (this visit or kept from an earlier one): never asked again.
-  const knownAlbumIds = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    const kept = storedAlbums();
-    const ids = Object.keys(kept);
-    if (!ids.length) return;
-    for (const id of ids) knownAlbumIds.current.add(id);
-    setFetchedAlbums((s) => ({ ...kept, ...s }));
-  }, []);
+  const [initialAlbumIds] = useState(() => new Set(Object.keys(fetchedAlbums)));
+  const knownAlbumIds = useRef(initialAlbumIds);
   const requestedRecapKeys = useRef<Set<string>>(new Set());
   // <html lang> as the server set it from Accept-Language, read before the
   // effect below starts mirroring the interface language into it.
@@ -376,9 +370,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toastTimer.current = setTimeout(() => patch({ toast: null }), 1700);
   }, [patch]);
 
-  const refreshMe = useCallback(async () => {
-    try {
-      const res = await fetch('/api/me');
+  const refreshMe = useCallback((signal?: AbortSignal) =>
+    fetch('/api/me', { signal }).then(async res => {
+      if (signal?.aborted) return;
       if(res.status===428) {
         setJsonCacheOwner(null);
         setMe(null);
@@ -395,6 +389,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       if (!res.ok) { if (!peekJson<Me>('/api/me')) patch({ authStatus: 'error' }); return; }
       const data: Me = await res.json();
+      if (signal?.aborted) return;
       if (peekJson<Me>('/api/me')?.id !== data.id) {
         // Its collections must not survive confirmation of a different owner.
         setMyRatings([]);
@@ -416,12 +411,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Keep the account's time zone current (the evening streak reminder).
       const tz = new Date().getTimezoneOffset();
       if (data.tzOffset !== tz) fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tzOffset: tz }) }).catch(() => {});
-    } catch {
+    }).catch(() => {
+      if (signal?.aborted) return;
       // A returning visitor keeps the saved app; a first visit gets a
       // recoverable error instead of an endless splash/unhandled promise.
       if (!peekJson<Me>('/api/me')) patch({ authStatus: 'error' });
-    }
-  }, [patch]);
+    }), [patch]);
 
   const refreshAlbumRatings = useCallback(async (force = true) => {
     // Server-side (the view is closed to the browser's anon key, migration 022).
@@ -463,43 +458,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLaterItems(data.items || []);
   }, []);
 
-  const toggleLaterAlbum = useCallback(async (albumId: string, title: string, artist: string, cover?: string | null) => {
-    const res = await fetch('/api/later', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'album', albumId, title, artist, cover: cover ?? null }),
-    });
-    if (!res.ok) return;
-    const { saved, id } = await res.json();
-    await refreshLater();
-    showToast(saved ? t('toast.albumSavedLater') : t('toast.removedLater'));
-    // Just saved: offer a reminder for it (lib/laterRemind).
-    if (saved && id != null && laterRemindReady()) openLaterReminder({ id, type: 'album', title, artist, cover: cover ?? null });
-  }, [refreshLater, showToast, t]);
-
-  const toggleLaterTrack = useCallback(async (albumId: string, trackIndex: number, title: string, artist: string, cover?: string | null) => {
-    const res = await fetch('/api/later', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'track', albumId, trackIndex, title, artist, cover: cover ?? null }),
-    });
-    if (!res.ok) return;
-    const { saved, id } = await res.json();
-    await refreshLater();
-    showToast(saved ? t('toast.trackSavedLater') : t('toast.removedLater'));
-    if (saved && id != null && laterRemindReady()) openLaterReminder({ id, type: 'track', title, artist, cover: cover ?? null });
-  }, [refreshLater, showToast, t]);
+  // A second tap would toggle the item back. Never replay a POST on reconnect.
+  const pendingLater = useRef(new Set<string>());
+  const toggleLater = useCallback(async (albumId: string, title: string, artist: string, cover?: string | null, trackIndex?: number) => {
+    const type = trackIndex === undefined ? 'album' : 'track';
+    const key = JSON.stringify([me?.id, albumId, trackIndex]);
+    if (pendingLater.current.has(key)) return;
+    pendingLater.current.add(key);
+    try {
+      const item = { type, albumId, title, artist, cover: cover ?? null, trackIndex };
+      const res = await fetch('/api/later', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item),
+      });
+      if (!res.ok) throw new Error('later');
+      const { saved, id } = await res.json();
+      await refreshLater();
+      showToast(saved ? t(type === 'album' ? 'toast.albumSavedLater' : 'toast.trackSavedLater') : t('toast.removedLater'));
+      if (saved && id != null && laterRemindReady()) openLaterReminder({ id, type, title, artist, cover: cover ?? null });
+    } catch {
+      showToast(t('toast.laterFailed'));
+    } finally {
+      pendingLater.current.delete(key);
+    }
+  }, [me?.id, refreshLater, showToast, t]);
+  const toggleLaterAlbum = useCallback((albumId: string, title: string, artist: string, cover?: string | null) =>
+    toggleLater(albumId, title, artist, cover), [toggleLater]);
+  const toggleLaterTrack = useCallback((albumId: string, trackIndex: number, title: string, artist: string, cover?: string | null) =>
+    toggleLater(albumId, title, artist, cover, trackIndex), [toggleLater]);
 
   const removeLaterItem = useCallback(async (id: number) => {
-    const res = await fetch(`/api/later/${id}`, { method: 'DELETE' });
-    if (!res.ok) return false;
+    const res = await fetch(`/api/later/${id}`, { method: 'DELETE' }).catch(() => null);
+    if (!res?.ok) return false;
     await refreshLater();
     return true;
   }, [refreshLater]);
 
   const removeAllLater = useCallback(async () => {
-    const res = await fetch('/api/later', { method: 'DELETE' });
-    if (!res.ok) return false;
+    const res = await fetch('/api/later', { method: 'DELETE' }).catch(() => null);
+    if (!res?.ok) return false;
     await refreshLater();
     return true;
   }, [refreshLater]);
@@ -526,29 +522,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', update);
   }, [patch]);
 
-  // Start from the last session's copy (lib/cachedJson) so a returning
-  // visitor sees their account, ratings and lists at once; the requests
-  // below replace it, and /api/me signs out if the session is gone.
+  // Confirm the session before loading account-specific collections.
   useEffect(() => {
-    const cachedMe = peekJson<Me>('/api/me');
-    if (cachedMe) {
-      setMe(cachedMe);
-      patch({ authStatus: 'ready', language: normalizeLanguage(cachedMe.language) });
-      const ratings = peekJson<RatingRecord[]>('/api/ratings/mine');
-      if (ratings) setMyRatings(ratings);
-      const loved = peekJson<{ items?: LovedItem[] }>('/api/loved');
-      if (loved) setLovedItems(loved.items || []);
-      const later = peekJson<{ items?: LaterItem[] }>('/api/later');
-      if (later) setLaterItems(later.items || []);
-      const covers = peekJson<Record<string, string>>('/api/spotify/covers');
-      if (covers) setSpotifyCovers(covers);
-      const summary = peekJson<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary');
-      if (summary) setAlbumRatings(Object.fromEntries(summary.map((r) => [r.album_id, { avg: Number(r.avg_stars), count: Number(r.ratings_count) }])));
-    }
-    refreshMe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => { if (state.authStatus === 'ready') void refreshAlbumRatings(false); }, [state.authStatus, me?.id, refreshAlbumRatings]);
+    const controller = new AbortController();
+    void refreshMe(controller.signal);
+    return () => controller.abort();
+  }, [refreshMe]);
   useEffect(() => {
     // The catalogue's covers hardly ever change: a copy under 6 h is kept.
     const age = jsonAge('/api/spotify/covers');
@@ -559,9 +538,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, [state.authStatus, me?.id]);
 
-  useEffect(() => { if (state.authStatus === 'ready') void refreshMyRatings(false); }, [state.authStatus, me?.id, refreshMyRatings]);
-  useEffect(() => { if (state.authStatus === 'ready') void refreshLovedItems(false); }, [state.authStatus, me?.id, refreshLovedItems]);
-  useEffect(() => { if (state.authStatus === 'ready') void refreshLater(false); }, [state.authStatus, me?.id, refreshLater]);
+  useEffect(() => {
+    if (state.authStatus !== 'ready' || !me?.id) return;
+    let active = true;
+    const load = <T,>(url: string, receive: (value: T) => void) => {
+      void cachedJson<T>(url).then(value => {
+        if (active && value != null) receive(value);
+      });
+    };
+    load<RatingRecord[]>('/api/ratings/mine', setMyRatings);
+    load<{ items?: LovedItem[] }>('/api/loved', value => setLovedItems(value.items ?? []));
+    load<{ items?: LaterItem[] }>('/api/later', value => setLaterItems(value.items ?? []));
+    load<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary', rows => {
+      if (Array.isArray(rows)) setAlbumRatings(Object.fromEntries(rows.map(row => [row.album_id, { avg: Number(row.avg_stars), count: Number(row.ratings_count) }])));
+    });
+    return () => { active = false; };
+  }, [state.authStatus, me?.id]);
 
   // <html lang> follows the interface language (screen readers, hyphenation,
   // quotes); the server layout starts it from Accept-Language.
@@ -834,18 +826,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // opened — a link, a reload, back/forward used to keep "–" (or the
   // previous album's score) — and pick up the saved score once the ratings
   // arrive, unless the person already started on this one.
-  const ratingFormAlbum = useRef<string | null>(null);
-  useEffect(() => {
-    const id = state.currentAlbumId;
-    const existing = myRatings.find((r) => r.albumId === id);
-    if (ratingFormAlbum.current !== id) {
-      ratingFormAlbum.current = id;
-      patch({ ratingValue: existing ? existing.stars : 0, ratingDraftText: existing ? existing.review || '' : '' });
-      return;
+  const [form, setForm] = useState({ id: state.currentAlbumId, ratings: myRatings, owner: me?.id });
+  if (form.id !== state.currentAlbumId || form.ratings !== myRatings || form.owner !== me?.id) {
+    setForm({ id: state.currentAlbumId, ratings: myRatings, owner: me?.id });
+    const existing = myRatings.find(r => r.albumId === state.currentAlbumId);
+    if (form.id !== state.currentAlbumId || form.owner !== me?.id || (existing && state.ratingValue === 0 && !state.ratingDraftText)) {
+      setState(s => ({ ...s, ratingValue: existing?.stars ?? 0, ratingDraftText: existing?.review ?? '' }));
     }
-    if (existing && state.ratingValue === 0 && !state.ratingDraftText) patch({ ratingValue: existing.stars, ratingDraftText: existing.review || '' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.currentAlbumId, myRatings]);
+  }
   const setRatingDraftText = useCallback((t: string) => patch({ ratingDraftText: t }), [patch]);
 
   const ensureRecap = useCallback((userId: string, period: RecapPeriod, seasonKey?: string | null, offset = 0) => {
@@ -895,22 +883,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ albumId, stars, review, tags, isPrivate }),
-    });
-    if (!res.ok) {
+    }).catch(() => null);
+    if (!res?.ok) {
       showToast(t('toast.ratingSaveFailed'));
-      return;
+      return false;
     }
     await Promise.all([refreshMyRatings(), refreshAlbumRatings(), refreshMe()]);
     setReviewsVersion((v) => v + 1);
     // Rating an album removes it from Listen later (spec 13.20 rule 2) —
     // tracks stay, so this only ever matches the album-level entry.
     const laterMatch = laterItems.find((i) => i.type === 'album' && i.albumId === albumId);
-    const removedFromLater = laterMatch ? await removeLaterItem(laterMatch.id) : false;
+    const removedFromLater = laterMatch ? await removeLaterItem(laterMatch.id).catch(() => false) : false;
     if (removedFromLater) {
       showToast(isPrivate ? t('toast.savedPrivatelyRemovedLater') : t('toast.publishedRemovedLater'));
     } else {
       showToast(isPrivate ? t('toast.savedPrivately') : isEditing ? t('toast.ratingUpdated') : t('toast.published'));
     }
+    return true;
   }, [myRatings, refreshMyRatings, refreshAlbumRatings, refreshMe, showToast, t, laterItems, removeLaterItem]);
 
   // Redesign fix (item 20): the sign-up modal already enforces name length
@@ -1399,25 +1388,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return map;
   }, [fetchedAlbums]);
 
-  const value = useMemo<AppContextValue>(() => ({
-    state, language: state.language, t, albums: ALBUMS, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds,
-    myRatings, feed, setFeed, lovedItems, toggleLoved, laterItems, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater, friendRequests, recapCache, recapLocked, reviewsVersion,
-    showScreen, viewHistory, goBack, openAlbum, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts, openRecap, closeRecap,
-    setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery, setRecapPeriod, setRecapSeasonKey, setRecapOffset,
-    setRatingValue, setRatingDraftText, publishRating, ensureRecap,
-    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere, deleteAccount,
-    updateProfileName, updateProfileHandle, updateAvatar, updateBanner, updateLanguage, updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy, updatePinnedAlbums,
-    addFriend, respondToFriendRequest, removeFriend, notifications, markNotificationsRead, sendHi, shareRecapWithFriends, syncSpotify, onSpotifyConnected, importStreamingHistory, openArtist, openSpotifyArtist, ensureLiveAlbum, showToast,
-  }), [state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds,
-    myRatings, feed, setFeed, lovedItems, toggleLoved, laterItems, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater, friendRequests, recapCache, recapLocked, reviewsVersion, showScreen, viewHistory, goBack, openAlbum,
-    setRecapSeasonKey, setRecapOffset, openDiary, openSwap,
-    viewFriend, viewGroup, openFanClub, openConcerts, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
-    setRecapPeriod, setRatingValue, setRatingDraftText, publishRating, ensureRecap,
-    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere, deleteAccount,
-    updateProfileName, updateProfileHandle, updateAvatar, updateBanner, updateLanguage, updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy, updatePinnedAlbums,
-    addFriend, respondToFriendRequest, removeFriend, notifications, markNotificationsRead, sendHi, shareRecapWithFriends, syncSpotify, onSpotifyConnected, importStreamingHistory, openArtist, openSpotifyArtist, ensureLiveAlbum, showToast]);
-
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  // Keep the command set stable across unrelated view changes. Memoize the
+  // provider with its children so consumers and descendants update together.
+  const actions = useMemo(() => ({
+    setFeed, toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater,
+    showScreen, viewHistory, goBack, openAlbum, openDiary, openSwap, viewFriend, viewGroup, openFanClub,
+    openConcerts, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
+    setRecapPeriod, setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, publishRating,
+    ensureRecap, registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout,
+    logoutEverywhere, deleteAccount, updateProfileName, updateProfileHandle, updateAvatar, updateBanner,
+    updateLanguage, updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy,
+    updatePinnedAlbums, addFriend, respondToFriendRequest, removeFriend, markNotificationsRead, sendHi,
+    shareRecapWithFriends, syncSpotify, onSpotifyConnected, importStreamingHistory, openArtist,
+    openSpotifyArtist, ensureLiveAlbum, showToast,
+  }), [
+    toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater, showScreen,
+    viewHistory, goBack, openAlbum, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts,
+    openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery, setRecapPeriod,
+    setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, publishRating, ensureRecap,
+    registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere,
+    deleteAccount, updateProfileName, updateProfileHandle, updateAvatar, updateBanner, updateLanguage,
+    updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy, updatePinnedAlbums,
+    addFriend, respondToFriendRequest, removeFriend, markNotificationsRead, sendHi, shareRecapWithFriends,
+    syncSpotify, onSpotifyConnected, importStreamingHistory, openArtist, openSpotifyArtist, ensureLiveAlbum,
+    showToast,
+  ]);
+  return useMemo(() => <AppContext.Provider value={{
+    ...actions, albums: ALBUMS, language: state.language,
+    state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds, myRatings, feed, lovedItems,
+    laterItems, friendRequests, recapCache, recapLocked, reviewsVersion, notifications,
+  }}>{children}</AppContext.Provider>, [
+    children, actions, state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds, myRatings, feed, lovedItems,
+    laterItems, friendRequests, recapCache, recapLocked, reviewsVersion, notifications,
+  ]);
 }
 
 export function useApp() {

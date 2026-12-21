@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { Initial } from './ui/Initial';
 
 import { useApp } from '@/lib/AppContext';
@@ -28,7 +29,7 @@ export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?:
   return (
     <button ref={ref} title={user.name || user.handle} className="tile fc20 friend25 t-material58" style={{ ...style, '--friend-fallback': toneColor(user.id || user.name) } as CSSProperties} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
       <span className="initial25"><Initial name={user.name} /></span>
-      {near && user.avatarUrl && <img key={user.avatarUrl} className="photo25" src={user.avatarUrl} alt="" decoding="async" draggable={false}
+      {near && user.avatarUrl && <Image unoptimized loading="eager" width={128} height={128} key={user.avatarUrl} className="photo25" src={user.avatarUrl} alt="" decoding="async" draggable={false}
         onLoad={event => { event.currentTarget.dataset.ready = ''; }}
         onError={event => { event.currentTarget.hidden = true; }} />}
       <span className="friend25text">

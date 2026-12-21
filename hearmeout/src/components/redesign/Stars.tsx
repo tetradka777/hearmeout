@@ -80,6 +80,8 @@ export function StarSlider({ value, onChange, size = 28, onDark = false }: { val
       onPointerDown={(e: PointerEvent) => { dragging.current = true; (e.target as Element).setPointerCapture(e.pointerId); onChange(valueFromClientX(e.clientX)); }}
       onPointerMove={(e: PointerEvent) => { if (dragging.current) onChange(valueFromClientX(e.clientX)); }}
       onPointerUp={() => { dragging.current = false; }}
+      onPointerCancel={() => { dragging.current = false; }}
+      onLostPointerCapture={() => { dragging.current = false; }}
       onKeyDown={onKey}
     >
       <FiveStars value={value} size={size} />

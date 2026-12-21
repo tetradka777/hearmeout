@@ -1,6 +1,6 @@
 import webpush from 'web-push';
 import { supabaseAdmin } from './supabaseAdmin';
-import { loadLanguage, normalizeLanguage, translate, type Language, type TranslationKey } from './i18n';
+import { loadLanguage, normalizeLanguage, translate, type TranslationKey } from './i18n';
 import { logServerError } from './errorLog';
 
 // Web push (migration 027's push_subscriptions). Needs VAPID keys in the

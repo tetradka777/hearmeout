@@ -14,7 +14,7 @@ import { useAlbums } from '@/lib/useAlbum';
 import { ArtistAvatar, useOpenArtist } from '../ui/ArtistName';
 import { PreviewButton } from '../redesign/PreviewButton';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
-import { PROFILE_TAB_EVENT, takeRecentEvent } from '@/lib/uiEvents';
+import { PROFILE_TAB_EVENT, recentEvent, takeRecentEvent } from '@/lib/uiEvents';
 import { useApp } from '@/lib/AppContext';
 import { invitePath } from '@/lib/pendingInvite';
 import type { Device, RatingRecord, RecapData, StatsData } from '@/lib/types';
@@ -436,7 +436,7 @@ function FriendsTab() {
 export function ProfileScreen(_props: { device: Device }) {
   const { t, language, me, myRatings, showScreen, friendRequests, state, viewHistory } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
-  const [tab, setTab] = useState<ProfileTab>('overview');
+  const [tab, setTab] = useState<ProfileTab>(() => recentEvent<ProfileTab>(PROFILE_TAB_EVENT) ?? 'overview');
   const [viewingAvatar, setViewingAvatar] = useState(false);
   const closeAvatar = useCallback(() => setViewingAvatar(false), []);
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'profile' && !!me);
@@ -460,8 +460,7 @@ export function ProfileScreen(_props: { device: Device }) {
   useEffect(() => {
     const onTab = (e: Event) => setTab((e as CustomEvent<ProfileTab>).detail);
     // A jump that opened this screen for the first time fired before it mounted.
-    const pending = takeRecentEvent<ProfileTab>(PROFILE_TAB_EVENT);
-    if (pending) setTab(pending);
+    takeRecentEvent(PROFILE_TAB_EVENT);
     window.addEventListener(PROFILE_TAB_EVENT, onTab);
     return () => window.removeEventListener(PROFILE_TAB_EVENT, onTab);
   }, []);

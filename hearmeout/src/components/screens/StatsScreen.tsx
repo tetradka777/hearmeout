@@ -16,8 +16,7 @@ import { formatHour, formatRelative } from '@/lib/format';
 import { recapLine } from '@/lib/recapLine';
 import { completedWeekRange, isoWeekNumber } from '@/lib/weeks';
 import { calendarMonths } from '@/lib/calendarLayout';
-import { cachedJson } from '@/lib/cachedJson';
-import { cachedStats, storeStats } from '@/lib/statsClientCache';
+import { useCachedJson } from '@/lib/cachedJson';
 
 type T = ReturnType<typeof useApp>['t'];
 
@@ -155,16 +154,18 @@ export function StatsScreen(_props: { device: Device }) {
   };
   const [periodType, setPeriodType] = useState<StatsPeriodType>('week');
   const [offset, setOffset] = useState(0);
-  const [seasonKey, setSeasonKey] = useState<StatsSeasonKey | null>(null);
-  const [data, setData] = useState<StatsData | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const [pickedSeason, setSeasonKey] = useState<StatsSeasonKey | null>(null);
+  const params = new URLSearchParams({ period: periodType, weekStart: me?.weekStart ?? '' });
+  if (periodType === 'season') {
+    if (pickedSeason) params.set('season', pickedSeason);
+  } else params.set('offset', String(offset));
+  const { data, failed, reload } = useCachedJson<StatsData>(me?.weekStart ? '/api/stats?' + params : null, { maxAgeMs: 60000 });
+  const seasonKey = pickedSeason ?? data?.seasonChips.find(c => c.current)?.key ?? data?.seasonChips.at(-1)?.key ?? null;
 
   function changePeriod(next: StatsPeriodType) {
     if (next === periodType) return;
     setOffset(0);
     setSeasonKey(null);
-    setData(null);
     setPeriodType(next);
   }
 
@@ -174,43 +175,7 @@ export function StatsScreen(_props: { device: Device }) {
   const weekRecap = me ? recapCache[`${me.id}:week`] : undefined;
   const weekRecapLine = weekRecap ? recapLine(weekRecap, language, t) : null;
 
-  // A period seen before shows at once from the session cache and refreshes
-  // in the background; the load restarts only when the period (or the week
-  // start setting) changes, not on every refresh of `me`.
-  const weekStartPref = me?.weekStart;
-  useEffect(() => {
-    if (!me || !weekStartPref) return;
-    let cancelled = false;
-    const paramsFor = (season: StatsSeasonKey | null) => {
-      const p = new URLSearchParams({ period: periodType, weekStart: weekStartPref });
-      if (periodType === 'season') { if (season) p.set('season', season); }
-      else p.set('offset', String(offset));
-      return p.toString();
-    };
-    // With no season chosen yet the server answers for the current season:
-    // keep that answer under the season's own key too, and select it.
-    const pickSeason = (d: StatsData) => {
-      if (periodType !== 'season' || seasonKey) return;
-      const cur = d.seasonChips.find((c) => c.current) || d.seasonChips[d.seasonChips.length - 1];
-      if (cur) { storeStats(paramsFor(cur.key), d); setSeasonKey(cur.key); }
-    };
-    const key = paramsFor(seasonKey);
-    const hit = cachedStats(key);
-    setData(hit ? hit.data : null);
-    setFailed(false);
-    if (hit) pickSeason(hit.data);
-    if (hit?.fresh) return;
-    cachedJson<StatsData>(`/api/stats?${key}`, { maxAgeMs: 60000 }).then((d) => {
-      if (!d) { if (!cancelled) setFailed(true); return; }
-      // Kept even if you've already switched away, so coming back is instant.
-      storeStats(key, d);
-      if (cancelled) return;
-      setData(d);
-      pickSeason(d);
-    });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periodType, offset, seasonKey, me?.id, weekStartPref, retry]);
+
 
   if (!me) return null;
 
@@ -277,7 +242,7 @@ export function StatsScreen(_props: { device: Device }) {
       </div>
 
       {!data ? (
-        failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" data-action61="primary" onClick={() => setRetry(n => n + 1)}>{t('crash.retry')}</button></div> : <p className="muted" style={{ fontWeight: 600 }}>{t('stats.loading')}</p>
+        failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" data-action61="primary" onClick={() => void reload()}>{t('crash.retry')}</button></div> : <p role="status" className="muted">{t('stats.loading')}</p>
       ) : (
         <>
           <div className="stats52grid">
@@ -289,12 +254,12 @@ export function StatsScreen(_props: { device: Device }) {
                     {periodText?.label ?? data.periodLabel}
                     <i className="ic ic-chev" aria-hidden="true" />
                     {periodType === 'season' ?
-                      <select aria-label={t('stats.periodSeason')} value={seasonKey ?? ''} onChange={e => { setData(null); setSeasonKey(e.target.value as StatsSeasonKey); }}>
+                      <select aria-label={t('stats.periodSeason')} value={seasonKey ?? ''} onChange={e => { setSeasonKey(e.target.value as StatsSeasonKey); }}>
                         {data.seasonChips.map(c => <option key={c.key} value={c.key}>
                           {t(`season.${c.key === 'winterd' ? 'winter' : c.key}` as never)} {c.year}{c.current ? ' · ' + t('stats.seasonNow') : ''}
                         </option>)}
                       </select> :
-                      <select aria-label={t('recap.periodLabel')} value={offset} onChange={e => { setData(null); setOffset(Number(e.target.value)); }}>
+                      <select aria-label={t('recap.periodLabel')} value={offset} onChange={e => { setOffset(Number(e.target.value)); }}>
                         <option value="0">{t(periodType === 'week' ? 'stats.thisWeek' : 'stats.thisMonth')}</option>
                         <option value="-1">{t(periodType === 'week' ? 'stats.lastWeek' : 'stats.lastMonth')}</option>
                       </select>}

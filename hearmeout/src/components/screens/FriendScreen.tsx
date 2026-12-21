@@ -1,11 +1,12 @@
 'use client';
+import { useScopedState } from '@/lib/useScopedState';
 import { TrustCenter } from '../TrustCenter';
 import { ProfileSoundtrack } from '../ProfileSoundtrack';
 import { usePlayer } from '@/lib/PlayerContext';
 import { MusicDiaryCard } from '../MusicDiaryCard';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
 import { useArtistPhoto } from '@/lib/artistPhotos';
 import { blurStyle } from '@/lib/imageColor';
@@ -17,7 +18,7 @@ import { useApp } from '@/lib/AppContext';
 import type { ApiUser, Device, PublicProfile, StatsData } from '@/lib/types';
 import { formatRelative, shortTitle, userAvatarStyle } from '@/lib/format';
 import { computeMatch } from '@/lib/matchScore';
-import { cachedJson, peekJson } from '@/lib/cachedJson';
+import { useCachedJson } from '@/lib/cachedJson';
 import { CoverArt } from '../ui/CoverArt';
 import { sinceLabel } from './GroupsScreen';
 import { AwardGallery } from '../AwardGallery';
@@ -65,31 +66,18 @@ function MatchLine({ points }: { points: number[] }) {
 export function FriendScreen({ device: _device }: { device: Device }) {
   const { playing: previewPlaying } = usePlayer();
   const { t, language, state, me, myRatings, friendRequests, addFriend, respondToFriendRequest, removeFriend, sendHi, showScreen, openRecap, viewFriend, openSpotifyArtist, albums, liveAlbums, spotifyCovers, openAlbum } = useApp();
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useScopedState(state.viewingUserId, false);
   const snapshotSent = useRef<string | null>(null);
-  const [f, setF] = useState<PublicProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [matchHistory, setMatchHistory] = useState<{ pct: number; date: string }[] | null>(null);
-  const [myStats, setMyStats] = useState<StatsData | null>(null);
-  const [friendStats, setFriendStats] = useState<StatsData | null>(null);
+  const profile = useCachedJson<PublicProfile>(state.viewingUserId ? '/api/users/' + encodeURIComponent(state.viewingUserId) : null, { sensitive: true });
+  const f = profile.data;
+  const loading = state.viewingUserId && !f && !profile.failed;
+  const visibleId = f && !f.locked && f.id === state.viewingUserId ? encodeURIComponent(f.id) : null;
+  const matchHistory = useCachedJson<{ history: { pct: number; date: string }[] }>(visibleId ? '/api/match/' + visibleId + '/history' : null, { sensitive: true }).data?.history ?? null;
+  const myStats = useCachedJson<StatsData>(visibleId ? '/api/stats?range=6m' : null).data;
+  const friendStats = useCachedJson<StatsData>(visibleId ? '/api/stats?range=6m&userId=' + visibleId : null, { sensitive: true }).data;
   const myFriendScores = useFriendScores(me, 50);
   // Albums on the shelves that aren't in the catalog yet load in.
   useAlbums([...(f?.top4Albums ?? []), ...(f?.recentRatings ?? []).map((r) => r.albumId)]);
-
-  useEffect(() => {
-    if (!state.viewingUserId) { setF(null); setLoading(false); return; }
-    let cancelled = false;
-    setConfirmRemove(false);
-    // Loaded once per open (audit D3: it used to re-fetch every 30s and post
-    // a match snapshot each time). A profile the preloader already fetched
-    // (lib/cachedJson) shows at once while the fresh one loads.
-    const url = `/api/users/${state.viewingUserId}`;
-    const stored = peekJson<PublicProfile>(url);
-    setF(stored);
-    setLoading(!stored);
-    cachedJson<PublicProfile>(url).then((data) => { if (!cancelled) { if (data || !stored) setF(data); setLoading(false); } });
-    return () => { cancelled = true; };
-  }, [state.viewingUserId]);
 
   const myScoreByAlbum = useMemo(() => {
     const map = new Map<string, number>();
@@ -151,33 +139,13 @@ export function FriendScreen({ device: _device }: { device: Device }) {
     fetch('/api/match/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ friendId: f.id, pct: matchScore }) }).catch(() => {});
   }, [f, matchScore]);
 
-  useEffect(() => {
-    if (!f || f.locked) { setMatchHistory(null); return; }
-    let cancelled = false;
-    const url = `/api/match/${f.id}/history`;
-    setMatchHistory(peekJson<{ history: { pct: number; date: string }[] }>(url)?.history ?? null);
-    cachedJson<{ history: { pct: number; date: string }[] }>(url).then((d) => { if (!cancelled) setMatchHistory(d?.history ?? []); });
-    return () => { cancelled = true; };
-  }, [f?.id, f?.locked]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!f || f.locked) { setMyStats(null); setFriendStats(null); return; }
-    let cancelled = false;
-    setMyStats(peekJson<StatsData>('/api/stats?range=6m'));
-    setFriendStats(peekJson<StatsData>(`/api/stats?range=6m&userId=${f.id}`));
-    Promise.all([
-      cachedJson<StatsData>('/api/stats?range=6m'),
-      cachedJson<StatsData>(`/api/stats?range=6m&userId=${f.id}`),
-    ]).then(([mine, theirs]) => { if (!cancelled) { setMyStats(mine); setFriendStats(theirs); } });
-    return () => { cancelled = true; };
-  }, [f?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (loading || (f && f.id !== state.viewingUserId)) return <div className="muted">{t('friend.loadingProfile')}</div>;
+  if (loading || (f && f.id !== state.viewingUserId)) return <div className="muted" role="status">{t('friend.loadingProfile')}</div>;
   if (!f || !me) {
     return (
       <div className="tile empty">
         <MascotIcon />
-        <h3>{t('friend.notFound')}</h3>
+        <h3 role="status">{t(profile.failed ? 'generic.loadError' : 'friend.notFound')}</h3>
+        {profile.failed && <button className="btn" onClick={() => void profile.reload()}>{t('crash.retry')}</button>}
         <button className="btn" onClick={() => showScreen('discover')}>{t('friend.findPeople')}</button>
       </div>
     );

@@ -1,4 +1,5 @@
 'use client';
+import { useScopedState } from '@/lib/useScopedState';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { activateHorizontalTab } from '../ui/horizontalTabs';
@@ -111,15 +112,11 @@ export function RateScreen({ device: _device }: { device: Device }) {
     const natural = anchor.getBoundingClientRect().top + window.scrollY;
     if (window.scrollY > natural - stick) window.scrollTo({ top: natural - stick, behavior: 'instant' });
   };
-  useEffect(() => { setOpenTrack(null); setSharing(false); setTab('rate'); }, [state.currentAlbumId]);
-
-  const [text, setText] = useState(state.ratingDraftText);
-  useEffect(() => setText(state.ratingDraftText), [state.currentAlbumId, state.ratingDraftText]);
-
+  const [text, setText] = useScopedState(state.ratingDraftText, state.ratingDraftText);
+  const [posting, setPosting] = useState(false);
   const existing = myRatings.find((r) => r.albumId === state.currentAlbumId);
   const existingTagsKey = (existing?.tags ?? []).join(',');
-  const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
-  useEffect(() => setTags(existing?.tags ?? []), [state.currentAlbumId, existingTagsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tags, setTags] = useScopedState<string[]>(JSON.stringify([state.currentAlbumId, existingTagsKey]), existing?.tags ?? []);
   // The first track's preview is looked up when the album opens, so the
   // big play button starts at once (other tracks: on hover / focus).
   const firstTrack = a?.tracklist[0];
@@ -178,7 +175,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
             <button className="rowlink" data-pl={trackKey(trackQueue[i])} onClick={() => playQueue(trackQueue, i)} onPointerEnter={() => prefetchQueueTrack(trackQueue[i])} onFocus={() => prefetchQueueTrack(trackQueue[i])} aria-label={t('album.playPreviewOf', { title: tr })}>
               <span className="num" style={{ fontSize: 20, width: 24, opacity: 0.8 }}>{i + 1}</span>
               <span className="g"><b>{tr}</b>{ts?.best === n && <small className="bst19"><i className="ic ic-medal" aria-hidden="true" /> {t('track.best')}</small>}</span>
-              {fmtDur(a.trackDurations?.[i]) && <small className="muted" style={{ fontWeight: 700 }}>{fmtDur(a.trackDurations?.[i])}</small>}
+              {fmtDur(a.trackDurations?.[i]) && <small className="muted" style={{ fontWeight: 500 }}>{fmtDur(a.trackDurations?.[i])}</small>}
               <span className="ib ticn">{isRowPlaying ? <span className="eq"><b /><b /><b /></span> : <PlayIcon size={14} />}</span>
             </button>
             <button
@@ -248,7 +245,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
         </div>
       </div>
 
-      <div className="asc23" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${tab}`}>
+      <div key={tab} className="asc23" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${tab}`}>
 
         {tab === 'tracks' ? (
           <div className="tile t-material58 material60dark">
@@ -282,26 +279,28 @@ export function RateScreen({ device: _device }: { device: Device }) {
           <div>
             <label htmlFor="rv">{t('rate.reviewLabel')}</label>
             <textarea id="rv" maxLength={2000} placeholder={t('rate.reviewPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
-            <small className="muted" style={{ fontWeight: 700, display: 'block', textAlign: 'right', marginTop: 4 }}>{text.length} / 2000</small>
+            <small className="muted" style={{ fontWeight: 500, display: 'block', textAlign: 'right', marginTop: 4 }}>{text.length} / 2000</small>
           </div>
 
           <div className="acts" style={{ marginTop: 0 }}>
             <button
               className="btn lg"
-              disabled={val <= 0}
+              disabled={posting || val <= 0} aria-busy={posting}
               onClick={() => {
-                if (val <= 0) { showToast(t('rate.needStars')); return; }
-                publishRating(a.id, val, text.trim(), tags, false);
+                if (posting || val <= 0) return;
+                setPosting(true);
+                void publishRating(a.id, val, text.trim(), tags, false).finally(() => setPosting(false));
               }}
             >
               {isEditing ? t('rate.save') : t('rate.publish')}
             </button>
             <button
               className="btn ghost lg"
-              disabled={val <= 0}
+              disabled={posting || val <= 0} aria-busy={posting}
               onClick={() => {
-                if (val <= 0) { showToast(t('rate.needStars')); return; }
-                publishRating(a.id, val, text.trim(), tags, true);
+                if (posting || val <= 0) return;
+                setPosting(true);
+                void publishRating(a.id, val, text.trim(), tags, true).finally(() => setPosting(false));
               }}
             >
               {t('rate.keepPrivate')}

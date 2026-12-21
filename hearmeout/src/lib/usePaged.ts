@@ -17,7 +17,7 @@ export function usePaged<T, C>(
 ) {
   // Keyed by deps: new deps start an empty list (reset while rendering,
   // not in an effect, so the old list never shows under the new deps).
-  const key = JSON.stringify(deps);
+  const key = JSON.stringify([deps, min]);
   const [view, setView] = useState({ key, items: [] as T[], done: false, failed: false });
   if (view.key !== key) setView({ key, items: [], done: false, failed: false });
   const state = useRef({ cursor: null as C | null, busy: false, keys: new Set<string>(), count: 0, done: false });
@@ -25,11 +25,10 @@ export function usePaged<T, C>(
   const keyRef = useRef(keyOf);
   useEffect(() => { loadRef.current = load; keyRef.current = keyOf; });
 
-  const more = useCallback(async () => {
+  const loadPage = useCallback(async () => {
     const s = state.current;
     if (s.busy || s.done) return;
     s.busy = true;
-    setView((v) => v.failed ? { ...v, failed: false } : v);
     // A reset (new deps, or a second effect run) swaps in a new state object;
     // a load still running for the old one then stops.
     const stale = () => state.current !== s;
@@ -60,12 +59,14 @@ export function usePaged<T, C>(
 
   useEffect(() => {
     state.current = { cursor: null, busy: false, keys: new Set(), count: 0, done: false };
-    // The list starts over with the fresh state: an effect run again (dev
-    // StrictMode, hot reload) used to append page one a second time after
-    // the first run's page had already landed — duplicate cards and keys.
-    setView({ key, items: [], done: false, failed: false });
-    more();
-  }, [key, more]);
+    void loadPage();
+    return () => { state.current = { cursor: null, busy: false, keys: new Set(), count: 0, done: true }; };
+  }, [key, loadPage]);
+
+  const more = useCallback(() => {
+    setView(v => v.failed ? { ...v, failed: false } : v);
+    return loadPage();
+  }, [loadPage]);
 
   const current = view.key === key ? view : { items: [] as T[], done: false, failed: false };
   return { items: current.items, done: current.done, failed: current.failed, more };

@@ -1,4 +1,5 @@
 'use client';
+import { useScopedState } from '@/lib/useScopedState';
 
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
@@ -60,11 +61,11 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const [resolvingGroup, setResolvingGroup] = useState<string | null>(null);
   const [trackRetry, setTrackRetry] = useState(0);
   const [savingMembership, setSavingMembership] = useState(false);
-  const [tab, setTab] = useState<ArtistTab>(state.viewingFanClub?.id === art?.id && !!art ? 'club' : 'popular');
+  const [tab, setTab] = useScopedState<ArtistTab>(state.viewingFanClub?.id, state.viewingFanClub?.id === art?.id && !!art ? 'club' : 'popular');
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'artist' && !!art?.id);
-  const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(null);
+  const [topTracks, setTopTracks] = useState<ArtistTopTrack[] | null | 'error'>(() => art?.source === 'spotify' ? peekJson<{ tracks: ArtistTopTrack[] }>(`/api/artist/${art.id}/top-tracks`)?.tracks ?? null : null);
   // null = not loaded; configured=false = no Ticketmaster key on the server.
-  const [concerts, setConcerts] = useState<{ configured: boolean; list: Concert[] } | 'error' | null>(null);
+  const [concerts, setConcerts] = useScopedState<{ configured: boolean; list: Concert[] } | 'error' | null>(me?.region, null);
 
   const isSpotify = art?.source === 'spotify';
 
@@ -78,17 +79,15 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const following = !!useCachedJson<{ following: boolean }>(followUrl).data?.following;
   const setFollowing = (v: boolean) => { if (followUrl) storeJson(followUrl, { following: v }); };
 
-  useEffect(() => { setTab(art && state.viewingFanClub?.id === art.id ? 'club' : 'popular'); }, [art?.id, state.viewingFanClub]);
 
 
   const artistId = art?.id, artistName = art?.name;
   useEffect(() => {
-    if (!artistId || !isSpotify) { setTopTracks(null); return; }
+    if (!artistId || !isSpotify) return;
     let cancelled = false;
     // The last copy shows at once (kept in the browser), then it's refreshed.
     const storeKey = `/api/artist/${artistId}/top-tracks`;
     const stored = peekJson<{ tracks: ArtistTopTrack[] }>(storeKey);
-    setTopTracks(stored ? stored.tracks : null);
     cachedJson<{ tracks: ArtistTopTrack[]; limited?: boolean }>(`${storeKey}?name=${encodeURIComponent(artistName ?? "")}`, { maxAgeMs: 15 * 60000 })
       .then((d: { tracks: ArtistTopTrack[]; limited?: boolean } | null) => {
         if (cancelled) return;
@@ -101,7 +100,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   }, [artistId, artistName, isSpotify, trackRetry]);
 
   // Concerts load lazily, the first time the tab is opened for this artist.
-  useEffect(() => { setConcerts(null); }, [art?.id, me?.region]);
   useEffect(() => {
     if (!art || !isSpotify || tab !== 'concerts' || concerts !== null) return;
     let cancelled = false;
@@ -111,7 +109,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       .then((d) => { if (!cancelled) setConcerts(d ? { configured: !!d.configured, list: d.concerts || [] } : 'error'); })
       .catch(() => { if (!cancelled) setConcerts('error'); });
     return () => { cancelled = true; };
-  }, [art, isSpotify, tab, concerts, me?.region]);
+  }, [art, isSpotify, tab, concerts, me?.region, setConcerts]);
 
   const albumIdsKey = (art?.releasedAlbums || []).map((al) => al.id).join(',');
   const reviewRequest = useCachedJson<{ reviews: FriendReview[] }>(art && isSpotify && tab === 'reviews' && albumIdsKey ? `/api/artist/${art.id}/reviews?albums=${encodeURIComponent(albumIdsKey)}` : null);
@@ -202,7 +200,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       // Each track a card over its album's cover, blurred.
       body = (
         <div className="ptl16">
-          {topTracks === "error" ? <button className="btn" onClick={() => setTrackRetry(n => n + 1)}>{t("crash.retry")}</button> : topTracks === null ? <p className="muted">{t('artist.popularLoading')}</p>
+          {topTracks === "error" ? <button className="btn" onClick={() => { setTopTracks(null); setTrackRetry(n => n + 1); }}>{t("crash.retry")}</button> : topTracks === null ? <p className="muted">{t('artist.popularLoading')}</p>
             : !tracks.length ? <p className="muted">{t('artist.popularEmpty')}</p>
             : tracks.map((tr, i) => {
               const score = myScoreByAlbum.get(tr.albumId);

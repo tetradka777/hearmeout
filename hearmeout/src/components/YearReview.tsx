@@ -1,6 +1,8 @@
 'use client';
+import { useScopedState } from '@/lib/useScopedState';
 
-import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { canAutoplayAudio, configureAmbientAudio, useAutoplay } from '@/lib/audioPreferences';
 import { fetchTrackPreview } from '@/lib/deezer';
 import { loadLanguage, toLocale, translate, type Language, type TranslationKey } from '@/lib/i18n';
@@ -59,10 +61,10 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
   if (result && 'data' in result) return <YearReview data={result.data} language={language} initialChapter={chapter} accountId={accountId} subject={user} />;
   return <main className="rd annual49">
     <div className="annual49message">
-      <a href="/" className="annual49brand"><span className="logo"><i className="mk" />hearmeout</span></a>
+      <Link prefetch={false} href="/" className="annual49brand"><span className="logo"><i className="mk" />hearmeout</span></Link>
       <h1>{t('recap.yearKicker')}</h1>
       {!result ? <p role="status">{t('recap.loading')}</p> : result.error === 401
-        ? <a className="annual49button" href="/?auth=login">{t('pub.signIn')}</a>
+        ? <Link prefetch={false} className="annual49button" href="/?auth=login">{t('pub.signIn')}</Link>
         : result.error === 403 ? <p>{t('recap.friendPrivate')}</p>
         : <button className="annual49button" onClick={() => { setResult(null); setAttempt(n => n + 1); }}>{t('crash.retry')}</button>}
     </div>
@@ -133,22 +135,17 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     if (track) { used.add(trackKey(track)); soundByChapter.set(c.id, track); }
   }
 
-  const [activeId, setActiveId] = useState('');
-  const [entered, setEntered] = useState(false);
-  const [hasViewed, setHasViewed] = useState(false);
   const completionKey = accountId ? 'hmo:annual-complete:' + accountId + ':' + (subject ?? accountId) + ':' + year : null;
   const visited = useRef(new Set<string>());
-  useEffect(() => {
-    if (!completionKey) return;
-    try {
-      if (localStorage.getItem(completionKey) !== '1') return;
-      setHasViewed(true);
-      if (initialChapter && data.trackCount > 0) {
-        setActiveId(initialChapter);
-        setEntered(true);
-      }
-    } catch { /* local storage can be disabled */ }
-  }, [completionKey, initialChapter, data.trackCount]);
+  const completed = useMemo(() => {
+    try { return !!completionKey && localStorage.getItem(completionKey) === '1'; }
+    catch { return false; }
+  }, [completionKey]);
+  const [hasViewed, setHasViewed] = useScopedState(completionKey, completed);
+  const resume = hasViewed && data.trackCount > 0 ? initialChapter ?? '' : '';
+  const session = JSON.stringify([completionKey, initialChapter]);
+  const [activeId, setActiveId] = useScopedState(session, resume);
+  const [entered, setEntered] = useScopedState(session, !!resume);
   const [clipChoice, setClipChoice] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
   const [manualSound, setManualSound] = useState(false);
@@ -279,7 +276,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     }}>
     <audio ref={audio} preload="none" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
     <header className="annual49bar">
-      <a className="annual49nav" href="/" aria-label={t('nav.home')}><i className="arr47" /></a>
+      <Link prefetch={false} className="annual49nav" href="/" aria-label={t('nav.home')}><i className="arr47" /></Link>
       <span className="annual49now" title={title ? title + ' · ' + artist : undefined}>{title ? title + ' · ' + artist : 'hearmeout / ' + year}</span>
       {current ? <button className="annual49nav" disabled={!selected || unavailable} aria-label={playing ? t('player.pause') : t('player.play')} onClick={toggleSound}>
         <i className={playing ? 'ic ic-pause' : 'ic ic-play'} />

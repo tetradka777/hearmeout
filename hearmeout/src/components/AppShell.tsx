@@ -89,9 +89,9 @@ export function AppShell() {
   // (dozens of requests) while only one screen was visible. The shared
   // feed above serves the activity strip without mounting a hidden Home.
   const [visited, setVisited] = useState<Set<ScreenName>>(() => new Set<ScreenName>([state.activeScreen]));
+  if (!visited.has(state.activeScreen)) setVisited(new Set(visited).add(state.activeScreen));
   useEffect(() => {
     markNav();
-    setVisited((v) => (v.has(state.activeScreen) ? v : new Set(v).add(state.activeScreen)));
   }, [state.activeScreen]);
 
   // Each page keeps its scroll position (lib/scrollMemory): switching
@@ -121,7 +121,7 @@ export function AppShell() {
               background) froze the whole app until it did. */}
           {(visited.has(name) || state.activeScreen === name) && (
             <Suspense fallback={<div className="scl22" role="status"><span className="spin" aria-hidden="true" /><span className="sr">{t('app.loading')}</span></div>}>
-              <Component device={state.view} />
+              <Component key={name === 'rate' ? state.currentAlbumId : name === 'artist' ? state.currentArtist?.source + ':' + state.currentArtist?.id : name} device={state.view} />
             </Suspense>
           )}
         </div>

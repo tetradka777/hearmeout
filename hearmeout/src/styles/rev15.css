@@ -4358,3 +4358,71 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   .rd .pubwrap .stats3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rd .pubwrap .stats3 .t-ink{grid-column:1/-1}
 }
+
+/* HMO-10 · The photograph contributes local detail over its own sampled hue.
+   Bound white highlights without filtering the foreground artwork. */
+.rd:is([data-view=artist],[data-view=rate]) .abg17.artwork53::before{
+  filter:blur(26px) brightness(.46);
+  mask-image:linear-gradient(to bottom,rgb(0 0 0/.16),rgb(0 0 0/.52) 26%,rgb(0 0 0/.63) 48%,transparent 94%)
+}
+.rd[data-view=rate] .alp17 .ratebox .muted{line-height:1.45;opacity:1}
+.rd .search69 .results69 :is(button,a){scroll-margin-top:calc(var(--shell-header) + 124px)}
+.rd .results69 .record69 .title69:focus-visible{outline-offset:2px}
+.rd .stats61 :is(.num,.stats52total),.rd .nt23 .hd23{font-variant-numeric:tabular-nums}
+.rd .stats61 button.chip[aria-pressed=true]{text-decoration:underline;text-underline-offset:.2em}
+.rd .setgrid .stabs>button[aria-selected=true]{font-weight:700}
+.rd .setgrid .stabs>button[aria-selected=false]{font-weight:500}
+@media(min-width:1000px){
+  .rd .concerts66:has(>.sh14+.sh14),.rd .reviews66:has(>section+section){
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:32px clamp(22px,3vw,44px)
+  }
+  .rd .concerts66>:not(.sh14),.rd .reviews66>:not(section){grid-column:1/-1}
+  .rd .concerts66>.sh14,.rd .reviews66>section{min-width:0}
+  .rd .concerts66 .sh14>.hd{min-height:44px}
+  .rd .reviews66 .home51reviews{grid-template-columns:minmax(0,1fr)}
+  .rd .reviews66 .home51reviews:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+  .rd[data-view=history] .sec:has(>.hc23){display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,36%);gap:12px;align-items:center}
+  .rd[data-view=history] .sec:has(>.hc23)>:not(h2,.field){grid-column:1/-1;min-width:0}
+}
+
+/* Motion follows navigation and confirmed state. No transforms on page roots
+   (fixed and sticky descendants must keep their original containing block). */
+.rd{--motion-tap:90ms;--motion-exit:110ms;--motion-change:160ms;--motion-enter:190ms;--ease92:cubic-bezier(.2,.72,.24,1)}
+.rd [data-sheet92]{touch-action:pan-x pinch-zoom}
+.rd[data-view=discover] .filters69 button[aria-pressed=true]{position:relative;border-bottom-color:transparent}
+.rd[data-view=discover] .filters69 button[aria-pressed=true]::after{
+  content:"";position:absolute;inset:auto 0 -3px;height:3px;background:currentColor
+}
+@keyframes reveal92{from{opacity:.68}to{opacity:1}}
+@keyframes enter92{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes shift92{from{transform:translateX(var(--shift92)) scaleX(var(--ratio92))}to{transform:none}}
+@keyframes mark92{from{scale:.86}to{scale:1}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]) .rd{
+    .shell59screen:not([hidden]),.home53panel:not([hidden]),.alp17 .asc23,.results69>section{
+      animation:reveal92 var(--motion-change) var(--ease92)
+    }
+    .modalbg:has([data-sheet92]){animation:reveal92 var(--motion-change) ease-out}
+    .modal:has(>[data-sheet92]){animation:enter92 var(--motion-enter) var(--ease92)}
+    button[data-slide92]::after{transform-origin:left center;animation:shift92 var(--motion-enter) var(--ease92)}
+    :is(.search69,.setgrid,.social68,.alp17,.stats61,.modal,.profile63) :is(.btn,.ib,.chip):enabled{
+      transition:scale var(--motion-tap) ease-out,background-color var(--motion-change) ease-out
+    }
+    :is(.search69,.setgrid,.social68,.alp17,.stats61,.modal,.profile63) :is(.btn,.ib,.chip):enabled:active{scale:.96}
+    .alp17 :is(.love,.later)[aria-pressed=true] :is(.ic,svg),.match25numbers .num,.ratebox .rst23 .bub,.modal.sha19 .frs button.on .ic-check{
+      animation:mark92 var(--motion-change) var(--ease92)
+    }
+    .toast.show{animation:enter92 var(--motion-change) var(--ease92)}
+  }
+}
+
+.rd .modal.tile.rq19 .hd{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:12px;align-items:start;text-align:left}
+.rd .modal.tile.rq19 .hd h2{font:var(--type-section);letter-spacing:-.03em;line-height:1.13;text-wrap:balance}
+.rd .modal.tile.rq19 .pg,.rd .modal.tile.rq19 .pl{font:var(--type-note);opacity:1}
+.rd .modal.tile.rq19 .queueError92{margin:0;font:var(--type-copy);font-weight:600}
+.rd .modal.tile.rq19 .cvb{width:min(230px,60vw,30dvh);flex:none}
+.rd .modal.tile.rq19 :is(.tt,.ar){max-width:100%;overflow-x:auto}
+.rd .modal.tile.rq19 .acts{width:100%;display:flex;flex-wrap:wrap;gap:8px}
+.rd .modal.tile.rq19 .acts>.btn{flex:1 1 124px;width:auto;min-height:44px}
+.rd .rqc19[hidden]{display:none}
+@media(max-width:359px){.rd .modal.tile.rq19 .sl{gap:6px}.rd .modal.tile.rq19 .sl .num{min-width:40px}}

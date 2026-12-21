@@ -1015,6 +1015,8 @@ const fr: Dict = {
   'toast.markedListened': 'marqué comme écouté',
   'toast.markedListenedAlbum': 'marqué comme écouté. qu\'en as-tu pensé ?',
   'toast.laterCleared': 'liste "à écouter plus tard" vidée',
+  'toast.laterFailed': 'impossible de mettre à jour écouter plus tard',
+  'toast.offline': 'hors connexion. reconnecte-toi pour enregistrer.',
   'toast.ratingSaveFailed': 'impossible d’enregistrer la note',
   'toast.friendAdded': 'ajouté à tes amis',
   'toast.inviteCopied': 'invitation copiée — colle-la dans une discussion',

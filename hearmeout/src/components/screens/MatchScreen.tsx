@@ -1,9 +1,10 @@
 'use client';
+import { useScopedState } from '@/lib/useScopedState';
 import { MatchSwapCard } from '../AlbumSwapCards';
 import { CoverArt } from '../ui/CoverArt';
 import { Initial } from '../ui/Initial';
 
-import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import type { ApiUser, Device, DiscoverMatchPerson, PublicProfile, StatsData } from '@/lib/types';
@@ -14,7 +15,7 @@ import { sharedArtists } from '@/lib/sharedArtists';
 import { toLocale } from '@/lib/i18n';
 import { MascotIcon } from '../redesign/icons';
 import { RankRows } from '../ui/RankRows';
-import { MATCH_FRIEND_EVENT, takeRecentEvent } from '@/lib/uiEvents';
+import { MATCH_FRIEND_EVENT, recentEvent, takeRecentEvent } from '@/lib/uiEvents';
 import { PersonCards } from '../ui/Visual';
 import { ArtistShelfCard, Shelf } from '../ui/SuperCards';
 import { ArtistName, useOpenArtist } from '../ui/ArtistName';
@@ -27,51 +28,24 @@ const EMPTY_INFO: RawInfo = { profile: null, stats6m: null, weekHours: null };
 
 const sharedArtistNames = sharedArtists;
 
-// countUp() in reference/app.js: the hero percentage counts up to its value
-// over 450ms (ease-out cubic), replayed whenever the value changes or the
-// screen is entered again. Skipped for reduced motion — the OS setting or
-// the account's Motion switch, both folded into <html data-motion="off">.
-function useCountUp(target: number | null, replayKey: unknown): number | null {
-  const [shown, setShown] = useState(target);
-  // Layout effect so the reset to 0 lands before paint — otherwise the final
-  // number flashes for a frame before the count starts.
-  useLayoutEffect(() => {
-    if (target == null || document.documentElement.dataset.motion === 'off') { setShown(target); return; }
-    setShown(0);
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      // rAF timestamps can predate performance.now() taken above.
-      const k = Math.min(1, Math.max(0, (now - t0) / 450));
-      setShown(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target, replayKey]);
-  return shown;
-}
-
 // Taste match: compact friend picker, pair summary, shared artist photos,
 // album comparisons and the weekly listening leaderboard. Existing data
 // sources and calculations remain computeMatch, shared ratings and /api/stats.
 
 export function MatchScreen(_props: { device: Device }) {
   const { t, language, me, state, myRatings, albums, liveAlbums, spotifyCovers, openAlbum, viewFriend, showScreen, addFriend, friendRequests } = useApp();
-  const [rawInfo, setRawInfo] = useState<Record<string, RawInfo>>({});
   // All from the shared cache (lib/cachedJson): shown at once, refreshed.
   const discover = useCachedJson<{ people: DiscoverMatchPerson[] }>(me ? '/api/match/discover' : null).data?.people ?? null;
   const myStats6m = useCachedJson<StatsData>(me ? '/api/stats?range=6m' : null).data;
   const myWeek = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const myWeekHours = myWeek ? myWeek.hours : null;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => recentEvent<string | null>(MATCH_FRIEND_EVENT) ?? null);
   const comparisonId = useId();
   // "Compare with …" / Taste match rows elsewhere pick the friend here.
   useEffect(() => {
     const onPick = (e: Event) => setSelectedId((e as CustomEvent<string>).detail);
     // A jump that opened this screen for the first time fired before it mounted.
-    const pending = takeRecentEvent<string>(MATCH_FRIEND_EVENT);
-    if (pending) setSelectedId(pending);
+    takeRecentEvent(MATCH_FRIEND_EVENT);
     window.addEventListener(MATCH_FRIEND_EVENT, onPick);
     return () => window.removeEventListener(MATCH_FRIEND_EVENT, onPick);
   }, []);
@@ -83,19 +57,19 @@ export function MatchScreen(_props: { device: Device }) {
   // request check refreshes it every minute and used to restart the load).
   const friendIdsKey = me ? me.friends.map((f) => f.id).join(',') : '';
   const genresKey = JSON.stringify(me?.genres ?? []);
+  const initialInfo = useMemo(() => Object.fromEntries((me?.id && friendIdsKey ? friendIdsKey.split(',') : []).map(id => [id, {
+    profile: peekJson<PublicProfile>(`/api/users/${id}`),
+    stats6m: peekJson<StatsData>(`/api/stats?range=6m&userId=${id}`),
+    weekHours: peekJson<StatsData>(`/api/stats?period=week&userId=${id}`)?.hours ?? null,
+  }])), [friendIdsKey, me?.id]);
+  const [rawInfo, setRawInfo] = useScopedState<Record<string, RawInfo>>(JSON.stringify([me?.id, friendIdsKey]), initialInfo);
   useEffect(() => {
     const ids = friendIdsKey ? friendIdsKey.split(',') : [];
-    setRawInfo({});
     if (!ids.length) return;
     let cancelled = false;
     const patch = (id: string, part: Partial<RawInfo>) => { if (!cancelled) setRawInfo((prev) => ({ ...prev, [id]: { ...EMPTY_INFO, ...prev[id], ...part } })); };
     const profiles: Promise<{ id: string; profile: PublicProfile | null }>[] = [];
     for (const id of ids) {
-      patch(id, {
-        profile: peekJson<PublicProfile>(`/api/users/${id}`),
-        stats6m: peekJson<StatsData>(`/api/stats?range=6m&userId=${id}`),
-        weekHours: peekJson<StatsData>(`/api/stats?period=week&userId=${id}`)?.hours ?? null,
-      });
       profiles.push(cachedJson<PublicProfile>(`/api/users/${id}`).then((profile) => { patch(id, { profile }); return { id, profile }; }));
       cachedJson<StatsData>(`/api/stats?period=week&userId=${id}`).then((week) => patch(id, { weekHours: week ? week.hours : null }));
     }
@@ -107,7 +81,7 @@ export function MatchScreen(_props: { device: Device }) {
       setSelectedId(current => current && ids.includes(current) ? current : rows[0]?.id ?? null);
     });
     return () => { cancelled = true; };
-  }, [friendIdsKey, me?.id, genresKey]);
+  }, [friendIdsKey, me?.id, genresKey, setRawInfo]);
   // The % follows your current genres without refetching anyone.
   const myGenres = me?.genres;
   const info = useMemo(() => {
@@ -136,10 +110,8 @@ export function MatchScreen(_props: { device: Device }) {
     const patch = (stats6m: StatsData | null) => { if (!cancelled) setRawInfo(previous => ({ ...previous, [activeId]: { ...EMPTY_INFO, ...previous[activeId], stats6m } })); };
     void cachedJson<StatsData>(key).then(patch);
     return () => { cancelled = true; };
-  }, [activeId, isActiveScreen, selectedId, me?.id]);
-  // All screens stay mounted, so key the replay on the screen becoming
-  // visible too — otherwise it would only ever animate off-screen at load.
-  const shownPct = useCountUp(activeInfo?.score ?? null, isActiveScreen ? activeId : null);
+  }, [activeId, isActiveScreen, selectedId, me?.id, setRawInfo]);
+  const shownPct = activeInfo?.score ?? null;
 
   const openArtist = useOpenArtist();
   const history = useCachedJson<{ history: { pct: number; date: string }[] }>(activeId && selectedId === activeId ? `/api/match/${activeId}/history` : null).data?.history ?? null;
@@ -251,7 +223,7 @@ export function MatchScreen(_props: { device: Device }) {
             <button type="button" className="match63profile" onClick={() => active && viewFriend(active.id)}>{t('match.viewProfile', { name: active?.name ?? '' })}<i className="ic ic-chev" aria-hidden="true" /></button>
           </div>
         </div>
-        <div className="match25numbers"><div><b className="num" aria-hidden="true">{shownPct ?? '–'}{shownPct != null && '%'}</b><span className="sr">{activeInfo?.score == null ? '–' : `${activeInfo.score}%`}</span><span>{t('match.title')}</span></div><div><b>{sharedArt.length}</b><span>{t('match.sharedArtistsTitle')}</span>
+        <div className="match25numbers"><div><b key={activeId} className="num" aria-hidden="true">{shownPct ?? '–'}{shownPct != null && '%'}</b><span className="sr">{activeInfo?.score == null ? '–' : `${activeInfo.score}%`}</span><span>{t('match.title')}</span></div><div><b>{sharedArt.length}</b><span>{t('match.sharedArtistsTitle')}</span>
           {trendDelta != null && trendDelta !== 0 && <small className="pill">{t(trendDelta >= 0 ? 'match.pctUpSince' : 'match.pctDownSince', { delta: Math.abs(trendDelta), date: trendDate })}</small>}
         </div></div>
         <div className="match63scale">

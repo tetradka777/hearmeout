@@ -4,15 +4,14 @@ import { useEffect, useState } from 'react';
 import { fetchDeezerArtistPhoto } from './deezer';
 
 export function useDeezerArtistPhoto(name: string | null) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [result, setResult] = useState<{ name: string; url: string | null } | null>(null);
   useEffect(() => {
-    setUrl(null);
     if (!name) return;
     let cancelled = false;
-    fetchDeezerArtistPhoto(name).then((u) => { if (!cancelled) setUrl(u); });
+    fetchDeezerArtistPhoto(name).then((u) => { if (!cancelled) setResult({ name, url: u }); });
     return () => { cancelled = true; };
   }, [name]);
-  return url;
+  return result?.name === name ? result.url : null;
 }
 
 // Scrollbars are hidden site-wide, so a mouse wheel over a horizontal row

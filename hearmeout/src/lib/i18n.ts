@@ -1021,6 +1021,8 @@ const en = {
   'toast.markedListened': 'marked as listened',
   'toast.markedListenedAlbum': 'marked as listened. how was it?',
   'toast.laterCleared': 'listen later cleared',
+  'toast.laterFailed': 'couldn’t update listen later',
+  'toast.offline': 'you’re offline. reconnect to save changes.',
   'toast.ratingSaveFailed': "couldn't save the rating",
   'toast.friendAdded': 'added as a friend',
   'toast.inviteCopied': 'invite copied — paste it into a chat',

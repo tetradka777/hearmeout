@@ -96,6 +96,7 @@ export function GroupsScreen(_props: { device: Device }) {
   const [firstInvite, setFirstInvite] = useState('');
   const [nameErr, setNameErr] = useState('');
   const [inviteErr, setInviteErr] = useState('');
+  const [createErr, setCreateErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const loadGroups = () => { groupsQuery.reload(); };
@@ -107,7 +108,7 @@ export function GroupsScreen(_props: { device: Device }) {
     window.dispatchEvent(new CustomEvent(PROFILE_TAB_EVENT, { detail: 'friends' }));
   };
   const openModal = () => {
-    setNewName(''); setFirstInvite(''); setNameErr(''); setInviteErr('');
+    setNewName(''); setFirstInvite(''); setNameErr(''); setInviteErr(''); setCreateErr('');
     setCreating(true);
   };
 
@@ -117,24 +118,24 @@ export function GroupsScreen(_props: { device: Device }) {
     if (submitting) return;
     const name = newName.trim();
     const handle = firstInvite.trim().replace(/^@/, '');
-    setNameErr(''); setInviteErr('');
+    setNameErr(''); setInviteErr(''); setCreateErr('');
     if (name.length < 2 || name.length > 30) { setNameErr(t('groups.nameLengthError')); return; }
     setSubmitting(true);
-    const res = await fetch('/api/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, firstInvite: handle || undefined }) });
+    const res = await fetch('/api/groups', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, firstInvite: handle || undefined }) }).catch(() => null);
+    const body = await res?.json().catch(() => null);
     setSubmitting(false);
-    if (res.ok) {
-      const g = await res.json();
+    if (res?.ok && body?.id != null) {
+      const g = body;
       setCreating(false);
       loadGroups();
       viewGroup(g.id);
       showToast(t('groups.created'));
       return;
     }
-    const body = await res.json().catch(() => null);
     if (body?.error === 'name_length') setNameErr(t('groups.nameLengthError'));
     else if (body?.error === 'invite_not_found') setInviteErr(t('groups.handleNotFound', { handle }));
     else if (body?.error === 'invite_not_friends') setInviteErr(t('groups.handleNotFriend', { handle }));
-    else showToast(t('groups.createFailed'));
+    else setCreateErr(t('groups.createFailed'));
   };
 
   return (
@@ -205,8 +206,9 @@ export function GroupsScreen(_props: { device: Device }) {
               onChange={(e) => setFirstInvite(e.target.value)}
             />
             <p className="ferr" id="gferr" role="alert">{inviteErr}</p>
+            {createErr && <p className="ferr" role="alert">{createErr}</p>}
             <div className="acts">
-              <button type="submit" className="btn lg" disabled={submitting}>{t('groups.createGroup')}</button>
+              <button aria-busy={submitting} type="submit" className="btn lg" disabled={submitting}>{t('groups.createGroup')}</button>
               <button type="button" className="btn ghost lg" onClick={() => setCreating(false)}>{t('groups.cancel')}</button>
             </div>
           </form>

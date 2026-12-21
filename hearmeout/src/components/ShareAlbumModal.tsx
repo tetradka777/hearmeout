@@ -3,6 +3,7 @@ import { Initial } from './ui/Initial';
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useSheet } from '@/lib/useSheet';
 import { usePanelFocus } from '@/lib/usePanelFocus';
 import { useApp } from '@/lib/AppContext';
 import { userAvatarStyle } from '@/lib/format';
@@ -22,7 +23,8 @@ export function ShareAlbumModal({ album, onClose }: {
   const friends = me?.friends ?? [];
   const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://hearmeoutt.art'}/?screen=rate&id=${encodeURIComponent(album.id)}`;
 
-  const panel = usePanelFocus(onClose);
+  const { dismiss, handle } = useSheet(onClose);
+  const panel = usePanelFocus(dismiss);
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -48,22 +50,22 @@ export function ShareAlbumModal({ album, onClose }: {
       if (navigator.share) { await navigator.share({ title: album.title, text, url }); return; }
       await navigator.clipboard.writeText(url);
       showToast(t('share.copied'));
-    } catch {
-      // The share sheet was closed, or the clipboard refused: nothing to do.
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) showToast(t('share.failed'));
     }
   };
 
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
   return createPortal(
-    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
       <div className="modal tile sha19" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="shat">
-        <div className="hd">
+        <div className="hd" {...handle}>
           <CoverArt url={album.cover ?? undefined} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56, flex: 'none' }} />
           <div className="g">
             <h2 id="shat">{t('share.title')}</h2>
             <small className="muted">{album.title} · {album.artist}</small>
           </div>
-          <button className="ib" onClick={onClose} aria-label={t('recap.close')}><CloseIcon /></button>
+          <button className="ib" onClick={dismiss} aria-label={t('recap.close')}><CloseIcon /></button>
         </div>
         {friends.length ? (
           <>

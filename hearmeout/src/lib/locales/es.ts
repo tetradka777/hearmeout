@@ -1015,6 +1015,8 @@ const es: Dict = {
   'toast.markedListened': 'marcado como escuchado',
   'toast.markedListenedAlbum': 'marcado como escuchado. ¿Qué te pareció?',
   'toast.laterCleared': 'lista "para más tarde" vaciada',
+  'toast.laterFailed': 'no se pudo actualizar escuchar después',
+  'toast.offline': 'sin conexión. vuelve a conectarte para guardar los cambios.',
   'toast.ratingSaveFailed': 'no se pudo guardar la valoración',
   'toast.friendAdded': 'añadido a tus amigos',
   'toast.inviteCopied': 'invitación copiada: pégala en un chat',

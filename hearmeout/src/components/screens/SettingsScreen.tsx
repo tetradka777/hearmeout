@@ -11,7 +11,7 @@ import type { Design, Mode } from '@/lib/palettes';
 import { exportRatingsCsv } from '@/lib/csvExport';
 import { ConnectionRows, ImportTile } from '../ConnectionBlocks';
 import { RegionInput } from '../RegionInput';
-import { SETTINGS_SECTION_EVENT, takeRecentEvent } from '@/lib/uiEvents';
+import { SETTINGS_SECTION_EVENT, recentEvent, takeRecentEvent } from '@/lib/uiEvents';
 import { PushToggle } from '../PushToggle';
 import { SettingsAside } from '../SettingsAside';
 import { activateHorizontalTab } from '../ui/horizontalTabs';
@@ -283,13 +283,12 @@ function PrivacyTab() {
 export function SettingsScreen(_props: { device: Device }) {
   const panelId = useId();
   const { t, me, state } = useApp();
-  const [section, setSection] = useState<Section>('appearance');
+  const [section, setSection] = useState<Section>(() => recentEvent<Section>(SETTINGS_SECTION_EVENT) ?? 'appearance');
   const rail = useTabRail<HTMLDivElement>(section, state.activeScreen === 'settings');
   // Home's "import your history" lands on Connections.
   useEffect(() => {
     const onSection = (e: Event) => setSection((e as CustomEvent<Section>).detail);
-    const pending = takeRecentEvent<Section>(SETTINGS_SECTION_EVENT);
-    if (pending) setSection(pending);
+    takeRecentEvent(SETTINGS_SECTION_EVENT);
     window.addEventListener(SETTINGS_SECTION_EVENT, onSection);
     return () => window.removeEventListener(SETTINGS_SECTION_EVENT, onSection);
   }, []);
