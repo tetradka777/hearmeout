@@ -363,6 +363,13 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
                 </button>
               )}
             </div>
+            {(yourStats || communityScore) && <dl className="artist54metrics">
+              {yourStats && <>
+                <div><dt>{t('artist.yourRatedCount')}</dt><dd>{yourStats.count}</dd></div>
+                <div><dt>{t('artist.yourAverage')}</dt><dd>{fmt1(yourStats.avg)}</dd></div>
+              </>}
+              {communityScore && <div><dt>{t('artist.communityTile', { count: communityScore.count })}</dt><dd>{fmt1(communityScore.avg)}</dd></div>}
+            </dl>}
           </div>
           <div className="artist54actions">
             <button className="play" disabled={!queue.length} onClick={() => queue.length && playQueue(queue, 0)} aria-label={t('artist.playTop')}><PlayIcon size={18} /></button>
@@ -375,13 +382,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
           </div>
         </div>
 
-        {(yourStats || communityScore) && <dl className="artist54metrics">
-          {yourStats && <>
-            <div><dt>{t('artist.yourRatedCount')}</dt><dd>{yourStats.count}</dd></div>
-            <div><dt>{t('artist.yourAverage')}</dt><dd>{fmt1(yourStats.avg)}</dd></div>
-          </>}
-          {communityScore && <div><dt>{t('artist.communityTile', { count: communityScore.count })}</dt><dd>{fmt1(communityScore.avg)}</dd></div>}
-        </dl>}
         <div className="section51tabs artist51tabs" ref={tabsRef} role="group" aria-label={art.name}>
           {TABS.map((tb) => (
             <button key={tb.key} aria-pressed={tab === tb.key} onClick={() => setTab(tb.key)}>{tb.label}</button>

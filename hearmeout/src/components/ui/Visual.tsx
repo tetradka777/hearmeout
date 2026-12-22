@@ -15,7 +15,7 @@ import { fmt1 } from '@/lib/numberFormat';
 // rev15.css (.cw15, .pc15, .ph15, .gf15).
 
 export type WallItem = {
-  key: string; cover?: string | null; title: string; artist?: string | null; artistId?: string | null;
+  key: string; cover?: string | null; fallbackLetter?: string; title: string; artist?: string | null; artistId?: string | null;
   // A small round badge on the cover (a score), and one line under the artist.
   badge?: ReactNode; sub?: ReactNode; inlineMeta?: ReactNode; onClick?: () => void;
   // A small control over the cover's top corner (e.g. un-love).
@@ -40,7 +40,7 @@ function WallCell({ it, small }: { it: WallItem; small?: boolean }) {
     <div className="it wall28">
       <div className="it ow23 material60caption">
       <button className="im" onClick={it.onClick} aria-label={it.title} disabled={!it.onClick}>
-        <CoverArt url={it.cover ?? undefined} fallbackLetter={(it.artist || it.title)[0] || '?'} className="cov" px={small ? 120 : 190} />
+        <CoverArt url={it.cover ?? undefined} fallbackLetter={it.fallbackLetter ?? ((it.artist || it.title)[0] || '?')} className="cov" px={small ? 120 : 190} />
       </button>
       {it.corner && <span className="cn">{it.corner}</span>}
       <span className="tx">

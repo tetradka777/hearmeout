@@ -114,7 +114,7 @@ test('page chrome stays neutral without a usable colour', () => {
 });
 
 test('cream type stays readable above sampled page colours and a white highlight', () => {
-  // Maximum photographic contribution in .artwork53 is .63 at .46 brightness.
+  // Bound the photo layer (.61 for albums and .53 for artists) with margin.
   for (const r of [0, 64, 128, 192, 255]) for (const g of [0, 64, 128, 192, 255]) {
     for (const b of [0, 64, 128, 192, 255]) {
       const sample = extractArtworkColors(new Uint8ClampedArray([r, g, b, 255]))!;
@@ -122,4 +122,19 @@ test('cream type stays readable above sampled page colours and a white highlight
       assert(ratio('#fff7ea', merged) >= 4.5, merged);
     }
   }
+});
+
+test('music headers separate chromatic samples from greys without changing their dominant channel', () => {
+  for (const [red, green, blue] of [
+    [232, 23, 36], [240, 124, 10], [23, 87, 224], [20, 168, 45], [142, 42, 199], [244, 190, 224],
+  ]) {
+    const { legacy } = extractArtworkColors(new Uint8ClampedArray([red, green, blue, 255]))!;
+    const header = artworkChrome(legacy);
+    const channels = [1, 3, 5].map(i => parseInt(header.slice(i, i + 2), 16));
+    assert.equal(channels.indexOf(Math.max(...channels)), [red, green, blue].indexOf(Math.max(red, green, blue)));
+    assert(luminance(header) > luminance(artworkChrome('#545454')));
+    assert(ratio('#fff7ea', header) >= 4.5);
+  }
+  const grey = extractArtworkColors(new Uint8ClampedArray([149, 157, 150, 255, 146, 154, 149, 255]))!;
+  assert.match(artworkChrome(grey.legacy), /^#([0-9a-f]{2})\1\1$/);
 });

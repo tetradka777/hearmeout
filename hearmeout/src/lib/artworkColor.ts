@@ -183,6 +183,10 @@ export function artworkChrome(surface: string | null): string {
   if (surface === null || !/^#[0-9a-f]{6}$/i.test(surface)) return '#000000';
   const rgb = [1, 3, 5].map(index => linear[parseInt(surface.slice(index, index + 2), 16)]);
   const { lightness, a, b } = toLab(rgb[0], rgb[1], rgb[2]);
-  // Keep a sampled hue beneath bright highlights. Neutral photographs stay neutral.
-  return surfaceHex(lightness * .62, a, b);
+  // The legacy sample already compresses luminance. Separate the neutral floor
+  // from the coloured shoulder so greys do not become a flat mid-grey canvas.
+  // Never rotate hue. surfaceHex brings saturated colours back into gamut.
+  const presence = Math.min(1, Math.hypot(a, b) / .088);
+  const tone = Math.min(.36, lightness * (.38 + .4 * presence));
+  return surfaceHex(tone, a * 1.12, b * 1.12);
 }

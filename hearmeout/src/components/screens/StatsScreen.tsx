@@ -207,7 +207,6 @@ export function StatsScreen(_props: { device: Device }) {
   })();
   const tf = me.timeFormat ?? '24';
   const peak = data?.peakHour != null ? formatHour(data.peakHour, tf) : '–';
-  const busiestBar = data?.bars.findIndex(bar => !bar.future && bar.hours > 0 && bar.hours === maxBar) ?? -1;
   const barsLabel = t(periodType === 'season' ? 'stats.hoursPerWeek' : 'stats.hoursPerDay');
   const barLabel = (index: number, fallback: string) => {
     const date = data?.calendar.days[index * (periodType === 'season' ? 7 : 1)]?.date;
@@ -268,9 +267,15 @@ export function StatsScreen(_props: { device: Device }) {
                 <strong className="stats52total">{(data.minutes ?? data.calendar.days.reduce((total, day) => total + day.minutes, 0)).toLocaleString(toLocale(language))}</strong>
                 {deltaTxt && <p className="stats52delta">{deltaTxt}</p>}
               </div>
-              {busiestBar >= 0 && <div>
+              {maxBar > 0 && <div>
                 <div className="stats52bars" aria-hidden="true">
-                  {data.bars.map((bar, i) => <i key={i} className={i === busiestBar ? 'peak' : undefined} style={{ height: !bar.future && bar.hours ? Math.max(4, bar.hours / maxBar * 100) + '%' : 0 }} title={bar.label + ': ' + bar.hours + t('unit.h')} />)}
+                  {data.bars.map((bar, i) => (
+                    <i key={i}
+                      className={!bar.future && bar.hours === maxBar ? 'peak' : undefined}
+                      style={{ height: bar.future ? 0 : `${bar.hours / maxBar * 100}%` }}
+                      title={bar.future ? undefined : barLabel(i, bar.label) + ': ' + bar.hours.toLocaleString(toLocale(language)) + t('unit.h')}
+                    />
+                  ))}
                 </div>
                 {barsAxis}
                 <ul className="sr" aria-label={barsLabel}>

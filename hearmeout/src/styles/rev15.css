@@ -4426,3 +4426,527 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .modal.tile.rq19 .acts>.btn{flex:1 1 124px;width:auto;min-height:44px}
 .rd .rqc19[hidden]{display:none}
 @media(max-width:359px){.rd .modal.tile.rq19 .sl{gap:6px}.rd .modal.tile.rq19 .sl .num{min-width:40px}}
+
+/* HMO-10.1 · The sharp image owns the light. The sampled colour holds the
+   reading area and meets the black canvas below the photograph. */
+.rd:is([data-view=artist],[data-view=rate]) .abg17.artwork53{
+  background:linear-gradient(to bottom,var(--art54-chrome,var(--pure-black)) 15%,var(--pure-black) 94%)
+}
+.rd:is([data-view=artist],[data-view=rate]) .abg17.artwork53::before{
+  inset:0 0 auto;height:min(800px,90vh);background-position:50% 40%;
+  filter:blur(24px) brightness(.46);
+  mask-image:radial-gradient(ellipse 75% 62% at 35% 31%,rgb(0 0 0/.61),rgb(0 0 0/.28) 55%,transparent 99%)
+}
+.rd[data-view=artist] .abg17.artwork53::before{
+  height:min(520px,72vh);background-position:left 36%;
+  mask-image:radial-gradient(ellipse 64% 57% at 31% 32%,rgb(0 0 0/.53),rgb(0 0 0/.19) 57%,transparent)
+}
+.rd[data-view=artist] .artist47 .artist54intro .big,
+.rd[data-view=rate] .alp17 .ah23 h1.big{font-weight:730;letter-spacing:-.036em;line-height:1.08}
+.rd[data-view=artist] .artist47 .artist54intro .chips{margin-top:5px!important}
+.rd[data-view=artist] .artist47 .artist54metrics{
+  display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;
+  background:none;text-align:left;width:auto
+}
+.rd[data-view=artist] .artist47 .artist54metrics>div{
+  flex-direction:row-reverse;justify-content:flex-end;align-items:center;
+  gap:8px;min-width:0;padding:0;border:0;text-align:left
+}
+.rd[data-view=artist] .artist47 .artist54metrics dt{font:500 14px/1.26 var(--font-body);opacity:1}
+.rd[data-view=artist] .artist47 .artist54metrics dd{font:680 22px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.rd[data-view=artist] .artist47 .artist54actions :is(.love,.lg[aria-pressed=true]){
+  border:0;background:rgb(255 255 255/.12);color:var(--cream);font:600 16px/1.2 var(--font-body)
+}
+.rd[data-view=artist] .artist47 .artist54actions .love{border-radius:50%}
+.rd[data-view=artist] .artist47 .artist54actions .love.on{color:var(--pick);background:var(--pure-black)}
+.rd[data-view=artist] .section51tabs.artist51tabs{
+  background:color-mix(in srgb,var(--art54-chrome,var(--pure-black)) 49%,var(--pure-black));
+  border-color:rgb(255 255 255/.16);gap:clamp(16px,3vw,36px)
+}
+.rd[data-view=artist] .artist51tabs>button{flex:0 0 auto;min-width:0;padding-inline:0;letter-spacing:-.012em}
+.rd[data-view=artist] .artist51tabs>button[aria-pressed=false]{font-weight:520}
+.rd[data-view=artist] .ptl16 .ptr16 .num{font:500 16px/1.2 var(--font-body);font-variant-numeric:tabular-nums}
+.rd[data-view=artist] .ptl16 .ptr16 .rowlink b{font:600 17px/1.32 var(--font-body)}
+.rd[data-view=artist] .ptr16 .rowlink small.muted{font-weight:460}
+.rd[data-view=artist] .artist51friends h2{font-weight:680;letter-spacing:-.025em}
+.rd[data-view=artist] .artist51friends li button{padding-inline:0;background:none}
+.rd[data-view=rate] .alp17 .ah23{row-gap:7px;margin-bottom:16px}
+.rd[data-view=rate] .alp17 .ah23 .ahr,.rd[data-view=rate] .alp17 .ah23 .ahr button{font:560 16px/1.4 var(--font-body)}
+.rd[data-view=rate] .alp17 .ah23 .aha{margin:6px 0 2px;gap:12px}
+.rd[data-view=rate] .alp17 .ah23 .aha>.ib:not(.on){border:none;background:rgb(255 255 255/.11);box-shadow:none}
+.rd[data-view=rate] .alp17 .albumMeta101{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;max-width:100%}
+.rd[data-view=rate] .alp17 .albumMeta101:empty{display:none}
+.rd[data-view=rate] .alp17 .albumMeta101 .music36-diary{margin:0;border:0;min-height:44px;font:580 15px/1.3 var(--font-body);padding:10px 14px;border-radius:12px}
+.rd[data-view=rate] .alp17 .albumMeta101 .ph15{margin:0;gap:12px;flex-wrap:wrap}
+.rd[data-view=rate] .alp17 .albumMeta101 .ph15>span{padding:0;background:none;font:470 14px/1.4 var(--font-body)}
+.rd[data-view=rate] .alp17 .albumMeta101 .ph15 b{font:650 16px/1.3 var(--font-body)}
+.rd[data-view=rate] .alp17 .atp23:not(.pinned47){background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.rd[data-view=rate] .alp17 .atp23>.btab14>button:not(.on){font-weight:510;opacity:.92}
+.rd[data-view=rate] .alp17 .asc23 .tile:has(.trw19){background:transparent;padding-inline:0;border:none}
+.rd[data-view=rate] .alp17 .asc23 .tile:has(.trw19)>.muted{opacity:.9;max-width:60ch}
+.rd[data-view=rate] .alp17 .trw19 .rowlink .num{font:500 14px/1.4 var(--font-body)!important;font-variant-numeric:tabular-nums}
+.rd[data-view=rate] .alp17 .trw19 .rowlink .g b{font:550 16px/1.34 var(--font-body)}
+.rd[data-view=rate] .alp17 .trw19 .row.trk>button.ib:not(.on),
+.rd[data-view=rate] .alp17 .trw19 .ts19:not(.op),
+.rd[data-view=artist] .ptl16 .ptr16 button.ib:not(.on){background:transparent;border-color:transparent;box-shadow:none}
+.rd[data-view=rate] .alp17 .trw19 .ts19 small{font-size:12px;font-weight:530;opacity:1}
+.rd[data-view=rate] .alp17 .trw19 .ts19 .v{font-weight:650;font-variant-numeric:tabular-nums}
+.rd[data-view=rate] .alp17 .trw19 .ts19:not(.on) .v{opacity:.8}
+.rd[data-view=rate] .alp17 .trw19 .bst19{background:none;color:var(--cream);padding-inline:0;font:500 13px/1.25 var(--font-body)}
+@media(hover:hover){
+  .rd[data-view=rate] .alp17 .trw19 .row.trk>button:not(.rowlink):enabled:hover,
+  .rd[data-view=artist] .ptl16 .ptr16 button.ib:enabled:hover{background:rgb(255 255 255/.15)}
+}
+@media(min-width:900px){
+  .rd[data-view=rate] .alp17>.chips,.rd[data-view=rate] .alp17 .atp23:not(.pinned47){max-width:860px;margin-inline:auto}
+  .rd[data-view=rate] .alp17 .ah23{align-content:center;align-items:center;column-gap:40px;margin-top:24px}
+  .rd[data-view=rate] .alp17 .ah23>.cov{grid-row:1/span 5;align-self:center}
+  .rd[data-view=rate] .alp17 .albumMeta101{justify-content:start}
+  .rd[data-view=artist] .artist47.artwork71.t-material58.material60blur{padding-block:20px;column-gap:24px}
+  .rd[data-view=artist] .artist47.artwork71>.ph{width:clamp(144px,14vw,184px)}
+  .rd[data-view=artist] .ptl16:has(+.artist51friends){max-width:100%}
+}
+
+.rd[data-view=rate] .alp17 .ah23 .aha>.ib:not(:focus-visible),
+.rd[data-view=rate] .alp17 .trw19 .row.trk>button.ib:not(:focus-visible),
+.rd[data-view=artist] .ptl16 .ptr16 button.ib:not(:focus-visible){outline:none!important}
+.rd[data-view=rate] .alp17 .ah23 .aha>.ib:focus-visible,
+.rd[data-view=rate] .alp17 .trw19 button:focus-visible,
+.rd[data-view=artist] .ptl16 .ptr16 button:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
+.rd[data-view=rate] .alp17 .trw19 .ts19{width:72px;margin-left:0;padding:0 2px;height:auto;min-height:44px}
+.rd[data-view=rate] .alp17 .trw19 .ts19 small{white-space:normal;line-height:1.2}
+
+/* Keep the original media and crops. Let the photo show at one side,
+   with less white light travelling underneath the reading column. */
+.rd[data-view] .dkc13.artwork71.t-material58.material60blur::before{
+  filter:blur(14px) saturate(1.32) contrast(1.22) brightness(.48);
+  mask-image:radial-gradient(ellipse 85% 105% at 82% 18%,rgb(0 0 0/.84),rgb(0 0 0/.51) 58%,rgb(0 0 0/.29))
+}
+.rd[data-view] .dkc13.artwork71.rvc15 .hd .g>b{font:600 15px/1.26 var(--font-body)}
+.rd[data-view] .dkc13.artwork71.rvc15 .hd .wp{font:450 13px/1.35 var(--font-body)}
+.rd[data-view] .dkc13.artwork71.rvc15 .hd .sc13{font:650 19px/1.3 var(--font-display);font-variant-numeric:tabular-nums}
+.rd[data-view] .dkc13.artwork71.rvc15 .alb13 .tt{font:650 19px/1.22 var(--font-display);letter-spacing:-.016em}
+.rd[data-view] .dkc13.artwork71.rvc15 .alb13 small{font-weight:460}
+.rd[data-view] .dkc13.artwork71.rvc15 .q13{font:450 17px/1.44 var(--font-body);letter-spacing:normal;margin-top:12px}
+.rd[data-view] .dkc13.artwork71.rvc15 .ft .op.txt{font:560 15px/1.3 var(--font-body)}
+.rd[data-view] .dkc13.artwork71.fdc15 .bd b{letter-spacing:-.015em}
+.rd[data-view] .dkc13.artwork71.cnc19.t-material58.material60blur::before{
+  filter:blur(18px) saturate(1.38) contrast(1.18) brightness(.84);
+  mask-image:radial-gradient(ellipse 66% 94% at 86% 16%,black 7%,rgb(0 0 0/.45) 57%,rgb(0 0 0/.12) 94%)
+}
+.rd[data-view] .cnc19.artwork71 .cnn b{font-variant-numeric:tabular-nums;font-weight:720}
+.rd[data-view] .cnc19.artwork71 .asd .aav{box-shadow:none}
+.rd[data-view] .cnc19.artwork71 .cna{font-weight:650;letter-spacing:-.015em}
+.rd[data-view] .concerts66 .hrow.sr14>.cnc19.artwork71:only-child{
+  width:100%;max-width:100%;flex:1 0 100%;grid-template-columns:minmax(0,1fr) min(46%,164px)
+}
+.rd[data-view] .concert53list>li.tile{
+  background:none!important;border:0!important;border-top:1px solid var(--row-rule)!important;border-radius:0;
+  box-shadow:none!important;outline:0;padding:16px 0 4px
+}
+.rd[data-view] .concert53list .concert53info h3{font:670 19px/1.24 var(--font-display)}
+.rd[data-view] .concert53list .acts .btn.ghost{font-weight:560}
+.rd[data-view] .concert53list .acts .btn.ghost:last-child{background:none;text-decoration:underline;text-underline-offset:.2em}
+@media(min-width:900px){.rd[data-view] .concert53 .concert53list{column-gap:28px}}
+
+/* Mixed results offer a mobile rail of people, including all their actions.
+   People-only and exact people matches retain the browsable grid. */
+.rd .search69 .people69[data-mixed]{
+  display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(106px,32vw,146px);
+  align-items:stretch;overflow-x:auto;overscroll-behavior-inline:contain;gap:14px;
+  padding:4px 4px 8px;scroll-snap-type:x proximity;scrollbar-width:thin
+}
+.rd .search69 .people69[data-mixed] .row{scroll-snap-align:start;scroll-margin-inline:5px}
+.rd .search69 .people69[data-mixed] .rowlink .dot{width:58px;aspect-ratio:1}
+.rd .search69 .people69[data-mixed] .rowlink .g b{font-size:15px;line-height:1.24}
+.rd .search69 .people69[data-mixed] .rowlink .muted{font-weight:460}
+.rd .search69 .people69[data-mixed] .row .btn{min-height:44px;font-weight:550}
+.rd .search69 .people69[data-mixed] .row .tag{min-height:44px;display:grid;place-items:center}
+.rd .search69 .results69 h2{font-weight:690;letter-spacing:-.028em}
+.rd .search69 .results69 .record69 .title69{font-weight:580}
+@media(min-width:900px){
+  .rd .search69 .people69[data-mixed]{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:14px 20px}
+  .rd .search69 .people69[data-mixed] .rowlink{grid-template-columns:48px minmax(0,1fr)}
+  .rd .search69 .people69[data-mixed] .rowlink .dot{width:48px}
+  .rd[data-view=discover] .dc22 .dct .dcn{font-size:clamp(24px,2.4vw,36px);font-weight:660;letter-spacing:-.025em;gap:12px}
+  .rd[data-view=discover] .dc22 .dct .dcn .aav{width:66px;height:66px}
+}
+
+.rd .dialog68 .create68>p.ferr:not(:empty){margin-inline:0;padding-inline:0;font:550 15px/1.35 var(--font-body)}
+.rd[data-view=discover] .dc22:focus-within .dct{animation-play-state:paused}
+@media(max-width:899px){
+  .rd[data-view=discover] .dc22 .dct .dcn{
+    padding-block:6px;gap:10px;font:660 clamp(20px,5.6vw,24px)/1.16 var(--font-display);letter-spacing:-.02em
+  }
+  .rd[data-view=discover] .dc22 .dct .dcn .aav{width:56px!important;height:56px!important}
+  .rd[data-view=discover] .dc22.bk .dct .dcn{font-size:clamp(18px,5vw,21px);font-weight:560}
+  .rd[data-view=discover] .dc22.bk .dct .dcn .aav{width:48px!important;height:48px!important}
+  .rd[data-view=discover] .dc22 .dct .dcn>span:last-child{
+    max-width:min(28ch,calc(100vw - 120px));white-space:normal;text-align:start;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis
+  }
+  .rd[data-view=discover] .dc22 .dct{align-items:center}
+  .rd[data-view=discover] .dc22 .dct>.dcs{margin-inline:14px;width:7px;height:7px}
+}
+
+/* Functional controls use the existing neutral pair. Keep the player dock
+   itself out of this selector, including its backdrop. */
+@media(max-width:899px){
+  .rd[data-root-nav]:not(.hasmp):not(.hasnp) .dock24:not(:has(.mp24)){
+    --chr-bg:var(--cream);--dock-opacity:86%;--dock-blur:12px;
+    box-shadow:0 2px 10px rgb(0 0 0/.1)
+  }
+  [data-mode=dark] .rd[data-root-nav]:not(.hasmp):not(.hasnp) .dock24:not(:has(.mp24)){
+    --chr-bg:var(--pure-black);--dock-opacity:84%;outline-color:rgb(255 255 255/.24)
+  }
+}
+.rd[data-view=settings] .setgrid .setrow .sw{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 62%,transparent)}
+[data-mode=light] .rd[data-view=settings] .setgrid .setrow .sw{color:var(--pure-black)}
+.rd[data-view=settings] .setrow:has(#nm)>div{grid-column:1/-1;width:100%;max-width:100%}
+.rd[data-view=settings] .setrow #nm{width:100%;box-sizing:border-box}
+.rd[data-view=settings] .setrow>span.tag{border:0;background:none;padding:0;font:500 14px/1.35 var(--font-body);color:var(--material-neutral-muted)}
+.rd[data-view=settings] .setgrid .setrow .sw[aria-checked=true] i,
+[data-mode=light] .rd[data-view=settings] .setrow .sw i{background:var(--pure-black);box-shadow:none}
+.rd[data-view=settings] .setgrid .setrow :is(b,strong){font-weight:610}
+.rd .modal.tile.rq19[role=dialog],.rd .dialog68.functional81{
+  border:1px solid var(--row-rule);outline:none;border-radius:22px
+}
+.rd .dialog68.functional81 .create68 .acts .btn.ghost{background:none;font-weight:550}
+.rd .dialog68.functional81 .create68 h2,.rd .modal.tile.rq19 .hd h2{font-weight:700;letter-spacing:-.025em}
+.rd .modal.tile.rq19 .queueError92{font-weight:620;line-height:1.35;color:var(--material-neutral-ink)}
+[data-mode=light] .rd .modal.tile.rq19 .stars.rs .st :is(.s0,.sf) polygon{
+  stroke:var(--pure-black);stroke-width:1.15;opacity:1
+}
+.rd[data-view] .toast{
+  width:max-content;max-width:min(90vw,46ch);font:580 15px/1.35 var(--font-body);
+  padding:12px 18px;border-radius:14px
+}
+@media(max-width:899px){
+  /* The album header has a free slot between Back and the two utilities. */
+  .rd[data-view=rate]:not(.hasmp):not(.hasnp) .toast{
+    box-sizing:border-box;left:calc(50% - 25px);max-width:calc(100% - 184px);
+    top:calc(6px + env(safe-area-inset-top,0px));bottom:auto;
+    padding:6px 8px;font-size:14px;line-height:1.28;text-wrap:balance
+  }
+}
+@media(min-width:900px){
+  .rd[data-view=rate] .alp17 .atp23.pinned47::after{
+    content:"";position:absolute;inset:-16px 0 100%;background:inherit;pointer-events:none
+  }
+  .rd[data-view=rate]:not(.hasmp):not(.hasnp) .toast{
+    left:auto;right:16px;transform:none;max-width:clamp(172px,calc((100vw - 860px) / 2 - 32px),320px)
+  }
+}
+[data-mode=light] .rd .modal.tile.rq19 .end .ic-check{color:var(--material-neutral-ink)}
+.rd .search54field:has(.search54clear) input[type=search]{appearance:none;-webkit-appearance:none}
+.rd .search54field:has(.search54clear) input[type=search]::-webkit-search-cancel-button{display:none!important;-webkit-appearance:none}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]) .rd .results69>section{animation-duration:110ms}
+}
+
+/* The caption must also work in engines that accept backdrop-filter but
+   skip painting it. Keep the existing crop, blur and caption height. */
+.rd[data-view]:not([data-view=recap]) :is(.ab23.material60caption,.cw15 .it.ow23.material60caption,.ac23.t-material58 .at):not(.recap25 *)::after{
+  background:rgb(0 0 0/.58);-webkit-backdrop-filter:blur(8px) brightness(.95);backdrop-filter:blur(8px) brightness(.95)
+}
+.rd .dialog68 .create68>p.muted{text-wrap:balance;font-weight:470!important}
+.rd .check80>div>span{text-wrap:balance}
+.rd .check80>p[role=status]{border-inline-start:3px solid currentColor;padding-inline-start:10px;font-weight:600;line-height:1.4;color:var(--material-neutral-ink)}
+.rd[data-view=friend] .access81 .tile>.chips>span.chip{outline:none!important;border:none!important}
+.rd .home53panel .rqc19.t-material58.material60blur{
+  --material-fill:var(--pure-black);--shade66:none
+}
+.rd .home53panel .rqc19.t-material58.material60blur::before{
+  inset:0;background-size:auto 155%;background-position:left center;
+  filter:blur(12px) brightness(.42);mask-image:linear-gradient(to right,black,transparent min(420px,90%))
+}
+.rd .home53panel .rqc19 .g b{font-weight:620;letter-spacing:-.012em}
+.rd .home53panel .rqc19 .op{font-weight:560}
+
+.rd[data-view=profile] .profile63 .fcg20>.friend25{min-height:156px}
+.rd[data-view=profile] .profile63 .fcg20>.friend25 .nm{font:630 18px/1.2 var(--font-display)}
+.rd[data-view=profile] .profile63 .fcg20>.tile.fc20.add{
+  min-height:156px;height:auto;aspect-ratio:auto;padding:14px 10px;justify-content:center;gap:4px
+}
+.rd[data-view=profile] .profile63 .fcg20>.tile.fc20.add :is(.fcp,.avt){width:48px;height:48px}
+.rd[data-view=profile] .profile63 .fcg20w+.tile:has(.inviteLink91){align-self:start}
+
+/* History · one photograph, one plane. Keep artist cards and Weekly Recap outside this scope. */
+.rd[data-view=history] .hh23.artwork71.t-material58.material60blur::before{
+  filter:blur(16px) brightness(.42);
+  mask-image:linear-gradient(115deg,rgb(0 0 0/.64), rgb(0 0 0/.32) 70%)
+}
+.rd[data-view=history] .hh23{padding:clamp(16px,3vw,26px)}
+.rd[data-view=history] .hh23 .hhn{font:550 17px/1.3 var(--font-body)}
+.rd[data-view=history] .hh23 b{font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.rd[data-view=history] .hh23 .st15{
+  display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:12px;padding:0;
+  background:transparent;border-radius:0;color:inherit
+}
+.rd[data-view=history] .hh23 .st15>div{border:0;padding:0}
+.rd[data-view=history] .hh23 .st15 b{font-size:clamp(24px,3vw,34px);font-weight:730}
+.rd[data-view=history] .hh23 .st15 small{font:500 14px/1.3 var(--font-body);opacity:1;color:inherit}
+.rd[data-view=history] .hh23 .st15 :is(small,b){max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.rd .history101{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:24px;
+  margin-top:clamp(26px,4vw,36px)
+}
+.rd .history101>div{min-width:0}
+.rd .history101 h2{font:730 clamp(21px,3.8vw,25px)/1.16 var(--font-display);letter-spacing:-.025em;margin:0 0 14px}
+.rd .history101 .cw15.hrow{padding-block-end:0;gap:12px}
+.rd .history101 .wall28meta{font:500 13px/1.3 var(--font-body);opacity:1;color:var(--material-neutral-muted)}
+.rd .history101 .frequency101{padding:clamp(14px,3vw,24px)}
+.rd .history101 .frequency101 .muted{margin:12px 0 0;font:500 14px/1.4 var(--font-body);color:var(--material-dark-muted)}
+.rd .history101 .hd23{
+  height:clamp(152px,18vw,196px);padding-top:22px;gap:clamp(3px,.7vw,8px);
+  font-variant-numeric:tabular-nums
+}
+.rd .history101 .hd23>div{position:relative;padding-bottom:24px}
+.rd .history101 .hd23 i{
+  position:relative;flex:none;margin:0;font-style:normal;
+  background:color-mix(in srgb,var(--material-dark-ink) 50%,transparent);
+  border-radius:4px 4px 0 0
+}
+.rd .history101 .hd23 .on i{background:var(--solid-green);border-radius:0}
+.rd .history101 .hd23 small{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap}
+.rd .history101 .hd23 span{position:absolute;bottom:0;margin:0;font-size:12px;color:var(--material-dark-muted)}
+.rd .history101 .tags101 .gf15 span{border-radius:8px;gap:10px;padding:8px 12px;color:var(--fg)}
+.rd .history101 .tags101 .gf15 span::before{background:color-mix(in srgb,currentColor 8%,transparent)}
+.rd .history101 .tags101 .gf15 b{font:550 15px/1.25 var(--font-body)}
+.rd .history101 .tags101 .gf15 small{font:650 14px/1.25 var(--font-body);font-variant-numeric:tabular-nums}
+@media(min-width:900px){
+  .rd .history101:has(.moments101){grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px clamp(22px,3vw,44px)}
+  .rd .history101 .moments101{align-self:start}
+  .rd .history101 .moments101+.frequency101{grid-column:2;grid-row:1 / span 2;align-self:start}
+  .rd .history101 .moments101 .cw15.hrow>.wall28{width:min(190px,calc((100% - 24px) / 3))}
+  .rd .history101 .moments101 .cw15.hrow:not(:has(>:nth-child(3)))>.wall28{width:min(210px,calc((100% - 12px) / 2))}
+}
+@media(max-width:359px){
+  .rd[data-view=history] .hh23 .st15{gap:7px;grid-template-columns:1fr 1.4fr 1fr}
+  .rd[data-view=history] .hh23 .st15 small{font-size:13px}
+}
+
+/* Listening · peaks own the accent. The four supporting facts share an ink and rhythm. */
+.rd .stats61 .stats52hero .axis{font:550 12px/1.4 var(--font-body);margin-top:7px;color:var(--material-dark-muted)}
+.rd .stats61 .stats52hero .axis.wk{gap:clamp(3px,1.3vw,9px)}
+.rd .stats61 .stats52hero .stats52bars i:not(.peak){background:color-mix(in srgb,var(--material-dark-ink) 50%,transparent)}
+.rd .stats61 .stats52hero .stats52bars{border:0}
+.rd .stats61 .stats52bars:has(>:nth-child(16)){gap:clamp(2px,.4vw,5px)}
+.rd .stats61 .stats52hero .stats52delta{font-weight:550;letter-spacing:0}
+.rd .stats61 .stats52hero .stats52total{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+.rd .stats61 .story66{margin-top:8px}
+.rd .stats61 .story66 .leader66{
+  padding:0 0 8px;gap:3px;background:transparent;color:var(--material-neutral-ink);
+  border-radius:8px
+}
+.rd .stats61 .story66 .leader66:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rd .stats61 .story66 .leader66 b{font:700 clamp(17px,2vw,22px)/1.16 var(--font-display);letter-spacing:-.02em;margin:8px 0 0}
+.rd .stats61 .story66 .leader66 :is(span:first-child,small){color:var(--material-neutral-muted);font-weight:500}
+.rd .stats61 .story66 .leader66 .stats61rankScore{margin-top:0;color:inherit}
+.rd .stats61 .story66 .numbers66{gap:18px 14px;align-content:center;border-top:1px solid color-mix(in srgb,var(--material-neutral-ink) 18%,transparent);padding:16px 0 0}
+.rd .stats61 .story66 .numbers66>div{
+  background:transparent;color:var(--material-neutral-ink);padding:0;gap:3px;border-radius:0
+}
+.rd .stats61 .story66 .numbers66>div dt{font:500 14px/1.32 var(--font-body);color:var(--material-neutral-muted)}
+.rd .stats61 .story66 .numbers66 dd{
+  margin:0;font-size:clamp(27px,3vw,39px);font-weight:740;max-width:100%;
+  white-space:nowrap;overflow-x:auto;scrollbar-width:thin
+}
+.rd .stats61 .stats52rankings{margin-top:14px;gap:12px 22px}
+.rd .stats61 .stats52rankings .stats52card{background:transparent;padding:0;border-radius:0}
+.rd .stats61 .stats52rankings .stats52name b{font-weight:620}
+.rd .stats61 .stats52rankings :is(.stats52name small,.stats61rankValue){font-weight:500}
+@media(min-width:760px){
+  .rd .stats61 .story66{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:18px}
+  .rd .stats61 .story66 .numbers66:not(:only-child){border-top:0;border-left:1px solid color-mix(in srgb,var(--material-neutral-ink) 18%,transparent);padding:0 0 0 clamp(16px,3vw,40px)}
+  .rd .stats61 .stats52rankings{gap:12px clamp(22px,3vw,44px)}
+}
+@media(max-width:359px){
+  .rd .stats61 .story66 .leader66:not(:only-of-type){grid-column:auto}
+}
+
+/* HMO-10.1 · The profile colour belongs to the identity.
+   The sticky rail reads against the same canvas as the chosen tab. */
+.rd[data-view=profile] .profile63 .mast70{row-gap:12px;padding-block:10px 14px}
+.rd[data-view=profile] .profile63 .bio70 h1.name70{font-weight:750;letter-spacing:-.032em;line-height:1.09}
+.rd[data-view=profile] .profile63 .bio70 :is(.handle70,.since70){font-weight:500;line-height:1.34}
+.rd[data-view=profile] .profile63 .actions70>button{font-weight:600;border-radius:12px}
+.rd[data-view=profile] .profile63 .metrics70 dt{font-weight:500;font-size:13px}
+.rd[data-view=profile] .profile63 .metrics70 dd{font-weight:700;letter-spacing:-.015em}
+.rd[data-view=profile] .profile63 .profile51tabs{
+  --shell-top:var(--bg);background:var(--bg);color:var(--fg);border-radius:0;
+  box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(-1px -100vmax 0);
+  gap:clamp(18px,2.1vw,30px);padding:4px 0;margin-bottom:20px;border-bottom:1px solid var(--row-rule)
+}
+.rd[data-view=profile] .profile63 .profile51tabs>button{
+  padding-block:6px;min-height:44px;font:550 16px/1.26 var(--font-body);letter-spacing:-.01em
+}
+.rd[data-view=profile] .profile63 .profile51tabs>button[aria-selected=true]{font-weight:700}
+.rd[data-view=profile] .profile63 .profile51tabs>button[aria-selected=true]::after{bottom:-3px;height:3px}
+.rd[data-view=profile] .profile63 .profile51shelves .hd h2{font-weight:690}
+.rd[data-view=profile] .profile63 .profile48links{gap:0;align-content:start}
+.rd[data-view=profile] .profile63 .profile48links :is(.sst14,.journal50){
+  min-width:0;background:transparent;box-shadow:none;padding:14px 0;border-radius:0;
+  min-height:72px;border-bottom:1px solid var(--row-rule)
+}
+.rd[data-view=profile] .profile63 .profile48links :is(.sst14,.journal50) b{font:650 17px/1.22 var(--font-body)}
+.rd[data-view=profile] .profile63 .profile48links :is(.sst14,.journal50) small{
+  color:var(--material-neutral-muted);font:500 14px/1.35 var(--font-body);opacity:1
+}
+.rd[data-view=profile] .profile63 .profile48links .empty50icon{background:transparent;color:currentColor}
+.rd[data-view=profile] .profile63 .profile48links .empty50icon .ic{width:21px;height:21px}
+@media(max-width:359px){
+  .rd[data-view=profile] .profile63 .metrics70 dt{font-size:12px}
+}
+@media(min-width:900px){
+  .rd[data-view=profile] .profile63 .mast70{
+    grid-template-columns:112px minmax(0,1fr) minmax(310px,36%);
+    border-radius:var(--r);padding:20px 24px
+  }
+  .rd[data-view=profile] .profile63 .profile51tabs{box-shadow:none;clip-path:none;padding-block:8px;margin-bottom:26px}
+  .rd[data-view=profile] .profile63 .profile51tabs>button[aria-selected=true]::after{bottom:-8px}
+  .rd[data-view=profile] .profile63 .profile51overview{gap:30px}
+  /* Keep the first shelf next to the shortcuts, then reclaim the whole row. */
+  .rd[data-view=profile] .profile63 .profile51shelves:has(>.sh14){display:contents}
+  .rd[data-view=profile] .profile63 .profile51shelves:has(>.sh14)+.profile48links{grid-area:1/2}
+  .rd[data-view=profile] .profile63 .profile51shelves>.sh14{grid-column:1;min-width:0}
+  .rd[data-view=profile] .profile63 .profile51shelves>.sh14+.sh14{grid-column:1/-1;margin-block-start:0}
+}
+
+/* Social · keep each identity and its membership details together. */
+.rd[data-view=groups] .social68{row-gap:24px}
+.rd[data-view=groups] .social68 :is(.heading68,.sh14>.hd){margin-bottom:8px}
+.rd[data-view=groups] .social68 .heading68 h2{font-weight:700}
+.rd[data-view=groups] .social68 .heading68 button{font-weight:600}
+.rd[data-view=groups] .social68 .people68>.tile.friend25.t-material58 .friend25text .nm{
+  font-weight:550;line-height:1.28
+}
+.rd[data-view=groups] .social68 .match68{
+  background:transparent;padding-inline:0;box-shadow:none;border-radius:8px;min-height:44px
+}
+.rd[data-view=groups] .social68 .match68>b{font-weight:600}
+.rd[data-view=groups] .social68 .group68{border-radius:16px;gap:14px}
+.rd[data-view=groups] .social68 .groupText68{row-gap:3px}
+.rd[data-view=groups] .social68 .groupText68>b{font-weight:680;line-height:1.18}
+.rd[data-view=groups] .social68 .groupText68 .names68{font-weight:500;line-height:1.28}
+.rd[data-view=groups] .social68 .groupText68>small{font-weight:450;line-height:1.28}
+.rd[data-view=groups] .social68 .groupText68>small:first-of-type{margin-top:3px;font-variant-numeric:tabular-nums}
+@media(min-width:1000px){
+  .rd[data-view=groups] .social68:has(.people68):has(.list68):not(:has(.list68>:nth-child(4),.people68>:nth-child(13))){
+    grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:30px clamp(32px,4vw,52px)
+  }
+  .rd[data-view=groups] .social68>:is(.sh14,.sec){grid-column:1/-1}
+  .rd[data-view=groups] .social68:has(.people68):not(:has(.list68>:nth-child(4),.people68>:nth-child(13))) .list68{grid-template-columns:minmax(0,1fr)}
+  .rd[data-view=groups] .social68:has(.list68):not(:has(.list68>:nth-child(4),.people68>:nth-child(13))) .people68{
+    flex-wrap:wrap;gap:14px 10px;margin-inline:0;padding-inline:0
+  }
+  .rd[data-view=groups] .social68 .match68{margin-top:8px}
+}
+.rd[data-view=group] .tile.t-paper[role=status]{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  max-width:32rem;margin:clamp(28px,6vh,60px) auto;padding:16px 18px;
+  outline:none;border:1px solid var(--row-rule);border-radius:16px
+}
+.rd[data-view=group] .tile.t-paper[role=status] p{margin:0}
+.rd[data-view=group] .tile.t-paper[role=status] .btn{min-height:44px}
+
+/* Club data is a single definition list, independent of the artist backdrop. */
+.rd[data-view=artist] .club51summary{
+  background:var(--pure-black);color:var(--cream);border-radius:18px;padding:18px
+}
+.rd[data-view=artist] .club51summary dl{gap:0}
+.rd[data-view=artist] .club51summary dl>div{
+  min-width:0;background:transparent;border-radius:0;padding:4px 7px;gap:6px
+}
+.rd[data-view=artist] .club51summary dl>div+div{border-inline-start:1px solid color-mix(in srgb,var(--cream) 20%,transparent)}
+.rd[data-view=artist] .club51summary dd{
+  max-width:100%;overflow-x:auto;font-weight:720;font-variant-numeric:tabular-nums
+}
+.rd[data-view=artist] .club51summary dt{color:var(--material-dark-muted);font-weight:500;line-height:1.36}
+@media(min-width:900px){
+  .rd[data-view=artist] .club51summary{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);align-items:center;padding:20px 24px
+  }
+  .rd[data-view=artist] .club51summary h2{margin:0;font-weight:700}
+}
+
+/* Comparison · the number and gauge share a fixed, high-contrast ground. */
+.rd[data-view=match] .match63 .friendpick25>button{
+  grid-template-columns:40px minmax(0,1fr);column-gap:9px;border-radius:14px
+}
+.rd[data-view=match] .match63 .friendpick25>button.on{
+  background:var(--material-neutral);border-color:var(--material-neutral-ink)
+}
+.rd[data-view=match] .match63 .friendpick25>button.on b{text-decoration:underline;text-underline-offset:.18em}
+.rd[data-view=match] .match63 .friendpick25>button:not(.on) b{font-weight:550}
+.rd[data-view=match] .match63 .friendpick25 small{font-variant-numeric:tabular-nums}
+.rd[data-view=match] .match63 .match25.match41{
+  --match-data:var(--solid-green);background:var(--pure-black);gap:14px
+}
+.rd[data-view=match] .match63 .match25head>div:last-child{min-width:0}
+.rd[data-view=match] .match63 .match25head h2{
+  line-height:1.16;font-weight:690;max-width:100%;overflow-x:auto
+}
+.rd[data-view=match] .match63 .match63profile{
+  max-width:100%;overflow-x:auto;font:500 14px/1.35 var(--font-body)
+}
+.rd[data-view=match] .match63 .match25numbers b{font-variant-numeric:tabular-nums}
+.rd[data-view=match] .match63 .match25numbers span:not(.sr){font-weight:500;line-height:1.35}
+.rd[data-view=match] .match63 .match41swap .swap37-card{
+  min-height:60px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--row-rule)
+}
+.rd[data-view=match] .match63 .match41swap .swap37-card b{font:650 16px/1.25 var(--font-body)}
+@media(min-width:900px){
+  .rd[data-view=match] .match63{max-width:940px}
+  .rd[data-view=match] .match63 .match25.match41{
+    max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,44%);
+    align-items:center;gap:22px 34px;padding:26px
+  }
+  .rd[data-view=match] .match63 .match25numbers .num{font-size:clamp(54px,6.1vw,74px)}
+  .rd[data-view=match] .match63 .match63scale{grid-column:1/-1}
+  .rd[data-view=match] .match63 .match41swap{max-width:none}
+  .rd[data-view=match] .match63 .match41swap .swap37-card{width:100%;max-width:none}
+}
+
+/* Friend safety · read-only labels are distinct from buttons. */
+.rd[data-view=friend] details.trust80>.trust80{gap:12px}
+.rd[data-view=friend] details.trust80 .request81 h2{font-weight:680;line-height:1.2}
+.rd[data-view=friend] .access81 .tile>.chips{gap:6px 12px}
+.rd[data-view=friend] .access81 .tile>.chips>span.chip{
+  padding:0;border:0;box-shadow:none;border-radius:0;height:auto;min-height:0;
+  color:var(--fg);font:500 15px/1.4 var(--font-body)
+}
+.rd[data-view=friend] .access81 .tile>.chips>span.chip:not(:last-child)::after{
+  content:"";height:1em;width:1px;background:var(--ui-line);margin-left:10px
+}
+@media(min-width:900px){
+  .rd[data-view=friend] details.trust80>.trust80{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);grid-template-rows:auto auto 1fr;
+    column-gap:clamp(32px,5vw,68px);align-items:start;padding-block:12px 24px
+  }
+  .rd[data-view=friend] details.trust80>.trust80>button{grid-column:1;justify-self:start}
+  .rd[data-view=friend] details.trust80>.trust80>.request81{
+    grid-area:1/2/4/3;border-top:0;padding:0;margin:0
+  }
+  .rd[data-view=friend] details.trust80>.trust80>:is([role=status],a){grid-column:1/-1}
+}
+
+/* An empty library offers one direct next step, in the same column as its title. */
+@media(min-width:900px){
+  .rd[data-view=later] .later90empty,.rd[data-view=diary] .diary36-empty:has(.empty50icon){
+    display:grid;max-width:none;justify-items:start;grid-template-columns:64px minmax(0,1fr) minmax(160px,24%);
+    gap:6px 20px;align-items:center;margin:26px 0 0;padding:26px 0;
+    border-radius:0;border-block:1px solid var(--row-rule);text-align:left
+  }
+  .rd[data-view=later] .later90empty>.blob47,.rd[data-view=diary] .diary36-empty>.empty50icon{grid-row:1/3}
+  .rd[data-view=later] .later90empty h3,.rd[data-view=diary] .diary36-empty:has(.empty50icon) h2{
+    grid-column:2;margin:0;text-align:left
+  }
+  .rd[data-view=later] .later90empty p,.rd[data-view=diary] .diary36-empty:has(.empty50icon) .muted{
+    grid-column:2;text-align:left;max-width:44ch
+  }
+  .rd[data-view=later] .later90empty .btn,.rd[data-view=diary] .diary36-empty:has(.empty50icon) .btn{
+    grid-area:1/3/3/4;justify-self:end;max-width:100%;white-space:normal;margin:0
+  }
+  .rd[data-view=later] main:has(.later90empty) .later90note{max-width:64ch;margin:16px 0;text-align:left}
+}

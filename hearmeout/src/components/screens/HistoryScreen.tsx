@@ -8,7 +8,7 @@ import { toLocale, pluralForKey } from '@/lib/i18n';
 import { isReviewTagId, REVIEW_TAG_LABEL_KEY, type ReviewTagId } from '@/lib/reviewTags';
 import { MascotIcon } from '../redesign/icons';
 import { CoverWall, GenreFill } from '../ui/Visual';
-import { useMediaSurface } from '@/lib/imageColor';
+import { blurStyle } from '@/lib/imageColor';
 import { exportRatingsCsv } from '@/lib/csvExport';
 
 type Filter = 'all' | 'reviewed' | 'private' | 'high' | 'low';
@@ -20,7 +20,7 @@ function monthKey(iso: string) {
 }
 
 export function HistoryScreen(_props: { device: Device }) {
-  const { state, t, language, me, albums, liveAlbums, spotifyCovers, myRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
+  const { state, t, language, me, albums, liveAlbums, spotifyCovers, failedAlbumIds, myRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('newest');
 
@@ -64,19 +64,17 @@ export function HistoryScreen(_props: { device: Device }) {
     return [...map.entries()];
   }, [filtered]);
 
-  const scoreBuckets = useMemo(() => {
-    const buckets = new Array(50).fill(0);
-    for (const r of myRatings) buckets[Math.min(50, Math.max(1, Math.round(r.stars * 10))) - 1]++;
-    return buckets;
-  }, [myRatings]);
-  const scoreMode = (scoreBuckets.indexOf(Math.max(...scoreBuckets)) + 1) / 10;
   // The chart in half-star steps: up to 0.5, up to 1.0 … up to 5.0.
   const halfBuckets = useMemo(() => {
-    const b = new Array(10).fill(0);
+    const b = new Array<number>(10).fill(0);
     for (const r of myRatings) b[Math.min(9, Math.max(0, Math.ceil(r.stars * 2) - 1))]++;
     return b;
   }, [myRatings]);
   const maxHalf = Math.max(1, ...halfBuckets);
+  // A 4.1 and a 4.5 both contribute to the 4.5 column. Describe the
+  // same ranges as the chart, including every tie for the highest count.
+  const ranges = halfBuckets.map((_, i) => `${fmt1(i / 2 + 0.1)}–${fmt1((i + 1) / 2)}`);
+  const peakRanges = ranges.filter((_, i) => halfBuckets[i] === maxHalf);
 
   const vsEveryone = useMemo(() => {
     const diffs: number[] = [];
@@ -84,7 +82,7 @@ export function HistoryScreen(_props: { device: Device }) {
       const info = albumRatings[r.albumId];
       if (info && info.count > 0) diffs.push(r.stars - info.avg);
     }
-    return diffs.length ? diffs.reduce((s, n) => s + n, 0) / diffs.length : 0;
+    return diffs.length ? diffs.reduce((s, n) => s + n, 0) / diffs.length : null;
   }, [myRatings, albumRatings]);
 
   const revisedRatings = useMemo(() => myRatings.filter((r) => r.previousStars != null), [myRatings]);
@@ -114,7 +112,7 @@ export function HistoryScreen(_props: { device: Device }) {
   const albumFor = (albumId: string) => liveAlbums[albumId] || albums.find((x) => x.id === albumId);
   const wallItem = (r: RatingRecord, key: string, sub: string | undefined, badge: string) => {
     const a = albumFor(r.albumId);
-    return { key, cover: a ? spotifyCovers[a.id] || a.cover : undefined, title: a?.title ?? r.albumId, artist: a?.artist, artistId: a?.artistId, sub, badge, onClick: () => openAlbum(r.albumId) };
+    return { key, fallbackLetter: a ? undefined : '?', cover: a ? spotifyCovers[a.id] || a.cover : undefined, title: a?.title ?? t(failedAlbumIds[r.albumId] ? 'album.metadataUnavailable' : 'album.loading'), artist: a?.artist, artistId: a?.artistId, sub, badge, onClick: () => openAlbum(r.albumId) };
   };
 
   const FILTERS: { key: Filter; label: string }[] = [
@@ -129,7 +127,6 @@ export function HistoryScreen(_props: { device: Device }) {
   const latest = [...myRatings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
   const latestAlbum = latest ? albumFor(latest.albumId) : undefined;
   const heroCover = latestAlbum ? spotifyCovers[latestAlbum.id] || latestAlbum.cover : undefined;
-  const material = useMediaSurface(heroCover, 300, state.activeScreen === 'history');
   if (!me) return null;
 
   return (
@@ -138,53 +135,51 @@ export function HistoryScreen(_props: { device: Device }) {
 
       {/* The whole history at a glance, over the latest rated cover. */}
       {myRatings.length > 0 && (
-        <div className="tile hh23 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined}>
+        <div className="tile hh23 t-material58 material60dark material60blur artwork71" style={blurStyle(state.activeScreen === 'history' ? heroCover : null, 300)}>
           <p className="hhn"><b>{myRatings.length}</b> {pluralForKey(language, myRatings.length, 'history.albumOne', 'history.albumFew', 'history.albumMany')}</p>
           <div className="st15">
             <div><b>{fmt1(avgScore)}</b><small>{t('profile.averageL')}</small></div>
-            <div><b>{`${vsEveryone >= 0 ? '+' : '−'}${fmt1(Math.abs(vsEveryone))}`}</b><small>{t('history.vsEveryoneCaption')}</small></div>
+            <div><b>{vsEveryone == null ? '–' : `${vsEveryone >= 0 ? '+' : '−'}${fmt1(Math.abs(vsEveryone))}`}</b><small>{t('history.vsEveryoneCaption')}</small></div>
             <div><b>{habits.reviewed}</b><small>{t('history.reviewedL')}</small></div>
           </div>
         </div>
       )}
 
-      {/* The moments: each card over its own blurred cover. */}
-      {highlights && (
-        <div className="sec">
-          <h2>{t('history.highlightsTitle')}</h2>
-          {/* The moments as cover cards, like every other shelf. */}
-          <CoverWall row items={[
-            wallItem(highlights.highest, 'hi', t('history.highestRated'), fmt1(highlights.highest.stars)),
-            wallItem(highlights.lowest, 'lo', t('history.lowestRated'), fmt1(highlights.lowest.stars)),
-            ...(highlights.changedMind ? [wallItem(highlights.changedMind, 'ch', t('history.changedMind'), `${fmt1(highlights.changedMind.previousStars!)}→${fmt1(highlights.changedMind.stars)}`)] : []),
-          ]} />
-        </div>
-      )}
+      <div className="history101">
+        {highlights && (
+          <div className="moments101">
+            <h2>{t('history.highlightsTitle')}</h2>
+            {/* The moments as cover cards, like every other shelf. */}
+            <CoverWall row items={[
+              wallItem(highlights.highest, 'hi', t('history.highestRated'), fmt1(highlights.highest.stars)),
+              wallItem(highlights.lowest, 'lo', t('history.lowestRated'), fmt1(highlights.lowest.stars)),
+              ...(highlights.changedMind ? [wallItem(highlights.changedMind, 'ch', t('history.changedMind'), `${fmt1(highlights.changedMind.previousStars!)}→${fmt1(highlights.changedMind.stars)}`)] : []),
+            ]} />
+          </div>
+        )}
 
-      <div className="sec two">
-        <div className="tile nt23">
+        <div className="tile nt23 frequency101">
           <h2>{t('history.scoreDistTitle')}</h2>
           {myRatings.length ? (
             <>
               {/* Half-star steps, the count over each bar. */}
-              <div className="hd23" role="img" aria-label={[t('album.ratingDistribution'), ...halfBuckets.map((n, i) => fmt1((i + 1) / 2) + ': ' + n)].join(', ')}>
+              <div className="hd23" role="img" aria-label={[t('album.ratingDistribution'), ...halfBuckets.map((n, i) => ranges[i] + ': ' + n)].join(', ')}>
                 {halfBuckets.map((n, i) => (
-                  <div key={i} className={n === maxHalf ? 'on' : ''}>
-                    <small>{n || ''}</small>
-                    <i style={{ height: `${Math.max(4, Math.round((n / maxHalf) * 100))}%` }} />
+                  <div key={i} title={ranges[i] + ': ' + n} className={n === maxHalf ? 'on' : ''}>
+                    <i style={{ height: `${(n / maxHalf) * 100}%` }}>{n > 0 && <small>{n}</small>}</i>
                     <span>{fmt1((i + 1) / 2)}</span>
                   </div>
                 ))}
               </div>
-              <p className="muted" style={{ marginTop: 12, fontSize: 14, fontWeight: 600 }}>{t('history.scoreDistCaption', { mode: fmt1(scoreMode) })}</p>
+              <p className="muted">{t('history.scoreDistCaption', { mode: peakRanges.join(', ') })}</p>
             </>
           ) : <p className="muted" style={{ marginTop: 10, fontSize: 14, fontWeight: 600 }}>{t('history.notEnoughForChart')}</p>}
         </div>
 
-        <div className="tile nt23">
+        <div className="tags101">
           <h2>{t('history.favouriteTags')}</h2>
           {habits.topTags.length ? (
-            <GenreFill items={habits.topTags.map(([id, count]) => ({ name: t(REVIEW_TAG_LABEL_KEY[id]), share: count / habits.topTags[0][1] }))} />
+            <GenreFill items={habits.topTags.map(([id, count]) => ({ name: t(REVIEW_TAG_LABEL_KEY[id]), label: count, share: count / habits.topTags[0][1] }))} />
           ) : <p className="muted" style={{ fontWeight: 600 }}>{t('history.noTagsYet')}</p>}
         </div>
       </div>

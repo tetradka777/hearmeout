@@ -227,14 +227,16 @@ export function RateScreen({ device: _device }: { device: Device }) {
           {a.tracklist.length > 0 && <PreviewButton tracks={trackQueue} index={curIdx >= 0 ? curIdx : 0} size={72} />}
           <button className="ib love" aria-label={t('share.button')} title={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>
         </div>
-        {me && <button className="btn ghost music36-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}</button>}
-        {/* Only the numbers there are (no row of dashes on an album nobody rated). */}
-        {(circleAvg || ratingInfo?.count) ? (
-          <Phrase parts={[
-            ...(circleAvg ? [[`★ ${fmt1(circleAvg.avg)}`, t('album.yourCircle')]] as [string, string][] : []),
-            ...(ratingInfo?.count ? [[`★ ${fmt1(ratingInfo.avg)}`, t('album.everyoneCount', { n: ratingInfo.count })]] as [string, string][] : []),
-          ]} />
-        ) : null}
+        <div className="albumMeta101">
+          {me && <button className="btn ghost music36-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}</button>}
+          {/* Only the numbers there are (no row of dashes on an album nobody rated). */}
+          {(circleAvg || ratingInfo?.count) ? (
+            <Phrase parts={[
+              ...(circleAvg ? [[`★ ${fmt1(circleAvg.avg)}`, t('album.yourCircle')]] as [string, string][] : []),
+              ...(ratingInfo?.count ? [[`★ ${fmt1(ratingInfo.avg)}`, t('album.everyoneCount', { n: ratingInfo.count })]] as [string, string][] : []),
+            ]} />
+          ) : null}
+        </div>
       </div>
 
       <div style={{ height: 1 }} ref={anchorRef} aria-hidden="true" />

@@ -356,7 +356,7 @@ export function DiscoverScreen(_props: { device: Device }) {
       {searching && showLive && <div className="results69">
         {users && people.length > 0 && <section>
           <h2>{t('discover.people')}</h2>
-          <div className="people69">{people.map(p => <PersonRow compact key={p.id} person={p} />)}</div>
+          <div className="people69" data-mixed={(filter === 'all' && (artistResults.length > 0 || albumResults.length > 0)) || undefined}>{people.map(p => <PersonRow compact key={p.id} person={p} />)}</div>
         </section>}
         {users && !currentPeople && <p role="status">{t('discover.people')} · {t('discover.searching')}</p>}
         {users && currentPeople?.results === null && <div role="status">{t('discover.people')} · {t('generic.loadError')} <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t('crash.retry')}</button></div>}
