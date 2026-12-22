@@ -51,6 +51,24 @@ test('invalidation and logout abort pending reads even when transport ignores ab
   assert.deepEqual(signals.map(signal => signal.aborted), [true, true]);
 });
 
+test('late responses cannot replace or evict the next account at the same URL', async t => {
+  const url = '/api/ratings/mine';
+  t.after(() => setJsonCacheOwner(null));
+  const pending: Array<(r: Response) => void> = [];
+  t.mock.method(globalThis, 'fetch', () => new Promise<Response>(resolve => pending.push(resolve)));
+  for (const late of [Response.json('previous'), new Response(null, { status: 403 })]) {
+    setJsonCacheOwner('first');
+    const previous = cachedJson(url);
+    setJsonCacheOwner('second');
+    const current = cachedJson(url);
+    pending.pop()!(Response.json('current'));
+    assert.equal(await current, 'current');
+    pending.pop()!(late);
+    assert.equal(await previous, null);
+    assert.equal(peekJson(url), 'current');
+  }
+});
+
 test('complete pages preserve order across old ceilings and reject overflow or partial failures', async () => {
   const page = (n: number) => async (from: number, to: number) => ({
     data: Array.from({ length: Math.max(0, Math.min(to + 1, n) - from) }, (_, i) => i + from),
@@ -60,8 +78,11 @@ test('complete pages preserve order across old ceilings and reject overflow or p
   assert.equal(result.error, null);
   assert.equal(result.rows.length, 150001);
   assert.equal(result.rows[150000], 150000);
+  // A correct total can still conceal a missing page replaced by a duplicate.
   let count = 0;
-  assert.equal(await visitCompletePages(page(500000), rows => { count += rows.length; }, 8), null);
+  assert.equal(await visitCompletePages(page(500000), rows => {
+    for (const id of rows) assert.equal(id, count++);
+  }, 8), null);
   assert.equal(count, 500000);
   assert.equal(await visitCompletePages(page(500001), () => {}, 8), 'history_too_large');
   const failed = await fetchCompleteRows(async (from, to) => from === 1000
