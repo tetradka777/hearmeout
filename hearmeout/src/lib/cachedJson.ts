@@ -7,49 +7,91 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 const FRESH_MS = 30000;
 const STORE_PREFIX = 'hmo-json-v1:';
 const OWNER_KEY = 'hmo-json-owner';
-type Entry = { at: number; data: unknown };
+type Entry = { at: number; data: unknown; bytes: number; expires: number };
 type ReadOptions = { force?: boolean; sensitive?: boolean; maxAgeMs?: number };
 const isDiaryUrl = (url: string) => /^\/api\/diary(?:\?|$)/.test(url);
-const isPrivateMusicUrl = (url: string) => isDiaryUrl(url) || /^\/api\/(?:album-swaps|concert-attendance)(?:\?|$)/.test(url);
+
 const mem = new Map<string, Entry>();
+// Budget retained responses, independently of freshness. The live identity
+// is a session sentinel used by refreshMe and is never displaced by a shelf.
+const MAX_ENTRIES = 192;
+const MAX_BYTES = 6 * 1024 * 1024;
+let bytes = 0;
+const controllers = new Map<string, AbortController>();
+function drop(url: string) {
+  bytes -= mem.get(url)?.bytes ?? 0;
+  mem.delete(url);
+}
+function cancel(url: string) {
+  controllers.get(url)?.abort();
+  controllers.delete(url);
+  inflight.delete(url);
+}
+function read(url: string) {
+  const item = mem.get(url);
+  if (!item) return;
+  if (item.expires <= Date.now()) { drop(url); return; }
+  mem.delete(url);
+  mem.set(url, item);
+  return item;
+}
+
 const inflight = new Map<string, Promise<unknown>>();
 const listeners = new Map<string, Set<(data: unknown) => void>>();
 let owner: string | null = null;
 let generation = 0;
 const ownerListeners = new Set<() => void>();
 const subscribeOwner = (fn: () => void) => { ownerListeners.add(fn); return () => { ownerListeners.delete(fn); }; };
-const ownerVersion = () => generation;
+export const ownerVersion = () => generation;
 const serverOwnerVersion = () => 0;
 export function setJsonCacheOwner(userId: string | null): void {
   if (owner === userId) return;
   generation++;
   mem.clear();
+  bytes = 0;
+  controllers.forEach(controller => controller.abort());
+  controllers.clear();
   inflight.clear();
   owner = userId;
   ownerListeners.forEach(fn => fn());
 }
 
 export function peekJson<T>(url: string): T | null {
-  return (mem.get(url)?.data as T | undefined) ?? null;
+  return (read(url)?.data as T | undefined) ?? null;
 }
 
 // How old the stored copy is (ms), or null without one.
 export function jsonAge(url: string): number | null {
-  const e = mem.get(url);
+  const e = read(url);
   return e ? Date.now() - e.at : null;
 }
 
 export function storeJson(url: string, data: unknown): void {
-  mem.set(url, { at: Date.now(), data });
+  drop(url);
+  const at = Date.now();
+  const identity = url === '/api/me';
+  const personal = /^\/api\/(users|stats|recap|diary|loved|later|reviews|rate-queue|friends|notifications|recommendations|album-swaps|concert-attendance|groups|feed|match|social|ratings)(?:[/?]|$)/.test(url);
+  const size = identity ? 0 : 2 * (url.length + (JSON.stringify(data)?.length ?? 0));
+  const expires = identity ? Infinity : at + (personal ? 5 * 60_000 : 3 * 3600_000);
+  if (size <= MAX_BYTES) {
+    mem.set(url, { at, data, bytes: size, expires });
+    bytes += size;
+    for (const [key, value] of mem) {
+      if (key !== '/api/me' && (value.expires <= at || bytes > MAX_BYTES || mem.size > MAX_ENTRIES)) drop(key);
+    }
+  }
   listeners.get(url)?.forEach((fn) => fn(data));
 }
 
 // Forget answers whose URL starts with this (after a change on the server).
 export function invalidateJson(prefix: string): void {
-  for (const url of [...mem.keys()]) if (url.startsWith(prefix)) mem.set(url, { ...mem.get(url)!, at: 0 });
-  // A page requested before diary CRUD must not become a fresh cache hit
-  // after that mutation, even if its mounted caller ignores the old result.
-  for (const url of [...inflight.keys()]) if (isPrivateMusicUrl(url) && url.startsWith(prefix)) inflight.delete(url);
+  for (const [url, entry] of mem) {
+    if (!url.startsWith(prefix)) continue;
+    if (url.startsWith('/api/users/') || isDiaryUrl(url) || url.startsWith('/api/recap')) drop(url);
+    else entry.at = 0;
+  }
+  // Reads started before a mutation must not restore stale results.
+  for (const url of inflight.keys()) if (url.startsWith(prefix)) cancel(url);
 }
 
 function evictDenied(url: string): void {
@@ -59,8 +101,8 @@ function evictDenied(url: string): void {
   const keys = new Set([...mem.keys(), ...inflight.keys(), ...listeners.keys(), url]);
   for (const key of keys) {
     if (key !== url && !(diaryUser && isDiaryUrl(key) && new URL(key, 'http://cache.local').searchParams.get('userId') === diaryUser)) continue;
-    mem.delete(key);
-    inflight.delete(key);
+    drop(key);
+    cancel(key);
     listeners.get(key)?.forEach((fn) => fn(null));
   }
 }
@@ -69,13 +111,16 @@ function evictDenied(url: string): void {
 // already out), otherwise a new request. Resolves to null on failure when
 // there's no copy at all.
 export function cachedJson<T>(url: string, opts: ReadOptions = {}): Promise<T | null> {
-  const hit = mem.get(url);
+  const hit = read(url);
   if (!opts.force && !opts.sensitive && hit && hit.at > 0 && Date.now() - hit.at < (opts.maxAgeMs ?? FRESH_MS)) return Promise.resolve(hit.data as T);
   const pending = inflight.get(url);
-  if (pending && !opts.force) return pending as Promise<T | null>;
+  if (pending && !opts.force && !opts.sensitive) return pending as Promise<T | null>;
   const requestGeneration = generation;
   let denied = false;
-  const p = fetch(url)
+  const controller = new AbortController();
+  controllers.get(url)?.abort();
+  controllers.set(url, controller);
+  const p = fetch(url, { signal: controller.signal })
     .then((r) => { denied = r.status === 401 || r.status === 403; return r.ok ? (r.json() as Promise<T>) : null; })
     .catch(() => null)
     .then((v) => {
@@ -84,13 +129,14 @@ export function cachedJson<T>(url: string, opts: ReadOptions = {}): Promise<T | 
       if (requestGeneration !== generation) return null;
       // A forced refresh can finish first. An older answer must not
       // overwrite it or remove the request newer callers are sharing.
-      if (inflight.get(url) !== p) return opts.sensitive ? null : (mem.get(url)?.data as T | undefined) ?? null;
+      if (inflight.get(url) !== p) return opts.sensitive ? null : (read(url)?.data as T | undefined) ?? null;
       inflight.delete(url);
-      if (opts.sensitive && denied) {
+      controllers.delete(url);
+      if (denied) {
         evictDenied(url);
         return null;
       }
-      if (v == null) return opts.sensitive ? null : (mem.get(url)?.data as T | undefined) ?? null;
+      if (v == null) return opts.sensitive ? null : (read(url)?.data as T | undefined) ?? null;
       storeJson(url, v);
       return v;
     });

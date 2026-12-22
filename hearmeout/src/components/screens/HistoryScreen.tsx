@@ -115,7 +115,10 @@ export function HistoryScreen(_props: { device: Device }) {
 
   const latestAlbum = latest ? albumFor(latest.albumId) : undefined;
   const heroCover = latestAlbum ? spotifyCovers[latestAlbum.id] || latestAlbum.cover : undefined;
-  if (!me) return null;
+  // Keep the filters, sort and search state alive. A large hidden grid has
+  // thousands of nodes and image observers but no local draft or row state.
+  // Restore it synchronously so ScrollMemory can position the incoming page.
+  if (!me || (state.activeScreen !== 'history' && myRatings.length > 64)) return null;
 
   return (
     <>

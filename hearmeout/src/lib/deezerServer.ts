@@ -24,7 +24,7 @@ async function slot(): Promise<void> {
 // Deezer answers a quota error with HTTP 200 and { error: { code: 4 } }.
 export async function deezerGet<T>(path: string): Promise<T> {
   await slot();
-  const res = await fetch(`https://api.deezer.com${path}`);
+  const res = await fetch(`https://api.deezer.com${path}`, { signal: AbortSignal.timeout(12_000) });
   if (res.status === 429) throw new RateLimitError(5);
   if (!res.ok) throw new Error(`Deezer request failed (${path}): ${res.status}`);
   const data = await res.json();

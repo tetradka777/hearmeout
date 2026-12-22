@@ -455,8 +455,24 @@ function HomeReviews() {
 }
 
 export function HomeScreen({ device }: { device: Device }) {
+  const dayRow = useRef<HTMLDivElement>(null);
+  const [dayReady, setDayReady] = useState(false);
   const [section, setSection] = useState<HomeSection>('latest');
   const { t, me, ensureRecap, recapCache, state } = useApp();
+  const latestVisible = !!me && state.activeScreen === 'catalog' && section === 'latest';
+  useEffect(() => {
+    const row = dayRow.current;
+    if (!row || dayReady || !latestVisible) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const timer = setTimeout(() => setDayReady(true), 0);
+      return () => clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) setDayReady(true);
+    }, { rootMargin: '480px' });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [latestVisible, dayReady]);
   const tabsRef = useTabRail<HTMLElement>(section, !!me && state.activeScreen === 'catalog');
   const sectionScroll = useRef(new Map<HomeSection, number>());
   const changingSection = useRef(false);
@@ -532,12 +548,12 @@ export function HomeScreen({ device }: { device: Device }) {
       <FriendsList />
       <ChristmasSection />
 
-      <div className="sec two home29two">
-        <DayTile />
+      <div ref={dayRow} className="sec two home29two">
+        {dayReady && <DayTile />}
         <RateTile />
       </div>
 
-      <FriendsPicksCard />
+      {dayReady && <FriendsPicksCard />}
       <OnRepeatSection friends />
       <TrendingSection />
       <DeferredSection screen="catalog">

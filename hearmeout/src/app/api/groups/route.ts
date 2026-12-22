@@ -1,9 +1,10 @@
+import { groupActivity } from '@/lib/groupActivity';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
 import { handleIlikePattern } from '@/lib/slug';
 import { isFriendOf } from '@/lib/userProfile';
-import { fetchAllRows } from '@/lib/supabasePaginate';
+import { fetchCompleteRows, visitCompletePages } from '@/lib/supabasePaginate';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 import { readGroupCovers } from '@/lib/groupCover';
 import type { GroupSummary } from '@/lib/types';
@@ -18,11 +19,13 @@ export async function GET() {
   const groupIds = (memberships || []).map((m) => m.group_id as string);
   if (!groupIds.length) return NextResponse.json([]);
 
-  const [{ data: groups }, { data: allMembers }] = await Promise.all([
+  const [{ data: groups }, memberPage] = await Promise.all([
     admin.from('groups').select('id, name, created_at').in('id', groupIds),
-    admin.from('group_members').select('group_id, user_id').in('group_id', groupIds),
+    fetchCompleteRows((from, to) => admin.from('group_members').select('group_id, user_id').in('group_id', groupIds).order('group_id').order('user_id').range(from, to)),
   ]);
 
+  if (memberPage.error) return NextResponse.json({ error: 'request_failed' }, { status: 503 });
+  const allMembers = memberPage.rows;
   const allMemberIds = [...new Set((allMembers || []).map((m) => m.user_id as string))];
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   // vGroups() list cards show the member avatar row and "Listened most this
@@ -34,43 +37,40 @@ export async function GET() {
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const now = new Date();
   const monthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-  const [{ data: users }, { rows: weekEvents }, { rows: monthRatings }, { data: votes }, privacy, covers] = await Promise.all([
+  const hoursByUser = new Map<string, number>();
+  const [{ data: users }, weekError, ratingsPage, { data: votes }, privacy, covers] = await Promise.all([
     admin.from('users').select('id, name, handle, avatar_url').in('id', allMemberIds),
-    fetchAllRows((f, t) => admin.from('listening_events').select('user_id, duration_ms').in('user_id', allMemberIds).gte('played_at', since).order('id').range(f, t)),
-    fetchAllRows((f, t) => admin.from('ratings').select('user_id, album_id, stars, created_at, is_private').in('user_id', allMemberIds).gte('created_at', monthAgo).order('id').range(f, t)),
+    visitCompletePages((f, t) => admin.from('listening_events').select('user_id, duration_ms').in('user_id', allMemberIds).gte('played_at', since).order('id').range(f, t), page => {
+      for (const event of page) {
+        const id = event.user_id as string;
+        hoursByUser.set(id, (hoursByUser.get(id) || 0) + (event.duration_ms || 0));
+      }
+    }, 3),
+    fetchCompleteRows((f, t) => admin.from('ratings').select('user_id, album_id, stars, created_at, is_private').in('user_id', allMemberIds).gte('created_at', monthAgo).order('id').range(f, t)),
     admin.from('group_votes').select('group_id, candidate_id').in('group_id', groupIds).eq('month_key', monthKey),
     fetchPrivacy(admin, allMemberIds),
     readGroupCovers(admin, groupIds),
   ]);
+  if (weekError || ratingsPage.error) return NextResponse.json({ error: 'request_failed' }, { status: 503 });
+  const monthRatings = ratingsPage.rows;
   // Ratings others may see: not "keep private", and the person's "ratings
   // visible to friends" switch on (your own always count).
   const visibleRatings = (monthRatings || []).filter((r) => !r.is_private && (r.user_id === userId || (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible));
   const userById = new Map((users || []).map((u) => [u.id as string, { id: u.id as string, name: u.name as string, handle: u.handle as string, avatarUrl: u.avatar_url as string | null }]));
-  const hoursByUser = new Map<string, number>();
-  for (const e of weekEvents || []) {
-    const k = e.user_id as string;
-    hoursByUser.set(k, (hoursByUser.get(k) || 0) + (e.duration_ms || 0));
-  }
-
+  const activity = groupActivity(monthRatings, visibleRatings, since);
   const summaries: GroupSummary[] = [];
   for (const g of groups || []) {
     const memberIds = (allMembers || []).filter((m) => m.group_id === g.id).map((m) => m.user_id as string);
-    // Ratings this week, from the month's rows already read (was one count
-    // query per group, one after another).
-    const memberSet = new Set(memberIds);
-    const count = (monthRatings || []).filter((r) => memberSet.has(r.user_id as string) && (r.created_at as string) >= since).length;
+    const { count, coverAlbumIds, recent: recentRows } = activity(memberIds);
     const members = memberIds.map((id) => userById.get(id)).filter((u): u is NonNullable<typeof u> => !!u);
     const ranked = members
       .map((user) => ({ user, hours: Math.round(((hoursByUser.get(user.id) || 0) / 3600000) * 10) / 10 }))
       .sort((a, b) => b.hours - a.hours);
     const topListener = ranked.length && ranked[0].hours > 0 ? ranked[0] : null;
-    const ratings = visibleRatings.filter((r) => memberSet.has(r.user_id as string));
-    const coverAlbumIds = [...ratings].sort((a, b) => Number(b.stars) - Number(a.stars))
-      .map((r) => r.album_id as string).filter((id, i, all) => all.indexOf(id) === i).slice(0, 3);
     const tally = new Map<string, number>();
     for (const v of votes || []) if (v.group_id === g.id) tally.set(v.candidate_id as string, (tally.get(v.candidate_id as string) || 0) + 1);
     const leadingVote = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-    const recent = [...ratings].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 2)
+    const recent = recentRows
       .map((r) => ({ user: userById.get(r.user_id as string)!, albumId: r.album_id as string, stars: Number(r.stars), at: r.created_at as string }))
       .filter((r) => !!r.user);
     const hoursWeek = Math.round(ranked.reduce((s, x) => s + x.hours, 0));

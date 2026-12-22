@@ -4,7 +4,7 @@ import { percentageShares } from '@/lib/designMetrics';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
-import { fetchAllRows } from '@/lib/supabasePaginate';
+import { fetchCompleteRows, visitCompletePages } from '@/lib/supabasePaginate';
 import { canViewProfileData } from '@/lib/userProfile';
 import type { StatsCalendarDay, StatsData, StatsPeriodType, StatsSeasonChip, StatsSeasonKey } from '@/lib/types';
 import type { WeekStart } from '@/lib/palettes';
@@ -78,16 +78,18 @@ const FIRST_SEEN_TTL_MS = 30 * 60 * 1000;
 const firstSeen = firstPlayCache(FIRST_SEEN_TTL_MS, 64);
 async function firstSeenFor(admin: ReturnType<typeof supabaseAdmin>, userId: string): Promise<Map<string, number>> {
   return firstSeen(userId, async () => {
-    const { rows, error } = await fetchAllRows<{ artist: string | null; artist_id: string | null; played_at: string }>((from, to) =>
-      admin.from('listening_events').select('artist, artist_id, played_at').eq('user_id', userId).order('played_at', { ascending: true }).order('id', { ascending: true }).range(from, to),
-      50000, 6
-    );
     const map = new Map<string, number>();
-    for (const r of rows) {
-      const k = r.artist_id || r.artist || '';
-      if (k && !map.has(k)) map.set(k, new Date(r.played_at).getTime());
-    }
-    return { map, complete: !error };
+    const error = await visitCompletePages<{ artist: string | null; artist_id: string | null; played_at: string }>((from, to) =>
+      admin.from('listening_events').select('artist, artist_id, played_at').eq('user_id', userId).order('played_at', { ascending: true }).order('id', { ascending: true }).range(from, to),
+      rows => {
+        for (const r of rows) {
+          const k = r.artist_id || r.artist || '';
+          if (k && !map.has(k)) map.set(k, new Date(r.played_at).getTime());
+        }
+      }, 6
+    );
+    if (error) throw new Error(error);
+    return { map, complete: true };
   });
 }
 
@@ -178,8 +180,8 @@ export async function GET(request: NextRequest) {
   // per period. "New artist" needs each artist's first play ever, which
   // comes from a per-user map kept for a while (firstSeenFor).
   const windowStart = prevRange && prevRange.start < range.start ? prevRange.start : range.start;
-  const [{ rows: all, error }, { data: ratings }, firstSeen, { data: latest }] = await Promise.all([
-    fetchAllRows<Row>((from, to) =>
+  const [{ rows: all, error }, ratingsResult, firstSeen, { data: latest }] = await Promise.all([
+    fetchCompleteRows<Row>((from, to) =>
       admin
         .from('listening_events')
         .select('artist, artist_id, album_id, album, cover_url, genre, duration_ms, played_at')
@@ -189,16 +191,16 @@ export async function GET(request: NextRequest) {
         .order('played_at', { ascending: true })
         .order('id', { ascending: true })
         .range(from, to),
-      50000, 6
+      6
     ),
-    admin.from('ratings').select('stars').eq('user_id', targetUserId),
-    firstSeenFor(admin, targetUserId),
+    fetchCompleteRows<{ stars: number }>((f, t) => admin.from('ratings').select('stars').eq('user_id', targetUserId).order('id').range(f, t), 3),
+    firstSeenFor(admin, targetUserId).catch(() => null),
     // "Recently played" is the latest plays whatever the period (on a
     // Monday the new week is still empty).
     admin.from('listening_events').select('track_id, track_title, artist, album_id, album, cover_url, played_at')
       .eq('user_id', targetUserId).order('played_at', { ascending: false }).limit(8),
   ]);
-  if (error) return NextResponse.json({ error }, { status: 500 });
+  if (error || ratingsResult.error || !firstSeen) return NextResponse.json({ error: 'stats_unavailable' }, { status: 503 });
 
   const { inRange, hourCounts, artists, listenedMs, prevMs } = statsWindow(all, range, prevRange, Date.now());
   const artistKey = (r: Row) => r.artist_id || r.artist || '';
@@ -212,7 +214,7 @@ export async function GET(request: NextRequest) {
   // i.e. in this period.
   const newArtistCount = [...artists].filter((k) => (firstSeen.get(k) ?? Infinity) >= range.start.getTime()).length;
 
-  const ratingsList = ratings || [];
+  const ratingsList = ratingsResult.rows;
   const avgRating = ratingsList.length ? Math.round((ratingsList.reduce((s, r) => s + Number(r.stars), 0) / ratingsList.length) * 10) / 10 : 0;
 
   const peakHour = inRange.length ? hourCounts.indexOf(Math.max(...hourCounts)) : null;

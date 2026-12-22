@@ -79,12 +79,16 @@ export function spotifyBlocked(): boolean {
 
 async function spotifyFetch(input: string | URL, init?: RequestInit): Promise<Response> {
   await slot();
-  let res = await fetch(input, init);
+  const send = () => {
+    const timeout = AbortSignal.timeout(12_000);
+    return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout });
+  };
+  let res = await send();
   if (res.status === 429) {
     const wait = retryAfterSeconds(res, 30);
     if (wait > 2) throw block(res, String(input));
     await new Promise((r) => setTimeout(r, wait * 1000));
-    res = await fetch(input, init);
+    res = await send();
     if (res.status === 429) throw block(res, String(input));
   }
   return res;

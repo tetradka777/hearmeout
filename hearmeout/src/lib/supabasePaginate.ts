@@ -38,3 +38,40 @@ export async function fetchAllRows<T>(
   }
   return { rows, error: null };
 }
+
+// Full-result consumers may never silently publish a prefix. Keep the
+// existing bounded helper for callers explicitly requesting a sample.
+// Stable ordering (including a unique tie breaker) is required.
+type QueryPage<T> = (from: number, to: number) => PromiseLike<{
+  data: T[] | null; error: { message: string } | null;
+}>;
+
+export async function visitCompletePages<T>(
+  query: QueryPage<T>, consume: (rows: T[]) => void, parallel = 1,
+): Promise<string | null> {
+  const ceiling = 500_000;
+  const width = Math.max(1, Math.min(8, Math.floor(parallel) || 1));
+  let offset = 0;
+  while (offset < ceiling) {
+    const count = offset === 0 ? 1 : Math.min(width, (ceiling - offset) / PAGE_SIZE);
+    const pages = await Promise.all(Array.from({ length: count }, (_, i) => {
+      const start = offset + i * PAGE_SIZE;
+      return query(start, start + PAGE_SIZE - 1);
+    }));
+    for (const { data, error } of pages) {
+      if (error || !data) return 'page_failed';
+      consume(data);
+      if (data.length < PAGE_SIZE) return null;
+      offset += PAGE_SIZE;
+    }
+  }
+  const probe = await query(ceiling, ceiling);
+  if (probe.error || !probe.data) return 'page_failed';
+  return probe.data.length ? 'history_too_large' : null;
+}
+
+export async function fetchCompleteRows<T>(query: QueryPage<T>, parallel = 1) {
+  const rows: T[] = [];
+  const error = await visitCompletePages(query, page => { rows.push(...page); }, parallel);
+  return { rows: error ? [] : rows, error };
+}

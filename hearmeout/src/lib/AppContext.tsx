@@ -10,7 +10,7 @@ import { ALBUMS } from './data';
 import { pickLanguage, translate, type Language, type TranslationKey } from './i18n';
 import { useLoadedLanguage } from './useLoadedLanguage';
 import { clearStatsCache } from './statsClientCache';
-import { cachedJson, jsonAge, peekJson, setJsonCacheOwner, storeJson } from './cachedJson';
+import { cachedJson, invalidateJson, ownerVersion, jsonAge, peekJson, setJsonCacheOwner, storeJson } from './cachedJson';
 import { laterRemindReady, openLaterReminder } from './laterRemind';
 import { storeAlbums, storedAlbums } from './albumStore';
 import { listeningDayLabel } from './homePresentation';
@@ -346,6 +346,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Albums already fetched (this visit or kept from an earlier one): never asked again.
   const [initialAlbumIds] = useState(() => new Set(Object.keys(fetchedAlbums)));
   const knownAlbumIds = useRef(initialAlbumIds);
+  const recapVersion = useRef(0);
   const requestedRecapKeys = useRef<Set<string>>(new Set());
   // <html lang> as the server set it from Accept-Language, read before the
   // effect below starts mirroring the interface language into it.
@@ -401,6 +402,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setNotifications({ items: [], unread: 0 });
         setRecapCache({});
         setRecapLocked({});
+        recapVersion.current++;
         requestedRecapKeys.current.clear();
         clearStatsCache();
       }
@@ -855,10 +857,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       : '';
     const url = `/api/recap?period=${period}&userId=${targetId}${seasonQS}${weekQS}${dayQS}&tz=${new Date().getTimezoneOffset()}`;
     // The stored copy shows at once; the request below refreshes it.
-    const stored = peekJson<RecapData>(url);
+    const account = ownerVersion();
+    const epoch = recapVersion.current;
+    const current = () => account === ownerVersion() && epoch === recapVersion.current;
+    const stored = targetId === me?.id ? peekJson<RecapData>(url) : null;
     if (stored) setRecapCache((s) => ({ ...s, [key]: stored }));
     fetch(url)
       .then((res) => {
+        if (!current()) return null;
         // A friend's recap is just another view into their listening data
         // (same friends-only boundary as their profile) — vRecap() in the
         // prototype has a dedicated locked state for this, not an endless
@@ -867,10 +873,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return res.ok ? res.json() : null;
       })
       .then((data: RecapData | null) => {
+        if (!current()) return;
         if (data) { storeJson(url, data); setRecapCache((s) => ({ ...s, [key]: data })); }
         else requestedRecapKeys.current.delete(requestKey);
       })
-      .catch(() => requestedRecapKeys.current.delete(requestKey));
+      .catch(() => { if (current()) requestedRecapKeys.current.delete(requestKey); });
   }, [me]);
 
   // Posting/saving-privately never navigates away (the prototype's own
@@ -888,6 +895,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast(t('toast.ratingSaveFailed'));
       return false;
     }
+    for (const prefix of ['/api/reviews/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
     await Promise.all([refreshMyRatings(), refreshAlbumRatings(), refreshMe()]);
     setReviewsVersion((v) => v + 1);
     // Rating an album removes it from Listen later (spec 13.20 rule 2) —
@@ -915,6 +923,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     const res = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: trimmed }) });
     if (!res.ok) { showToast(t('profile.nameSaveFailed')); return false; }
+    invalidateJson('/api/users/');
     await refreshMe();
     showToast(t('profile.nameSaved'));
     return true;
@@ -932,6 +941,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast(data?.error === 'handle_taken' ? t('profile.handleTaken') : t('profile.handleSaveFailed'));
       return false;
     }
+    invalidateJson('/api/users/');
     await refreshMe();
     showToast(t('profile.handleSaved'));
     return true;
@@ -940,12 +950,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateAvatar = useCallback(async (dataUrl: string) => {
     const response = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatarUrl: dataUrl }) }).catch(() => null);
     if (!response?.ok) return false;
+    invalidateJson('/api/users/');
     await refreshMe();
     return true;
   }, [refreshMe]);
 
   const updateBanner = useCallback(async (dataUrl: string) => {
     await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bannerUrl: dataUrl }) });
+    invalidateJson('/api/users/');
     await refreshMe();
   }, [refreshMe]);
 
@@ -972,7 +984,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateOpenProfile = useCallback(async (isOpenProfile: boolean) => {
     setMe((prev) => (prev ? { ...prev, isOpenProfile } : prev));
-    await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isOpenProfile }) });
+    const result = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isOpenProfile }) });
+    if (result.ok) invalidateJson('/api/users/');
   }, []);
 
   const updateAppearance = useCallback(async (updates: Partial<{
@@ -980,7 +993,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     timeFormat: TimeFormat; weekStart: WeekStart;
   }>) => {
     setMe((prev) => (prev ? { ...prev, ...updates } : prev));
-    await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
+    const result = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
+    if (result.ok) invalidateJson('/api/users/');
   }, []);
 
   const updatePrivacy = useCallback(async (updates: Partial<{
@@ -988,7 +1002,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     notifyReleasesMine: boolean; notifyReleasesPopular: boolean;
   }>) => {
     setMe((prev) => (prev ? { ...prev, ...updates } : prev));
-    await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
+    const result = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
+    if (result.ok) invalidateJson('/api/users/');
   }, []);
 
   // Profile top 4 by hand (null = automatic). True when it was saved.
@@ -1072,12 +1087,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     const { imported } = await res.json();
     showToast(imported > 0 ? t('toast.syncedTracks', { count: imported }) : t('toast.syncNoNew'));
+    invalidateJson('/api/stats');
+    invalidateJson('/api/recap');
+    recapVersion.current++;
     requestedRecapKeys.current.clear();
     setRecapCache({});
-    clearStatsCache();
   }, [showToast, t]);
 
   const onSpotifyConnected = useCallback(async () => {
+    invalidateJson('/api/stats');
+    invalidateJson('/api/recap');
+    recapVersion.current++;
     requestedRecapKeys.current.clear();
     setRecapCache({});
     await refreshMe();
@@ -1095,6 +1115,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return null;
     }
     const result = await res.json();
+    invalidateJson('/api/stats');
+    invalidateJson('/api/recap');
+    recapVersion.current++;
     requestedRecapKeys.current.clear();
     setRecapCache({});
     await refreshMe();
@@ -1206,6 +1229,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         : s.currentArtist,
     }));
+    const account = ownerVersion();
+    const requestId = account + ':' + id;
     const stored = peekJson<ArtistData>(storeKey);
     if (stored) apply(stored);
     // A copy under a minute old needs no request at all.
@@ -1216,23 +1241,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       // The same artist asked for again while its request is out (restoring
       // from the URL can call this several times) shares that request.
-      let req = artistRequests.get(id);
+      let req = artistRequests.get(requestId);
       if (!req) {
         req = fetch(`${storeKey}${knownName ? `?name=${encodeURIComponent(knownName)}` : ''}`)
           .then(async (res) => {
             if (!res.ok) throw new Error(res.status === 503 ? 'rate_limited' : String(res.status));
             return await res.json() as ArtistData;
           })
-          .finally(() => { artistRequests.delete(id); });
-        artistRequests.set(id, req);
+          .finally(() => { artistRequests.delete(requestId); });
+        artistRequests.set(requestId, req);
       }
       const data = await req as ArtistData;
+      if (account !== ownerVersion()) return;
       // A partial page (Spotify busy) doesn't replace a full copy.
       if (!(data.limited && stored)) apply(data);
       if (!data.limited) storeJson(storeKey, data);
       if (stateRef.current.activeScreen === 'artist' && stateRef.current.currentArtist?.id === id) replaceScreenHistory({ activeScreen: 'artist', artistId: id, artistName: data.name, artistSource: 'spotify', fanClubId: club ? id : undefined });
     } catch (err) {
-      if (stored) return;
+      if (account !== ownerVersion() || stored) return;
       const message = err instanceof Error && err.message === 'rate_limited' ? t('artist.rateLimited') : t('artist.loadError');
       setState((s) => ({
         ...s,

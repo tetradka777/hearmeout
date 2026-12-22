@@ -4,7 +4,7 @@ import { rankRecapAlbums } from '@/lib/designMetrics';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
-import { fetchAllRows } from '@/lib/supabasePaginate';
+import { fetchCompleteRows, visitCompletePages } from '@/lib/supabasePaginate';
 import { canViewProfileData } from '@/lib/userProfile';
 import type { RecapData, RecapPeriod } from '@/lib/types';
 import { parseSeasonKey, seasonBounds } from '@/lib/seasons';
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
   // rows once a range held more than that, regardless of period length —
   // and ordering by recency (added alongside this) makes them genuinely
   // diverge instead of coincidentally overlapping.
-  const { rows, error } = await fetchAllRows<Row>((from, to) => {
+  const { rows, error } = await fetchCompleteRows<Row>((from, to) => {
     let q = admin
       .from('listening_events')
       .select('track_id, track_title, artist, artist_id, album_id, album, cover_url, genre, duration_ms, release_year, played_at')
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
     if (until) q = q.lt('played_at', until);
     return q.order('played_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
   // A whole year of plays is a lot more rows than a week.
-  }, period === 'year' ? 150000 : 50000, period === 'year' ? 8 : 6);
+  }, period === 'year' ? 8 : 6);
   if (error) return NextResponse.json({ error }, { status: 500 });
   const listeningMs = rows.reduce((s, r) => s + (r.duration_ms || 0), 0);
   const minutes = Math.round(listeningMs / 60000);
@@ -158,25 +158,26 @@ export async function GET(request: NextRequest) {
   // Story-card numbers (spec 3.12 / 6.12): new artists, average score and
   // awards for the same window.
   const artistIds = [...new Set(rows.map((r) => r.artist_id).filter((x): x is string => !!x))];
-  const [{ rows: priorRows }, { data: periodRatings }, awards] = await Promise.all([
+  const heardBefore = new Set<string>();
+  const [priorError, periodRatings, awards] = await Promise.all([
     artistIds.length
-      ? fetchAllRows<{ artist_id: string | null }>((from, to) => {
+      ? visitCompletePages<{ artist_id: string | null }>((from, to) => {
           let prior = admin.from('listening_events').select('artist_id').eq('user_id', targetUserId).lt('played_at', since);
           // A truncated IN list makes every artist after #300 appear new.
           if (artistIds.length <= 200) prior = prior.in('artist_id', artistIds);
           return prior.order('id').range(from, to);
-        }, 150000, 6)
-      : Promise.resolve({ rows: [] as { artist_id: string | null }[], error: null }),
-    (() => {
+        }, page => { for (const row of page) if (row.artist_id) heardBefore.add(row.artist_id); }, 6)
+      : Promise.resolve(null),
+    fetchCompleteRows<{ stars: number; is_private: boolean }>((from, to) => {
       let q = admin.from('ratings').select('stars, is_private').eq('user_id', targetUserId).gte('created_at', since);
       if (until) q = q.lt('created_at', until);
-      return q;
-    })(),
+      return q.order('id').range(from, to);
+    }, 3),
     circleAwards(admin, targetUserId, since, until),
   ]);
-  const heardBefore = new Set(priorRows.map((r) => r.artist_id));
+  if (priorError || periodRatings.error || !awards) return NextResponse.json({ error: 'recap_unavailable' }, { status: 503 });
   const newArtists = artistIds.filter((id) => !heardBefore.has(id)).length;
-  const visibleRatings = (periodRatings || []).filter((r) => targetUserId === viewerId || !r.is_private);
+  const visibleRatings = periodRatings.rows.filter((r) => targetUserId === viewerId || !r.is_private);
   const avgScore = visibleRatings.length ? Math.round((visibleRatings.reduce((s, r) => s + Number(r.stars), 0) / visibleRatings.length) * 10) / 10 : null;
 
   const annual = period === 'year' ? yearHighlights(rows, Number(labelRange.start.slice(0, 4)), shiftMs) : undefined;
@@ -195,7 +196,8 @@ export async function GET(request: NextRequest) {
     topAlbums: rankedAlbums, topArtists, topSongs, topGenres, minutes, listeningMs, uniqueArtists, trackCount: rows.length,
     newArtists, avgScore, awards, range: labelRange, daily,
   };
-  if (RECAP_MEMO.size > 500) for (const [k, v] of RECAP_MEMO) if (Date.now() - v.at > MEMO_TTL_MS) RECAP_MEMO.delete(k);
+  RECAP_MEMO.delete(memoKey);
+  if (RECAP_MEMO.size >= 500) RECAP_MEMO.delete(RECAP_MEMO.keys().next().value!);
   RECAP_MEMO.set(memoKey, { at: Date.now(), body: recap });
   return NextResponse.json(recap);
 }
@@ -203,10 +205,14 @@ export async function GET(request: NextRequest) {
 // Awards (lib/monthAwards.ts) this person won in the window, among their own
 // circle — themself plus their friends. Same rules as the friend profile's
 // Awards tile, just over the recap's period instead of the calendar month.
-async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: string, since: string, until: string | null): Promise<string[]> {
-  const { data: friendRows } = await admin.from('friendships').select('friend:friend_id(id, name, handle, avatar_url)').eq('user_id', userId);
-  const { data: self } = await admin.from('users').select('id, name, handle, avatar_url').eq('id', userId).maybeSingle();
-  if (!self) return [];
+async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: string, since: string, until: string | null): Promise<string[] | null> {
+  const [friends, viewer] = await Promise.all([
+    fetchCompleteRows((from, to) => admin.from('friendships').select('friend:friend_id(id, name, handle, avatar_url)').eq('user_id', userId).order('friend_id').range(from, to)),
+    admin.from('users').select('id, name, handle, avatar_url').eq('id', userId).maybeSingle(),
+  ]);
+  const self = viewer.data;
+  if (!self || friends.error) return null;
+  const friendRows = friends.rows;
   const circle: ApiUser[] = [{ id: self.id, name: self.name, handle: self.handle, avatarUrl: self.avatar_url }];
   for (const row of friendRows || []) {
     const f = row.friend as unknown as { id: string; name: string; handle: string; avatar_url: string | null } | null;
@@ -222,10 +228,13 @@ async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: str
     const q = admin.from('ratings').select('user_id, stars').in('user_id', ids).gte('created_at', since);
     return until ? q.lt('created_at', until) : q;
   };
-  const [{ rows: events }, { rows: ratings }] = await Promise.all([
-    fetchAllRows((f, t) => ev().order('id').range(f, t), 50000, 6),
-    fetchAllRows((f, t) => rt().order('id').range(f, t), 50000, 6),
+  const [plays, scores] = await Promise.all([
+    fetchCompleteRows((f, t) => ev().order('id').range(f, t), 6),
+    fetchCompleteRows((f, t) => rt().order('id').range(f, t), 6),
   ]);
+  if (plays.error || scores.error) return null;
+  const events = plays.rows;
+  const ratings = scores.rows;
   return computeMonthAwards(
     (events || []) as AwardEvent[],
     (ratings || []) as { user_id: string; stars: number }[],
