@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { useScopedState } from '@/lib/useScopedState';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -58,7 +59,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
   const panelId = useId();
   const {
     state, t, albums, liveAlbums, failedAlbumIds, albumRatings, myRatings, spotifyCovers,
-    reviewsVersion, ensureLiveAlbum, lovedItems, toggleLoved, laterItems, toggleLaterAlbum, toggleLaterTrack, me,
+    reviewsVersion, ensureLiveAlbum, lovedItems, lovePending, toggleLoved, laterItems, toggleLaterAlbum, toggleLaterTrack, me,
     setRatingValue, publishRating, showToast, viewHistory, openDiary,
   } = useApp();
   const { playQueue, currentTrack, playing } = usePlayer();
@@ -141,6 +142,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   if (!a) {
     const failed = !!failedAlbumIds[state.currentAlbumId];
+    if (!failed) return <>{chips}<Loading shape="detail" /></>;
     return <>{chips}<div className="tile empty"><p>{failed ? t('album.loadError') : t('album.loading')}</p>{failed && <button className="btn" onClick={() => ensureLiveAlbum(state.currentAlbumId)}>{t('crash.retry')}</button>}</div></>;
   }
 
@@ -221,7 +223,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
           <button className={`ib love later${savedForLater ? ' on' : ''}`} aria-pressed={savedForLater} aria-label={savedForLater ? t('album.savedForLater') : t('album.listenLater')} title={savedForLater ? t('album.savedForLater') : t('album.listenLater')} onClick={() => toggleLaterAlbum(a.id, a.title, a.artist, cover || null)}>
             <BookmarkIcon />
           </button>
-          <button className={`ib love${albumLoved ? ' on' : ''}`} aria-pressed={albumLoved} aria-label={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} title={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} onClick={() => toggleLoved('album', a.title, a.artist, a.spotifyId ?? null, spotifyCovers[a.id] || a.cover || null)}>
+          <button className={`ib love${albumLoved ? ' on' : ''}`} aria-pressed={albumLoved} aria-label={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} title={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} aria-busy={lovePending('album', a.title, a.artist)} onClick={() => toggleLoved('album', a.title, a.artist, a.spotifyId ?? null, spotifyCovers[a.id] || a.cover || null)}>
             <HeartIcon />
           </button>
           {a.tracklist.length > 0 && <PreviewButton tracks={trackQueue} index={curIdx >= 0 ? curIdx : 0} size={72} />}

@@ -1,5 +1,7 @@
 'use client';
 
+import { QuickScore } from '../QuickScore';
+import { Loading } from '../ui/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import { ratingHistory } from '@/lib/ratingHistory';
 import { fmt1 } from '@/lib/numberFormat';
@@ -21,7 +23,7 @@ function monthKey(iso: string) {
 }
 
 export function HistoryScreen(_props: { device: Device }) {
-  const { state, t, language, me, albums, liveAlbums, spotifyCovers, failedAlbumIds, myRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
+  const { state, t, language, me, albums, liveAlbums, spotifyCovers, failedAlbumIds, myRatings, ratingsStatus, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('newest');
 
@@ -102,7 +104,7 @@ export function HistoryScreen(_props: { device: Device }) {
   const albumFor = (albumId: string) => liveAlbums[albumId] || albums.find((x) => x.id === albumId);
   const wallItem = (r: RatingRecord, key: string, sub: string | undefined, badge: string) => {
     const a = albumFor(r.albumId);
-    return { key, fallbackLetter: a ? undefined : '?', cover: a ? spotifyCovers[a.id] || a.cover : undefined, title: a?.title ?? t(failedAlbumIds[r.albumId] ? 'album.metadataUnavailable' : 'album.loading'), artist: a?.artist, artistId: a?.artistId, sub, badge, onClick: () => openAlbum(r.albumId) };
+    return { key, fallbackLetter: a ? undefined : '?', cover: a ? spotifyCovers[a.id] || a.cover : undefined, title: a?.title ?? t(failedAlbumIds[r.albumId] ? 'album.metadataUnavailable' : 'album.loading'), artist: a?.artist, artistId: a?.artistId, sub, badge: state.activeScreen === "history" ? <QuickScore key={me?.id} rating={r} title={a?.title ?? r.albumId} label={badge} /> : badge, onClick: () => openAlbum(r.albumId) };
   };
 
   const FILTERS: { key: Filter; label: string }[] = [
@@ -118,6 +120,8 @@ export function HistoryScreen(_props: { device: Device }) {
   // Keep the filters, sort and search state alive. A large hidden grid has
   // thousands of nodes and image observers but no local draft or row state.
   // Restore it synchronously so ScrollMemory can position the incoming page.
+  if (!myRatings.length && ratingsStatus === "pending") return <Loading shape="history" />;
+  if (!myRatings.length && ratingsStatus === "failed") return <p role="status">{t("generic.loadError")}</p>;
   if (!me || (state.activeScreen !== 'history' && myRatings.length > 64)) return null;
 
   return (

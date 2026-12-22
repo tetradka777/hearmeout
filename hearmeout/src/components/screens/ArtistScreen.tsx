@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { useScopedState } from '@/lib/useScopedState';
 
 import { resolveAlbum } from '@/lib/resolveAlbum';
@@ -55,7 +56,7 @@ function formatDuration(ms: number): string {
 // love and Follow, genre / community / top-fan chips, "You and …" and
 // Community tiles, then the Popular / Albums / Reviews / Concerts tabs.
 export function ArtistScreen({ device: _device }: { device: Device }) {
-  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showToast, lovedItems, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
+  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showToast, lovedItems, lovePending, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
   const { playQueue, currentTrack, playing } = usePlayer();
   const art = state.currentArtist;
   const [resolvingGroup, setResolvingGroup] = useState<string | null>(null);
@@ -187,7 +188,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     if (tab === 'club') {
       body = <FanClubPanel key={art.id} id={art.id} name={art.name} />;
     } else if (art.loading) {
-      body = <p className="muted">{t('artist.loadingAlbums')}</p>;
+      body = <Loading shape="album" />;
     } else if (art.error) {
       body = (
         <div className="tile t-soft2 empty">
@@ -200,7 +201,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
       // Each track a card over its album's cover, blurred.
       body = (
         <div className="ptl16">
-          {topTracks === "error" ? <button className="btn" onClick={() => { setTopTracks(null); setTrackRetry(n => n + 1); }}>{t("crash.retry")}</button> : topTracks === null ? <p className="muted">{t('artist.popularLoading')}</p>
+          {topTracks === "error" ? <button className="btn" onClick={() => { setTopTracks(null); setTrackRetry(n => n + 1); }}>{t("crash.retry")}</button> : topTracks === null ? <Loading shape="track" />
             : !tracks.length ? <p className="muted">{t('artist.popularEmpty')}</p>
             : tracks.map((tr, i) => {
               const score = myScoreByAlbum.get(tr.albumId);
@@ -223,7 +224,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
                     className={`ib love${lovedTrack(tr.title) ? ' on' : ''}`}
                     aria-pressed={lovedTrack(tr.title)}
                     aria-label={lovedTrack(tr.title) ? t('album.removeFromLoved') : t('album.addToLoved')}
-                    onClick={() => toggleLoved('track', tr.title, art.name, tr.id, tr.albumCover)}
+                    aria-busy={lovePending('track', tr.title, art.name)} onClick={() => toggleLoved('track', tr.title, art.name, tr.id, tr.albumCover)}
                   >
                     <HeartIcon />
                   </button>
@@ -280,7 +281,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
     } else if (tab === 'reviews') {
       body = (
         <div className="stack">
-          {reviewRequest.failed ? <button className="btn" onClick={() => void reviewRequest.reload()}>{t("crash.retry")}</button> : reviews === null ? <p className="muted">{t('artist.loadingAlbums')}</p>
+          {reviewRequest.failed ? <button className="btn" onClick={() => void reviewRequest.reload()}>{t("crash.retry")}</button> : reviews === null ? <Loading shape="review" />
             : !reviews.length ? <div className="notice47 artist54empty"><MascotIcon /><p>{t('artist.reviewsEmpty')}</p></div>
             : reviews.map((rv) => (
               <ReviewCard key={`${rv.user.id}-${rv.albumId}`} user={rv.user} createdAt={rv.createdAt} stars={rv.stars} review={rv.review} albumId={rv.albumId} />
@@ -303,7 +304,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
             {region ? t('artist.concertsNote', { region }) : t('artist.concertsNoRegion')}
           </p>
           {concerts === null ? (
-            <p className="muted">{t('artist.concertsLoading')}</p>
+            <Loading shape="concert" />
           ) : list && list.length ? (
             <div className="cdc15">
               {list.map((c) => {
@@ -373,7 +374,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
           </div>
           <div className="artist54actions">
             <button className="play" disabled={!queue.length} onClick={() => queue.length && playQueue(queue, 0)} aria-label={t('artist.playTop')}><PlayIcon size={24} /></button>
-            <button className={`btn ghost love${isLoved ? ' on' : ''}`} aria-pressed={isLoved} aria-label={isLoved ? t('album.removeFromLoved') : t('album.addToLoved')} onClick={() => toggleLoved('artist', art.name, null, art.id, art.photo ?? null)}>
+            <button className={`btn ghost love${isLoved ? ' on' : ''}`} aria-pressed={isLoved} aria-label={isLoved ? t('album.removeFromLoved') : t('album.addToLoved')} aria-busy={lovePending('artist', art.name, null)} onClick={() => toggleLoved('artist', art.name, null, art.id, art.photo ?? null)}>
               <HeartIcon />
             </button>
             <button className={`btn lg${following ? '' : ' ghost'}`} disabled={savingMembership} aria-pressed={following} onClick={toggleFollow}>
@@ -406,7 +407,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   // ratings, genres or top fan.
   let body;
   if (art.loading) {
-    body = <p className="muted">{t('artist.loadingAlbums')}</p>;
+    body = <Loading shape="album" />;
   } else if (art.error) {
     body = <div className="notice47"><MascotIcon /><p>{art.error}</p><button className="btn" onClick={() => openArtist(art.id, art.name, true)}>{t("crash.retry")}</button></div>;
   } else if (!art.albums || !art.albums.length) {

@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { Initial } from '../ui/Initial';
 
 import { useState } from 'react';
@@ -55,7 +56,7 @@ function GroupDetails() {
   if (!me) return null;
   if (!detail) return (
     <>
-      {groupQuery.failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => groupQuery.reload()}>{t('crash.retry')}</button></div> : <p className="muted">{t('groups.loading')}</p>}
+      {groupQuery.failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => groupQuery.reload()}>{t('crash.retry')}</button></div> : <Loading shape="groups" />}
     </>
   );
 

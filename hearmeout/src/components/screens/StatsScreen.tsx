@@ -1,5 +1,6 @@
 'use client';
 
+import { Loading } from '../ui/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import { recapToneStyle } from '@/lib/recapTone';
 import { ArtistAvatar, ArtistName, useOpenArtist } from '../ui/ArtistName';
@@ -124,7 +125,7 @@ function ListeningCalendar({ data, periodLabel, t, language, weekStart }: { data
 }
 
 export function StatsScreen(_props: { device: Device }) {
-  const { t, language, me, lovedItems, toggleLoved, openRecap, ensureRecap, recapCache, laterItems, toggleLaterTrack, showToast, myRatings, openAlbum } = useApp();
+  const { t, language, me, lovedItems, lovePending, toggleLoved, openRecap, ensureRecap, recapCache, laterItems, toggleLaterTrack, showToast, myRatings, openAlbum } = useApp();
   const openArtist = useOpenArtist();
   const [showAllRecent, setShowAllRecent] = useState(false);
   const [savingRow, setSavingRow] = useState<number | null>(null);
@@ -241,7 +242,7 @@ export function StatsScreen(_props: { device: Device }) {
       </div>
 
       {!data ? (
-        failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" data-action61="primary" onClick={() => void reload()}>{t('crash.retry')}</button></div> : <p role="status" className="muted">{t('stats.loading')}</p>
+        failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" data-action61="primary" onClick={() => void reload()}>{t('crash.retry')}</button></div> : <Loading shape="stats" />
       ) : (
         <>
           <div className="stats52grid">
@@ -374,7 +375,7 @@ export function StatsScreen(_props: { device: Device }) {
                         </span>
                         <span className="acts13">
                           <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={44} />
-                          <button className={`ib love${loved ? ' on' : ''}`} aria-pressed={loved} onClick={() => toggleLoved('track', p.title, p.artist, p.trackId, p.cover)} aria-label={loved ? t('album.removeFromLoved') : t('album.addToLoved')}>
+                          <button className={`ib love${loved ? ' on' : ''}`} aria-pressed={loved} aria-busy={lovePending('track', p.title, p.artist)} onClick={() => toggleLoved('track', p.title, p.artist, p.trackId, p.cover)} aria-label={loved ? t('album.removeFromLoved') : t('album.addToLoved')}>
                             <HeartIcon />
                           </button>
                           <button className={`ib love later${later ? ' on' : ''}`} aria-pressed={later} disabled={savingRow === i} onClick={() => toggleRecentLater(p, i)} aria-label={later ? t('track.removeLater') : t('track.saveLater')}>

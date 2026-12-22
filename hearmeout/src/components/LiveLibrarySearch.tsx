@@ -1,5 +1,6 @@
 'use client';
 
+import { Loading } from './ui/Loading';
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -62,7 +63,7 @@ export function LiveLibrarySearch({ query, artists, records, empty }: { query: s
   }, [query, t, retry]);
 
   if (!artists && !records) return empty;
-  if (loading) return <p role="status" className="hint69">{t('liveSearch.searching', { query })}</p>;
+  if (loading) return <Loading shape={artists && !records ? "artist" : "search"} />;
   const names = artists ? result?.artists ?? [] : [];
   const releases = records ? result?.groups ?? [] : [];
   return <>

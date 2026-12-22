@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { useScopedState } from '@/lib/useScopedState';
 import { TrustCenter } from '../TrustCenter';
 import { ProfileSoundtrack } from '../ProfileSoundtrack';
@@ -139,7 +140,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
     fetch('/api/match/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ friendId: f.id, pct: matchScore }) }).catch(() => {});
   }, [f, matchScore]);
 
-  if (loading || (f && f.id !== state.viewingUserId)) return <div className="muted" role="status">{t('friend.loadingProfile')}</div>;
+  if (loading || (f && f.id !== state.viewingUserId)) return <Loading shape="profile" />;
   if (!f || !me) {
     return (
       <div className="tile empty">

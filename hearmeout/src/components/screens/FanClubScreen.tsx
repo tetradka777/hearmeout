@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { Initial } from '../ui/Initial';
 
 import { useApp } from '@/lib/AppContext';
@@ -38,7 +39,7 @@ export function FanClubPanel({ id, name }: { id: string; name: string }) {
           <div><dt>{t('fanclub.statNew')}</dt><dd>{data.newThisWeek}</dd></div>
         </dl>
       </section>}
-      {!data && !page.failed && <p role="status">{t('app.loading')}</p>}
+      {!data && !page.failed && <Loading shape="profile" />}
 
       {page.failed && !data ? <div className="tile empty" role="status"><p>{t('fanclub.loadError')}</p><button className="btn" onClick={() => void page.reload()}>{t('crash.retry')}</button></div> : data && (
         <>

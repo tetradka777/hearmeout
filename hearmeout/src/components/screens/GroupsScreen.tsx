@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { CompassSearchIcon } from '../ui/Icons';
 import { CoverArt } from '../ui/CoverArt';
 import { Initial } from '../ui/Initial';
@@ -168,7 +169,7 @@ export function GroupsScreen(_props: { device: Device }) {
             <button onClick={openModal} aria-haspopup="dialog"><span aria-hidden="true">+</span> {t('groups.createGroup')}</button>
           </div>
           {groupsQuery.failed && !groupsQuery.data ? <div role="status">{t('generic.loadError')} <button className="btn ghost" onClick={loadGroups}>{t('crash.retry')}</button></div>
-            : groups === null ? <p className="muted" role="status">{t('groups.loading')}</p>
+            : groups === null ? <Loading shape="groups" />
             : groups.length ? <div className="list68">{groups.map(g => <GroupCard key={g.id} g={g} />)}</div>
             : <p className="muted">{t('groups.newGroupHint')}</p>}
         </section>

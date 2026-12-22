@@ -1,4 +1,6 @@
 'use client';
+import { QuickScore } from '../QuickScore';
+import { Loading } from '../ui/Loading';
 import { MusicDiaryCard } from '../MusicDiaryCard';
 import { AvatarViewer } from '../ui/AvatarViewer';
 import { qualifyingRepeats } from '@/lib/repeatSelection';
@@ -75,7 +77,7 @@ function EmptyTile({ title, body, children, plain }: { title: string; body: stri
 
 // Ratings as a wall of covers with the score on each (not a list of rows).
 function RatingsTab({ list }: { list: RatingRecord[] }) {
-  const { t, viewHistory, openAlbum } = useApp();
+  const { t, state, me, viewHistory, openAlbum } = useApp();
   const visible = list.slice(0, 12);
   useAlbums(visible.map(r => r.albumId));
   const albumOf = useAlbumOf(true);
@@ -84,7 +86,7 @@ function RatingsTab({ list }: { list: RatingRecord[] }) {
     <>
       <CoverWall items={visible.map((r) => {
         const a = albumOf(r.albumId);
-        return { key: r.albumId, cover: a.cover, title: a.title, artist: a.artist, artistId: a.artistId, badge: fmt1(r.stars), onClick: () => openAlbum(r.albumId) };
+        return { key: r.albumId, cover: a.cover, title: a.title, artist: a.artist, artistId: a.artistId, badge: state.activeScreen === "profile" ? <QuickScore key={me?.id} rating={r} title={a.title} label={fmt1(r.stars)} /> : fmt1(r.stars), onClick: () => openAlbum(r.albumId) };
       })} />
       <div className="acts"><button className="btn ghost" onClick={() => viewHistory('profile')}>{t('profile.seeAllRatings', { count: list.length })}</button></div>
     </>
@@ -330,7 +332,7 @@ function ListeningTab() {
         [week.newArtistCount, t('recap.newArtists')],
       ]} />
     )}
-    {plays === null ? <p className="muted">{t('stats.loading')}</p> : plays.length ? (
+    {plays === null ? <Loading shape="track" /> : plays.length ? (
       <div className="plays72"><CoverWall items={plays.map((p, i) => ({
         key: `${i}-${p.playedAt}`, cover: p.cover, title: p.title, artist: p.artist,
         corner: <time dateTime={p.playedAt}>{formatRelative(p.playedAt, language)}</time>,

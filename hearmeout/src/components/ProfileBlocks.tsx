@@ -11,8 +11,8 @@ import { ArtistShelfCard } from './ui/SuperCards';
 // each cover takes it out of Loved; albums open the album page, artists
 // the artist page.
 function UnloveButton({ type, title, artist, itemId, cover }: { type: 'track' | 'album' | 'artist'; title: string; artist: string | null; itemId: string | null; cover: string | null }) {
-  const { t, toggleLoved } = useApp();
-  return <button className="ib love on" onClick={() => toggleLoved(type, title, artist, itemId, cover)} aria-pressed="true" aria-label={t('album.removeFromLoved')}><HeartIcon /></button>;
+  const { t, lovePending, toggleLoved } = useApp();
+  return <button className="ib love on" aria-busy={lovePending(type, title, artist)} onClick={() => toggleLoved(type, title, artist, itemId, cover)} aria-pressed="true" aria-label={t('album.removeFromLoved')}><HeartIcon /></button>;
 }
 
 export function LovedTracksColumn() {

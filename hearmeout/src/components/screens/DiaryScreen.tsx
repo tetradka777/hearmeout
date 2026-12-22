@@ -1,5 +1,6 @@
 'use client';
 
+import { Loading } from '../ui/Loading';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { cachedJson, invalidateJson, useCachedJson } from '@/lib/cachedJson';
@@ -141,7 +142,10 @@ function DiaryEntries({ userId, busy, onEdit, onDeleted, isCurrentAccount, onAdd
 }) {
   const { t, language, state, openAlbum } = useApp();
   const url = `/api/diary?from=0${userId ? `&userId=${encodeURIComponent(userId)}` : ''}`;
-  const { data, failed, reload } = useCachedJson<Page>(state.activeScreen === 'diary' ? url : null, { sensitive: !!userId });
+  const page = useCachedJson<Page>(state.activeScreen === 'diary' ? url : null, { sensitive: !!userId });
+  const { reload } = page;
+  const data = page.data && Array.isArray(page.data.entries) ? page.data : null;
+  const failed = page.failed || (page.data != null && !data);
   const [extra, setExtra] = useState<DiaryEntry[]>([]);
   const [next, setNext] = useState<number | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -161,7 +165,7 @@ function DiaryEntries({ userId, busy, onEdit, onDeleted, isCurrentAccount, onAdd
     setLoadingMore(true); setPageError(false);
     const result = await cachedJson<Page>(`/api/diary?from=${cursor}${userId ? `&userId=${encodeURIComponent(userId)}` : ''}`, { sensitive: !!userId });
     if (!requestScope.current.active || !isCurrentAccount()) return;
-    if (result) { setExtra((v) => [...v, ...result.entries]); setNext(result.next); } else setPageError(true);
+    if (result && Array.isArray(result.entries)) { setExtra((v) => [...v, ...result.entries]); setNext(result.next); } else setPageError(true);
     setLoadingMore(false);
   }
   async function remove(entry: DiaryEntry) {
@@ -176,7 +180,8 @@ function DiaryEntries({ userId, busy, onEdit, onDeleted, isCurrentAccount, onAdd
   }
   return <section className="diary36-list" aria-label={t('diary.entries')} aria-busy={!data && !failed}>
     {data && entries.length > 0 && <div className="diary50tools"><span>{t('diary.count', { n: data.total })}</span>{onAdd && <button className="btn" onClick={onAdd}>{t('diary.add')}</button>}</div>}
-    {!data && <div className="tile empty diary36-empty"><p role={failed ? 'alert' : 'status'}>{t(failed ? 'diary.loadFailed' : 'diary.loading')}</p>{failed && <button className="btn" onClick={() => void reload()}>{t('diary.retry')}</button>}</div>}
+    {!data && !failed && <Loading shape="diary" />}
+    {!data && failed && <div className="tile empty diary36-empty"><p role={failed ? 'alert' : 'status'}>{t(failed ? 'diary.loadFailed' : 'diary.loading')}</p>{failed && <button className="btn" onClick={() => void reload()}>{t('diary.retry')}</button>}</div>}
     {data && !entries.length && <div className="tile empty diary36-empty"><span className="empty50icon"><i className="ic ic-note" aria-hidden="true" /></span><h2>{t(userId ? 'diary.sharedEmpty' : 'diary.empty')}</h2><p className="muted">{t(userId ? 'diary.sharedHint' : 'diary.emptyHint')}</p>{onAdd && <button className="btn" onClick={onAdd}>{t('diary.add')}</button>}</div>}
     {deleteError && <p role="alert">{t('diary.deleteFailed')}</p>}
     {entries.map((entry) => <article className="tile t-paper diary36-entry" key={entry.id}>

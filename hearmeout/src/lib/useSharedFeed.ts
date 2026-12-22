@@ -8,7 +8,7 @@ import type { FeedResponse } from './types';
 // The ticker needs the same feed on every screen. Fetching it here keeps
 // deep links independent of Home's recap, friends and album shelves.
 export function useSharedFeed(): void {
-  const { me, setFeed } = useApp();
+  const { me, setFeed, setFeedFailed } = useApp();
   const userId = me?.id;
   const url = `/api/feed?tz=${new Date().getTimezoneOffset()}`;
 
@@ -22,12 +22,14 @@ export function useSharedFeed(): void {
     const refresh = () => {
       if (document.hidden || Date.now() - last < 30000) return;
       last = Date.now();
-      void cachedJson<FeedResponse>(url).then(data => { if (!cancelled && data) setFeed(data); });
+      void cachedJson<FeedResponse>(url).then(data => { if (!cancelled) { setFeedFailed(!data); if (data) setFeed(data); } });
     };
     refresh();
-    window.addEventListener('online', refresh);
+    const retry = () => { last = 0; setFeedFailed(false); refresh(); };
+    window.addEventListener('online', retry);
+    window.addEventListener('hmo:retry-feed', retry);
     document.addEventListener('visibilitychange', refresh);
     const timer = setInterval(() => { if (!peekJson<FeedResponse>(url)) refresh(); }, 60000);
-    return () => { cancelled = true; clearInterval(timer); window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); };
-  }, [me, userId, setFeed, url]);
+    return () => { cancelled = true; clearInterval(timer); window.removeEventListener('online', retry); window.removeEventListener('hmo:retry-feed', retry); document.removeEventListener('visibilitychange', refresh); };
+  }, [me, userId, setFeed, setFeedFailed, url]);
 }

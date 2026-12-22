@@ -1,5 +1,6 @@
 'use client';
 
+import { Loading } from '../ui/Loading';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
 import { regionDisplayName, toLocale } from '@/lib/i18n';
@@ -40,7 +41,7 @@ export function ConcertsScreen(_props: { device: Device }) {
         </div>
       </div>
 
-      {!feed.data ? (
+      {!feed.data && !feed.failed ? <Loading shape="concert" /> : !feed.data ? (
         <p className="muted" style={{ fontWeight: 600 }}>{feed.failed ? t('fanclub.loadError') : t('artist.concertsLoading')}</p>
       ) : shows.length > 0 && (
         <div className="cnl19">

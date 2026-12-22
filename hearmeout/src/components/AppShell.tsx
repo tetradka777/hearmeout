@@ -14,6 +14,7 @@ const OnboardingScreen = dynamic(() => import('./OnboardingScreen').then((m) => 
 import { LaterReminderHost } from './LaterReminder';
 import { markNav } from '@/lib/navQuiet';
 import { ScrollMemory } from '@/lib/scrollMemory';
+import { ScreenLoading } from './ui/Loading';
 import { useSharedFeed } from '@/lib/useSharedFeed';
 
 // Home is in the first bundle; every other screen is
@@ -79,7 +80,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
 ];
 
 export function AppShell() {
-  const { state, t } = useApp();
+  const { state } = useApp();
   useWheelRows();
   useSharedFeed();
 
@@ -120,7 +121,7 @@ export function AppShell() {
               screen whose chunk hadn't arrived yet (opened, or mounted in the
               background) froze the whole app until it did. */}
           {(visited.has(name) || state.activeScreen === name) && (
-            <Suspense fallback={<div className="scl22" role="status"><span className="spin" aria-hidden="true" /><span className="sr">{t('app.loading')}</span></div>}>
+            <Suspense fallback={<ScreenLoading screen={name} />}>
               <Component key={name === 'rate' ? state.currentAlbumId : name === 'artist' ? state.currentArtist?.source + ':' + state.currentArtist?.id : name} device={state.view} />
             </Suspense>
           )}

@@ -3,57 +3,40 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { AppShell } from './AppShell';
-import { loadLanguage, pickLanguage, translate, type TranslationKey } from '@/lib/i18n';
 
 // Keep registration and legal controls off the signed-in startup path.
 const RegisterModal = lazy(() => import('./RegisterModal').then(m => ({ default: m.RegisterModal })));
 const ReviewGate = lazy(() => import('./TrustCenter').then(m => ({ default: m.ReviewGate })));
 
-// The prototype's JOKES (reference/app.js), localized. The splash shows
-// before the account (and its language) is known, so the browser's
-// language picks the dictionary. Picked on the client after mount, not
-// during render, so server and client agree on the first paint (the
-// first English phrase) and React doesn't flag a hydration mismatch.
-const JOKE_KEYS: TranslationKey[] = ['splash.joke1', 'splash.joke2', 'splash.joke3', 'splash.joke4', 'splash.joke5', 'splash.joke6', 'splash.joke7'];
-
-function useLoadingPhrase() {
-  const [phrase, setPhrase] = useState(translate('en', JOKE_KEYS[0]));
+function Launch() {
+  const [slow, setSlow] = useState(false);
+  const [offline, setOffline] = useState(false);
   useEffect(() => {
-    const lang = pickLanguage(navigator.languages);
-    const key = JOKE_KEYS[Math.floor(Math.random() * JOKE_KEYS.length)];
-    let active = true;
-    void loadLanguage(lang).then(() => { if (active) setPhrase(translate(lang, key)); });
-    return () => { active = false; };
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener('offline', update);
+    window.addEventListener('online', update);
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('offline', update);
+      window.removeEventListener('online', update);
+    };
   }, []);
-  return phrase;
-}
-
-const SPLASH_FADE_MS = 160;
-
-// The splash covers actual authentication work only. A saved session can
-// render immediately, so it must not wait for a minimum animation time.
-function useSplashPhase(ready: boolean): 'on' | 'out' | 'gone' {
-  const [phase, setPhase] = useState<'on' | 'out' | 'gone'>('on');
-  useEffect(() => {
-    if (!ready || phase !== 'on') return;
-    const reduced = document.documentElement.dataset.motion === 'off' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = setTimeout(() => setPhase(reduced ? 'gone' : 'out'), 0);
-    return () => clearTimeout(timer);
-  }, [ready, phase]);
-  useEffect(() => {
-    if (phase !== 'out') return;
-    const timer = setTimeout(() => setPhase('gone'), SPLASH_FADE_MS);
-    return () => clearTimeout(timer);
-  }, [phase]);
-  return phase;
+  return <div className="rd launch13">
+    <span className="logo"><span className="mk" />hearmeout</span>
+    <div className="launch13state">
+      <p role="status" className={slow || offline ? undefined : 'sr'}>
+        {offline ? 'you’re offline' : slow ? 'still connecting…' : 'loading'}
+      </p>
+      {(slow || offline) && <button className="btn" onClick={() => window.location.reload()}>try again</button>}
+    </div>
+  </div>;
 }
 
 export function AppGate() {
   const { state, t } = useApp();
-  const loadingPhrase = useLoadingPhrase();
-  const splash = useSplashPhase(state.authStatus !== 'loading');
-
-  let content = null;
+  let content = <Launch />;
   if(state.authStatus==='pending') content=<ReviewGate />;
   else if (state.authStatus === 'anonymous') {
     content = <RegisterModal />;
@@ -67,19 +50,5 @@ export function AppGate() {
     );
   }
 
-  const loading = (fade: boolean) => (
-    <div className="rd" style={{ minHeight: 0 }}>
-      <div className={`splash${fade ? ' out' : ''}`} style={{ background: 'var(--bg)', transitionDuration: `${SPLASH_FADE_MS}ms` }} aria-hidden={fade}>
-        <span className="logo" style={{ justifyContent: 'center' }}><span className="mk" />hearmeout</span>
-        <span className="eqs big"><i className="eq"><b /><b /><b /></i></span>
-        <p className="muted" style={{ fontWeight: 700 }}>{loadingPhrase}</p>
-      </div>
-    </div>
-  );
-  return (
-    <Suspense fallback={loading(false)}>
-      {content}
-      {splash !== 'gone' && loading(splash === 'out')}
-    </Suspense>
-  );
+  return <Suspense fallback={<Launch />}>{content}</Suspense>;
 }

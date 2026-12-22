@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { useContext } from 'react';
 import { ConcertRequest } from '../redesign/CreateSheet';
 import dynamic from 'next/dynamic';
@@ -197,7 +198,7 @@ function FeedRow({ event }: { event: FeedEvent }) {
 type FeedFilter = 'all' | 'first_play' | 'rating_review' | 'session';
 
 function FeedSection() {
-  const { t, language, feed } = useApp();
+  const { t, language, feed, feedFailed } = useApp();
   const [filter, setFilter] = useState<FeedFilter>('all');
   const heading = t('home.feedTitle');
   const tail = heading.lastIndexOf(' ') + 1;
@@ -206,7 +207,8 @@ function FeedSection() {
   const today = new Date().toLocaleDateString(toLocale(language), { weekday: 'short', day: '2-digit', month: 'short' });
   const chip = (f: FeedFilter, label: string) => <button className={`chip${filter === f ? ' on' : ''}`} data-action61="quiet" aria-pressed={filter === f} onClick={() => setFilter(f)}>{label}</button>;
 
-  if (!events.length) return null;
+  if (!feed && feedFailed) return <div role="status">{t("generic.loadError")} <button className="btn" onClick={() => window.dispatchEvent(new Event("hmo:retry-feed"))}>{t("crash.retry")}</button></div>;
+  if (feed && !events.length) return null;
   return (
     <section className="sec feed61" aria-label={heading}>
       <h2 className="feed34heading">{heading.slice(0, tail)}<span>{heading.slice(tail)}</span></h2>
@@ -217,7 +219,7 @@ function FeedSection() {
         {chip('rating_review', t('home.filterRated'))}
         {chip('session', t('home.filterSession'))}
       </div>
-      {filtered.length ? <div className="stack fd13s">{filtered.slice(0, FEED_ROWS).map((e, i) => <FeedRow key={i} event={e} />)}</div> : (
+      {!feed ? <div className="stack fd13s"><Loading shape="activity" /></div> : filtered.length ? <div className="stack fd13s">{filtered.slice(0, FEED_ROWS).map((e, i) => <FeedRow key={i} event={e} />)}</div> : (
         <div className="tile empty"><MascotIcon /><p className="muted">{t('home.feedEmpty')}</p></div>
       )}
     </section>
@@ -438,7 +440,7 @@ function HomeReviews() {
     <RateTile reviews activity={activity ?? undefined} />
     <section>
       <h2>{t('home.friendReviews')}</h2>
-      {friends.length ? <div className="home51reviews">{friends.map(event =>
+      {!activity && !fallback.failed ? <Loading shape="review" /> : friends.length ? <div className="home51reviews">{friends.map(event =>
         <ReviewCard key={event.user.id + '|' + event.albumId} user={event.user} createdAt={event.at}
           albumId={event.albumId} stars={event.stars} review={event.review}
           tags={recent.find(item => item.user.id === event.user.id && item.albumId === event.albumId)?.tags} />
@@ -447,7 +449,7 @@ function HomeReviews() {
     </section>
     {(reviews.length > 0 || !response.data?.reviews.length) && <section>
       <h2>{t('home.publicReviews')}</h2>
-      {reviews.length ? <div className="home51reviews">{reviews.map(review => <ReviewCard key={review.user.id + '|' + review.albumId} {...review} />)}</div>
+      {!response.data && !response.failed ? <Loading shape="review" /> : reviews.length ? <div className="home51reviews">{reviews.map(review => <ReviewCard key={review.user.id + '|' + review.albumId} {...review} />)}</div>
         : <div className="tile empty" role="status"><p>{t(response.failed ? 'generic.loadError' : response.data ? 'home.noPublicReviews' : 'app.loading')}</p>
           {response.failed && <button className="btn" onClick={() => void response.reload()}>{t('crash.retry')}</button>}</div>}
     </section>}
@@ -458,7 +460,7 @@ export function HomeScreen({ device }: { device: Device }) {
   const dayRow = useRef<HTMLDivElement>(null);
   const [dayReady, setDayReady] = useState(false);
   const [section, setSection] = useState<HomeSection>('latest');
-  const { t, me, ensureRecap, recapCache, state } = useApp();
+  const { t, me, ensureRecap, recapCache, weekUnavailable, state } = useApp();
   const latestVisible = !!me && state.activeScreen === 'catalog' && section === 'latest';
   useEffect(() => {
     const row = dayRow.current;
@@ -528,6 +530,11 @@ export function HomeScreen({ device }: { device: Device }) {
       {section === 'latest' && <Ticker />}
       <div className="home48highlights">
       <div className="bento b3 home29bento">
+        {!r && !weekUnavailable && <div className="tile recap25 weekWait13" aria-hidden="true">
+          <span className="recap25head"><b>&nbsp;</b></span>
+          <span className="recap25images"><span className="cov" /><span className="aav" /><span className="cov" /></span>
+          <span className="recap33footer"><span className="recap25count">&nbsp;</span></span>
+        </div>}
         {!seen && <RecapCard r={r} week={week} />}
       </div>
       {seen && r && <RecapCard r={r} week={week} />}
@@ -557,7 +564,7 @@ export function HomeScreen({ device }: { device: Device }) {
       <OnRepeatSection friends />
       <TrendingSection />
       <DeferredSection screen="catalog">
-        <Suspense fallback={<div className="defer56wait" role="status"><span className="sr">{t('app.loading')}</span></div>}>
+        <Suspense fallback={<Loading shape="discover" />}>
           <HomeDiscovery />
         </Suspense>
       </DeferredSection>

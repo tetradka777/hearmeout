@@ -10,7 +10,7 @@ const TK = { owner: '', pixels: 0, id: '', inset: 0 };
 const SPEED = 32;
 
 export function Ticker() {
-  const { me } = useApp();
+  const { me, feed, feedFailed } = useApp();
   const events = useTickerEvents();
   const enabled = !!me?.tickerEnabled;
   const root = useRef<HTMLDivElement>(null);
@@ -71,6 +71,7 @@ export function Ticker() {
     };
   }, [enabled, events, me?.id]);
 
+  if (enabled && !events.length && !feed && !feedFailed) return <div className="ticker tk32 tk43 loading13" aria-hidden="true" />;
   if (!enabled || !events.length) return null;
   const messages = events.map(item => <span key={item.id}><b>{item.name}</b> {highlightTickerText(item.text,item.highlights ?? []).map((part,i)=>part.highlight ? <em key={i}>{part.text}</em> : part.text)}</span>);
   return <div className="ticker tk32 tk43" ref={root} tabIndex={0} aria-live="off"

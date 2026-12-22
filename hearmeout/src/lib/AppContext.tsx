@@ -184,6 +184,12 @@ type AppContextValue = {
   feed: FeedResponse | null;
   setFeed: (feed: FeedResponse | null) => void;
   lovedItems: LovedItem[];
+  lovePending: (type: LovedItemType, title: string, artist?: string | null) => boolean;
+  weekUnavailable: boolean;
+  feedFailed: boolean;
+  setFeedFailed: (failed: boolean) => void;
+  ratingsStatus: "pending" | "ready" | "failed";
+  inboxStatus: "pending" | "ready" | "failed";
   toggleLoved: (type: LovedItemType, title: string, artist?: string | null, itemId?: string | null, cover?: string | null) => Promise<void>;
   laterItems: LaterItem[];
   refreshLater: () => Promise<void>;
@@ -332,6 +338,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [albumRatings, setAlbumRatings] = useState<Record<string, AlbumRatingInfo>>({});
   const [spotifyCovers, setSpotifyCovers] = useState<Record<string, string>>({});
   const [myRatings, setMyRatings] = useState<RatingRecord[]>([]);
+  const [weekUnavailable, setWeekUnavailable] = useState(false);
+  const [feedFailed, setFeedFailed] = useState(false);
+  const [ratingsStatus, setRatingsStatus] = useState<"pending" | "ready" | "failed">("pending");
+  const [inboxStatus, setInboxStatus] = useState<"pending" | "ready" | "failed">("pending");
   const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [lovedItems, setLovedItems] = useState<LovedItem[]>([]);
   const [laterItems, setLaterItems] = useState<LaterItem[]>([]);
@@ -394,6 +404,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (peekJson<Me>('/api/me')?.id !== data.id) {
         // Its collections must not survive confirmation of a different owner.
         setMyRatings([]);
+        setRatingsStatus("pending");
+        setInboxStatus("pending");
+        setFeedFailed(false);
+        setWeekUnavailable(false);
         setLovedItems([]);
         setLaterItems([]);
         setAlbumRatings({});
@@ -438,21 +452,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setMyRatings(data);
   }, []);
 
-  const refreshLovedItems = useCallback(async (force = true) => {
-    const data = await cachedJson<{ items?: LovedItem[] }>('/api/loved', { force });
-    if (!data) return;
-    setLovedItems(data.items || []);
-  }, []);
+  // A toggle is not idempotent. Lock synchronously, including clicks from a
+  // second surface, and reconcile even when the acknowledgement was lost.
+  const loveLocks = useRef(new Set<string>());
+  const [loving, setLoving] = useState<Set<string>>(() => new Set());
+  const lovePending = useCallback((type: LovedItemType, title: string, artist?: string | null) =>
+    loving.has(JSON.stringify([me?.id, type, title, artist ?? null])), [loving, me?.id]);
 
   const toggleLoved = useCallback(async (type: LovedItemType, title: string, artist?: string | null, itemId?: string | null, cover?: string | null) => {
-    const res = await fetch('/api/loved', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, title, artist: artist ?? null, itemId: itemId ?? null, cover: cover ?? null }),
-    });
-    if (!res.ok) return;
-    await refreshLovedItems();
-  }, [refreshLovedItems]);
+    const key = JSON.stringify([me?.id, type, title, artist ?? null]);
+    if (!me || loveLocks.current.has(key)) return;
+    const generation = ownerVersion();
+    setState(s => s.toast === "couldn’t confirm the update" ? { ...s, toast: null } : s);
+    loveLocks.current.add(key);
+    setLoving(new Set(loveLocks.current));
+    try {
+      const res = await fetch('/api/loved', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, title, artist: artist ?? null, itemId: itemId ?? null, cover: cover ?? null }),
+        signal: AbortSignal.timeout(15000),
+      }).catch(() => null);
+      if (generation !== ownerVersion()) return;
+      invalidateJson('/api/loved');
+      const data = await cachedJson<{ items: LovedItem[] }>('/api/loved', { force: true, sensitive: true });
+      if (generation !== ownerVersion()) return;
+      if (data?.items) setLovedItems(data.items);
+      if (!res?.ok || !data?.items) showToast("couldn’t confirm the update");
+    } finally {
+      loveLocks.current.delete(key);
+      setLoving(new Set(loveLocks.current));
+    }
+  }, [me, showToast]);
 
   const refreshLater = useCallback(async (force = true) => {
     const data = await cachedJson<{ items?: LaterItem[] }>('/api/later', { force });
@@ -466,6 +497,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const type = trackIndex === undefined ? 'album' : 'track';
     const key = JSON.stringify([me?.id, albumId, trackIndex]);
     if (pendingLater.current.has(key)) return;
+    const account = ownerVersion();
     pendingLater.current.add(key);
     try {
       const item = { type, albumId, title, artist, cover: cover ?? null, trackIndex };
@@ -474,11 +506,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       if (!res.ok) throw new Error('later');
       const { saved, id } = await res.json();
+      if (account !== ownerVersion()) return;
       await refreshLater();
+      if (account !== ownerVersion()) return;
       showToast(saved ? t(type === 'album' ? 'toast.albumSavedLater' : 'toast.trackSavedLater') : t('toast.removedLater'));
       if (saved && id != null && laterRemindReady()) openLaterReminder({ id, type, title, artist, cover: cover ?? null });
     } catch {
-      showToast(t('toast.laterFailed'));
+      if (account === ownerVersion()) showToast(t('toast.laterFailed'));
     } finally {
       pendingLater.current.delete(key);
     }
@@ -527,8 +561,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Confirm the session before loading account-specific collections.
   useEffect(() => {
     const controller = new AbortController();
-    void refreshMe(controller.signal);
-    return () => controller.abort();
+    const timer = setTimeout(() => {
+      controller.abort();
+      setState(s => s.authStatus === "loading" ? { ...s, authStatus: "error" } : s);
+    }, 20000);
+    void refreshMe(controller.signal).finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [refreshMe]);
   useEffect(() => {
     // The catalogue's covers hardly ever change: a copy under 6 h is kept.
@@ -548,7 +586,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (active && value != null) receive(value);
       });
     };
-    load<RatingRecord[]>('/api/ratings/mine', setMyRatings);
+    void cachedJson<RatingRecord[]>('/api/ratings/mine').then(rows => {
+      if (!active) return;
+      if (rows) setMyRatings(rows);
+      setRatingsStatus(rows ? 'ready' : 'failed');
+    });
     load<{ items?: LovedItem[] }>('/api/loved', value => setLovedItems(value.items ?? []));
     load<{ items?: LaterItem[] }>('/api/later', value => setLaterItems(value.items ?? []));
     load<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary', rows => {
@@ -604,12 +646,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Coming back to the tab fires both visibilitychange and focus: one
     // check is enough.
     let last = 0;
+    const controller = new AbortController();
+    const account = ownerVersion();
+    let sequence = 0;
     const refreshInbox = () => {
       if (Date.now() - last < 5000) return;
       last = Date.now();
       refreshFriendRequests();
-      fetch('/api/notifications').then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setNotifications(d); }).catch(() => {});
+      const request = ++sequence;
+      void fetch('/api/notifications', { signal: controller.signal }).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+        if (controller.signal.aborted || account !== ownerVersion() || request !== sequence) return;
+        const valid = Array.isArray(d?.items) && Number.isInteger(d.unread) && d.unread >= 0
+          && d.items.every((n: AppNotification) => n && ['release', 'album', 'hi', 'recap', 'comment', 'reaction', 'later'].includes(n.kind) && n.payload);
+        if (valid) setNotifications(d);
+        setInboxStatus(valid ? 'ready' : 'failed');
+      });
     };
+    const retryInbox = () => {
+      last = 0;
+      setInboxStatus('pending');
+      refreshInbox();
+    };
+    window.addEventListener('hmo:retry-inbox', retryInbox);
     refreshInbox();
     const onVisible = () => { if (document.visibilityState === 'visible') refreshInbox(); };
     document.addEventListener('visibilitychange', onVisible);
@@ -618,9 +676,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
+      window.removeEventListener('hmo:retry-inbox', retryInbox);
+      controller.abort();
       clearInterval(timer);
     };
-  }, [state.authStatus, refreshFriendRequests]);
+  }, [state.authStatus, me?.id, refreshFriendRequests]);
 
   // Completes an invite-link visit (see app/invite/[id]/page.tsx) that
   // happened while logged out: that page stashes the inviter's id in
@@ -827,6 +887,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const requestKey = key + dayQS;
     if (requestedRecapKeys.current.has(requestKey)) return;
     requestedRecapKeys.current.add(requestKey);
+    const homeWeek = targetId === me?.id && period === 'week' && !offset;
+    const unavailable = () => {
+      requestedRecapKeys.current.delete(requestKey);
+      if (homeWeek) setWeekUnavailable(true);
+    };
     const seasonQS = seasonKey ? `&season=${encodeURIComponent(seasonKey)}` : offset ? `&offset=${offset}` : '';
     // Weeks follow the *viewer's* week-start setting, so a friend's recap
     // chips line up with your own.
@@ -843,7 +908,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const current = () => account === ownerVersion() && epoch === recapVersion.current;
     const stored = targetId === me?.id ? peekJson<RecapData>(url) : null;
     if (stored) setRecapCache((s) => ({ ...s, [key]: stored }));
-    fetch(url)
+    fetch(url, { signal: AbortSignal.timeout(20000) })
       .then((res) => {
         if (!current()) return null;
         // A friend's recap is just another view into their listening data
@@ -856,9 +921,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .then((data: RecapData | null) => {
         if (!current()) return;
         if (data) { storeJson(url, data); setRecapCache((s) => ({ ...s, [key]: data })); }
-        else requestedRecapKeys.current.delete(requestKey);
+        else unavailable();
       })
-      .catch(() => { if (current()) requestedRecapKeys.current.delete(requestKey); });
+      .catch(() => { if (current()) unavailable(); });
   }, [me]);
 
   // Posting/saving-privately never navigates away (the prototype's own
@@ -866,18 +931,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // place) — the rate screen is a persistent, always-live surface you can
   // keep revising, not a form that closes on submit.
   const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], isPrivate: boolean = false) => {
+    const account = ownerVersion();
     const isEditing = myRatings.some((r) => r.albumId === albumId);
     const res = await fetch('/api/ratings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ albumId, stars, review, tags, isPrivate }),
     }).catch(() => null);
+    if (account !== ownerVersion()) return false;
     if (!res?.ok) {
       showToast(t('toast.ratingSaveFailed'));
       return false;
     }
     for (const prefix of ['/api/reviews/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
     await Promise.all([refreshMyRatings(), refreshAlbumRatings(), refreshMe()]);
+    if (account !== ownerVersion()) return false;
     setReviewsVersion((v) => v + 1);
     // Rating an album removes it from Listen later (spec 13.20 rule 2) —
     // tracks stay, so this only ever matches the album-level entry.
@@ -1422,10 +1490,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ]);
   return useMemo(() => <AppContext.Provider value={{
     ...actions, albums: ALBUMS, language: state.language,
-    state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds, myRatings, feed, lovedItems,
+    state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds, myRatings, feed, weekUnavailable, feedFailed, setFeedFailed, ratingsStatus, inboxStatus, lovePending, lovedItems,
     laterItems, friendRequests, recapCache, recapLocked, reviewsVersion, notifications,
   }}>{children}</AppContext.Provider>, [
-    children, actions, state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds, myRatings, feed, lovedItems,
+    children, actions, state, t, me, albumRatings, spotifyCovers, liveAlbums, failedAlbumIds, myRatings, feed, weekUnavailable, feedFailed, setFeedFailed, ratingsStatus, inboxStatus, lovePending, lovedItems,
     laterItems, friendRequests, recapCache, recapLocked, reviewsVersion, notifications,
   ]);
 }

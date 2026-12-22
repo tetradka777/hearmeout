@@ -1,4 +1,5 @@
 'use client';
+import { Loading } from '../ui/Loading';
 import { Initial } from '../ui/Initial';
 
 import { useEffect, useMemo, useRef } from 'react';
@@ -241,7 +242,7 @@ export function RecapScreen(_props: { device: Device }) {
       {backdrop}
 
       {!r || !line ? (
-        <p className="muted" style={{ marginTop: 14 }}>{t('recap.loading')}</p>
+        <Loading shape="weekly" />
       ) : !r.trackCount ? (
         <div className="tile empty recap50empty">
           <span className="empty50icon"><i className="ic ic-play" aria-hidden="true" /></span>
