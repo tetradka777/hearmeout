@@ -394,7 +394,7 @@ const fr: Dict = {
   'settings.privacy': 'confidentialité',
 
   'onboarding.lookTitle': 'choisis ton style',
-  'onboarding.lookSubtitle': "choisis ton design et le mode clair ou sombre. tu peux les modifier dans les paramètres.",
+  'onboarding.lookSubtitle': 'choisis un design. tu peux le modifier dans les paramètres.',
   'onboarding.connectTitle': 'connecte ta musique',
   'onboarding.connectBody': 'connecte Spotify ou importe ton historique d’écoute. tu peux passer et le faire plus tard dans Réglages → Connexions.',
   'onboarding.peopleTitle': 'trouve ta bande',
@@ -1127,7 +1127,7 @@ const fr: Dict = {
   'settings.sectionsAria': 'sections des réglages',
   'settings.connections': 'connexions',
   'settings.designHint': 'deux styles, les mêmes fonctions. choisis celui que tu préfères.',
-  'settings.designCreamHint': 'ludique et souligné, surfaces crème douces.',
+  'settings.designCreamHint': 'texte crème et boutons avec contour.',
   'settings.designToxicHint': 'néon et plat, sans contours, en-tête lumineux.',
   'settings.mode': 'mode',
   'settings.modeHint': 'chaque design existe en clair et en sombre. système suit ton appareil.',

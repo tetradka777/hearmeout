@@ -27,7 +27,7 @@ import { BlendButton } from '../BlendButton';
 import { MascotIcon } from '../redesign/icons';
 import { MATCH_FRIEND_EVENT } from '@/lib/uiEvents';
 import { ProfileMast } from '../redesign/ProfileMast';
-import { CoverWall, PersonCards, Phrase, toneColor, usePersonColor } from '../ui/Visual';
+import { CoverWall, PersonCards, Phrase, usePersonColor } from '../ui/Visual';
 import { useFriendScores } from '@/lib/useFriendScores';
 import { useAlbums } from '@/lib/useAlbum';
 
@@ -417,9 +417,8 @@ function FriendHead({ f, demo, isFriend, firstName: _firstName, children }: { f:
 function PairHero({ me, friend, children }: { me: ApiUser; friend: ApiUser; children: ReactNode }) {
   const mine = usePersonColor(me);
   const theirs = usePersonColor(friend);
-  const right = theirs === mine ? toneColor(`${friend.id}~`) : theirs;
   const style = {
-    ['--g1' as string]: mine, ['--g2' as string]: right,
+    ['--g1' as string]: mine, ['--g2' as string]: theirs,
     ['--a1' as string]: me.avatarUrl ? `url('${me.avatarUrl}')` : 'none',
     ['--a2' as string]: friend.avatarUrl ? `url('${friend.avatarUrl}')` : 'none',
   } as CSSProperties;

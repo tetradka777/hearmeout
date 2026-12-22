@@ -400,7 +400,7 @@ const en = {
   'settings.privacy': 'privacy',
 
   'onboarding.lookTitle': 'pick your look',
-  'onboarding.lookSubtitle': "choose your design and light or dark mode. you can change them any time in settings.",
+  'onboarding.lookSubtitle': 'choose a design. you can change it later in settings.',
   'onboarding.connectTitle': 'connect your music',
   'onboarding.connectBody': 'connect Spotify or import your listening history. you can skip this and do it later in settings → Connections.',
   'onboarding.peopleTitle': 'find your people',
@@ -1133,7 +1133,7 @@ const en = {
   'settings.sectionsAria': 'settings sections',
   'settings.connections': 'connections',
   'settings.designHint': 'two looks, same features. pick the one you like.',
-  'settings.designCreamHint': 'playful and outlined, soft cream surfaces.',
+  'settings.designCreamHint': 'cream text and outlined controls.',
   'settings.designToxicHint': 'neon and flat, no outlines, glowing hero.',
   'settings.mode': 'mode',
   'settings.modeHint': 'every design comes in a light and a dark mode. system follows your device.',

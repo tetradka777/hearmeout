@@ -96,11 +96,11 @@ export function StarIcon() {
   );
 }
 
-// Exact path from reference/app.js (used by the docked preview player).
+// Rounded triangle with its ink centroid near the centre of the 24-unit box.
 export function PlayIcon({ size = 20 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" style={{ flexShrink: 0 }}>
-      <path d="M8 5v14l11-7z" />
+    <svg aria-hidden="true" className="play120" viewBox="0 0 24 24" width={size} height={size} fill="currentColor" style={{ flexShrink: 0 }}>
+      <path d="M6.5 5.4C6.5 3.65 8.15 2.85 9.65 3.75L21 10.35C22.35 11.14 22.35 12.86 21 13.65L9.65 20.25C8.15 21.15 6.5 20.35 6.5 18.6Z" />
     </svg>
   );
 }

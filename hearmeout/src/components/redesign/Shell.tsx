@@ -72,7 +72,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
     : <button className="back47" aria-label={t('artist.back')} onClick={() => goBack(fallback[screen] ?? destination?.screen ?? 'catalog')}><i className="arr47" /></button>;
   useLayoutEffect(() => {
     const shell = shellRef.current;
-    const meta = document.querySelector<HTMLMetaElement>('#hmo-theme-color');
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!shell || !meta) return;
     const html = document.documentElement;
     const sync = () => {

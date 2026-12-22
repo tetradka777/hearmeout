@@ -87,11 +87,10 @@ function PersonCell({ p }: { p: PersonItem }) {
   );
 }
 
-// A person's colour everywhere on the site: their photo's, else a tone
-// picked by their id (or name).
+// Use a neutral material until a real portrait supplies colour.
 export function usePersonColor(p: { id?: string; name: string; avatarUrl: string | null }, near = true): string {
   const photo = useImageColor(near ? p.avatarUrl : null);
-  return photo ?? toneColor(p.id || p.name);
+  return photo ?? 'var(--person-neutral)';
 }
 
 // A few numbers as one phrase of pills ("152 albums · 7.4 average"), not
@@ -127,13 +126,10 @@ const GENRE_COLORS: Record<string, string> = {
   jazz: '#4FD1C5', indie: '#9BE15D', classical: '#E8D9A8', metal: '#B6BFCC', country: '#E6B85C', folk: '#8FD18B',
   soul: '#F2A65A', alternative: '#5ED3F3', 'k-pop': '#FF9EDB', reggae: '#7BD88F', blues: '#7FA7FF', punk: '#FF5F8F',
 };
-const GENRE_FALLBACK = ['#5ED3F3', '#F2A65A', '#9BE15D', '#B6BFCC', '#FF9EDB', '#E8D9A8'];
 export function genreColor(name: string): string {
   const k = name.trim().toLowerCase();
   if (GENRE_COLORS[k]) return GENRE_COLORS[k];
-  let h = 0;
-  for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0;
-  return GENRE_FALLBACK[Math.abs(h) % GENRE_FALLBACK.length];
+  return 'var(--material-neutral-muted)';
 }
 
 // Your average score per genre as bars on a 0–5 scale: the genre, a bar in
@@ -173,17 +169,4 @@ export function GenreMix({ items }: { items: { name: string; pct: number }[] }) 
       </div>
     </div>
   );
-}
-
-// One of six soft card colours, always the same for the same name (artist
-// cards, fan clubs).
-export function toneClass(key: string): string {
-  let h = 0;
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
-  return `t-c${(Math.abs(h) % 6) + 1}`;
-}
-
-// The same tone as a colour value (for --tint and the like).
-export function toneColor(key: string): string {
-  return `var(--c${toneClass(key).slice(3)})`;
 }

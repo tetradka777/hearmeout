@@ -19,7 +19,7 @@ import type {
   Album, AlbumRatingInfo, AppNotification, ArtistState, Device, FeedResponse, FriendRequest, LaterItem, LovedItem, LovedItemType, Me, RatingRecord, RecapData, RecapPeriod, ScreenName, SpotifyArtistAlbum,
 } from './types';
 import type { AlbumDetail } from './spotifyCatalog';
-import { resolveMode, type Design, type Mode, type TimeFormat, type WeekStart } from './palettes';
+import { type Design, type Mode, type TimeFormat, type WeekStart } from './palettes';
 import { PENDING_INVITE_KEY, PENDING_INVITE_NAME_KEY } from './pendingInvite';
 
 
@@ -564,35 +564,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // during render, before any screen formats a score.
   setNumberLanguage(state.language);
 
-  // Redesign appearance: applies as soon as `me` loads (the layout's inline
-  // script already applied the cached values before hydration, so there's
-  // no flash — this effect just keeps the root in sync with the account's
-  // real settings and re-applies live when "system" mode's OS preference
-  // changes while the app is open).
-  // The album page is always dark, whatever the theme: the mode follows the
-  // open screen too.
-  const albumOpen = state.activeScreen === 'rate';
+  // Keep existing design and motion preferences, ignoring legacy theme values.
   useEffect(() => {
     if (!me) return;
     const root = document.documentElement;
-    const modeNow = () => (albumOpen ? 'dark' : resolveMode(me.mode));
     const themeKey = () => `${root.dataset.design}|${root.dataset.palette}|${root.dataset.mode}`;
     const before = themeKey();
     root.dataset.design = me.design;
     root.dataset.palette = DEFAULT_PALETTE;
-    root.dataset.mode = modeNow();
+    root.dataset.mode = 'dark';
     if (before !== themeKey()) restyleAfterThemeChange();
     try {
       localStorage.setItem('hmo-appearance', JSON.stringify({
-        design: me.design, mode: me.mode, motionEnabled: me.motionEnabled,
+        design: me.design, mode: 'dark', motionEnabled: me.motionEnabled,
       }));
     } catch { /* ignore */ }
 
     // Motion is off when the account setting says so OR the OS asks for
     // reduced motion — the OS preference always wins over an account that
     // merely never touched the toggle, and this re-applies live if the OS
-    // setting changes while the app is open (same pattern as the "system"
-    // color-scheme listener below).
+    // setting changes while the app is open.
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const applyMotion = () => {
       if (!me.motionEnabled || motionQuery.matches) root.dataset.motion = 'off';
@@ -601,18 +592,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     applyMotion();
     motionQuery.addEventListener('change', applyMotion);
 
-    let colorSchemeQuery: MediaQueryList | null = null;
-    let onColorSchemeChange: (() => void) | null = null;
-    if (me.mode === 'system') {
-      colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      onColorSchemeChange = () => { root.dataset.mode = modeNow(); restyleAfterThemeChange(); };
-      colorSchemeQuery.addEventListener('change', onColorSchemeChange);
-    }
-    return () => {
-      motionQuery.removeEventListener('change', applyMotion);
-      if (colorSchemeQuery && onColorSchemeChange) colorSchemeQuery.removeEventListener('change', onColorSchemeChange);
-    };
-  }, [me, albumOpen]);
+    return () => motionQuery.removeEventListener('change', applyMotion);
+  }, [me]);
 
   // Friend requests arrive from other people, so they're re-checked when the
   // tab becomes visible again and once a minute while it's visible — not

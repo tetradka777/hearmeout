@@ -10,8 +10,8 @@ import type { DiscoverMatchPerson } from '@/lib/types';
 import { CoverArt } from './ui/CoverArt';
 import { StarSlider } from './redesign/Stars';
 import { ConnectionRows, ImportTile } from './ConnectionBlocks';
-import { DesignPreview, Segc } from './screens/SettingsScreen';
-import type { Design, Mode } from '@/lib/palettes';
+import { DesignPreview } from './screens/SettingsScreen';
+import type { Design } from '@/lib/palettes';
 import { userAvatarStyle } from '@/lib/format';
 
 // vOnboarding() in reference/app.js: a page (not a modal) in the main
@@ -111,9 +111,6 @@ function CalibrateStep() {
 function LookStep() {
   const { t, me, updateAppearance } = useApp();
   if (!me) return null;
-  const mode: 'light' | 'dark' = me.mode === 'system'
-    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    : me.mode;
   const DESIGNS: [Design, string][] = [['cream-pop', 'Cream Pop'], ['toxic', 'Toxic']];
   return (
     <>
@@ -121,18 +118,11 @@ function LookStep() {
         {DESIGNS.map(([id, name]) => (
           <button key={id} className="optcard" role="radio" aria-checked={me.design === id} onClick={() => updateAppearance({ design: id })}>
             <span className="chk"><i className="ic ic-check" /></span>
-            <DesignPreview design={id} mode={mode} />
+            <DesignPreview design={id} />
             <b>{name}</b>
           </button>
         ))}
       </div>
-      <Segc<Mode>
-        title={t('settings.mode')}
-        hint={t('onboarding.modeHint')}
-        value={me.mode}
-        options={[['light', t('settings.light')], ['dark', t('settings.dark')], ['system', t('settings.system')]]}
-        onPick={(m) => updateAppearance({ mode: m })}
-      />
     </>
   );
 }

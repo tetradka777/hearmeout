@@ -7,7 +7,7 @@ import { setAutoplay, useAutoplay } from '@/lib/audioPreferences';
 import { useApp } from '@/lib/AppContext';
 import type { Device } from '@/lib/types';
 import { regionDisplayName, toLocale, LANGUAGES, LANGUAGE_LABEL, type Language, type TranslationKey } from '@/lib/i18n';
-import type { Design, Mode } from '@/lib/palettes';
+import type { Design } from '@/lib/palettes';
 import { exportRatingsCsv } from '@/lib/csvExport';
 import { ConnectionRows, ImportTile } from '../ConnectionBlocks';
 import { RegionInput } from '../RegionInput';
@@ -47,9 +47,9 @@ export function Segc<T extends string>({ title, hint, value, options, onPick }: 
 }
 
 // pvHtml(): a miniature of the site in that design and the current mode.
-export function DesignPreview({ design, mode }: { design: Design; mode: 'light' | 'dark' }) {
+export function DesignPreview({ design }: { design: Design }) {
   return (
-    <div className="pv site" data-design={design} data-mode={mode} data-v={design === 'toxic' ? 'v3' : 'v1'}>
+    <div className="pv site" data-design={design} data-mode="dark" data-v={design === 'toxic' ? 'v3' : 'v1'}>
       <div className="col">
         <div className="nv" />
         <div className="tk" />
@@ -64,9 +64,6 @@ export function DesignPreview({ design, mode }: { design: Design; mode: 'light' 
 function AppearanceTab() {
   const { t, me, updateAppearance, showScreen } = useApp();
   if (!me) return null;
-  const effectiveMode: 'light' | 'dark' = me.mode === 'system'
-    ? (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-    : me.mode;
   const DESIGNS: [Design, string, TranslationKey][] = [
     ['cream-pop', 'Cream Pop', 'settings.designCreamHint'],
     ['toxic', 'Toxic', 'settings.designToxicHint'],
@@ -79,18 +76,11 @@ function AppearanceTab() {
           {DESIGNS.map(([id, name, hint]) => (
             <button key={id} className="optcard" role="radio" aria-describedby={`design-hint-${id}`} aria-checked={me.design === id} onClick={() => updateAppearance({ design: id })}>
               <span className="chk"><i className="ic ic-check" /></span>
-              <DesignPreview design={id} mode={effectiveMode} />
+              <DesignPreview design={id} />
               <b>{name}</b><span className="sr" id={`design-hint-${id}`}>{t(hint)}</span>
             </button>
           ))}
         </div>
-        <Segc<Mode>
-          title={t('settings.mode')}
-          hint={t('settings.modeHint')}
-          value={me.mode}
-          options={[['light', t('settings.light')], ['dark', t('settings.dark')], ['system', t('settings.system')]]}
-          onPick={(m) => updateAppearance({ mode: m })}
-        />
       </div>
 
       <div className="tile" style={{ marginTop: 14 }}>

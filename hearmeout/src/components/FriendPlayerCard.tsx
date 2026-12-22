@@ -11,11 +11,9 @@ import { formatRelative } from '@/lib/format';
 import { invitePath } from '@/lib/pendingInvite';
 import { PROFILE_TAB_EVENT } from '@/lib/uiEvents';
 import type { ApiUser, PublicProfile } from '@/lib/types';
-import { toneColor } from './ui/Visual';
-import type { CSSProperties } from 'react';
 
 // A friend's photo with their real taste match and latest music timestamp.
-// Missing photos retain the person's existing colour and initial.
+// Missing photos use the neutral initial.
 export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?: boolean }) {
   const { t, language, me, viewFriend } = useApp();
   const [ref, near] = useNearViewport<HTMLButtonElement>();
@@ -27,7 +25,7 @@ export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?:
   const pct = profile && me ? computeMatch(me.genres, profile.genres) : null;
   const play = profile?.nowPlaying || profile?.lastPlayed || null;
   return (
-    <button ref={ref} title={user.name || user.handle} className="tile fc20 friend25 t-material58" style={{ ...style, '--friend-fallback': toneColor(user.id || user.name) } as CSSProperties} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
+    <button ref={ref} title={user.name || user.handle} className="tile fc20 friend25 t-material58" style={style} data-material-pending={pending || undefined} onClick={() => viewFriend(user.id)}>
       <span className="initial25"><Initial name={user.name} /></span>
       {near && user.avatarUrl && <Image unoptimized loading="eager" width={128} height={128} key={user.avatarUrl} className="photo25" src={user.avatarUrl} alt="" decoding="async" draggable={false}
         onLoad={event => { event.currentTarget.dataset.ready = ''; }}

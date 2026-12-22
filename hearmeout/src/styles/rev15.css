@@ -4950,3 +4950,80 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   }
   .rd[data-view=later] main:has(.later90empty) .later90note{max-width:64ch;margin:16px 0;text-align:left}
 }
+
+/* HMO-12 · native controls and document edges follow the dark canvas. */
+:root[data-mode=dark]{color-scheme:only dark;background-color:var(--pure-black)}
+.rd{
+  --person-neutral:var(--material-dark-inset);
+  --friend-fallback:var(--person-neutral);
+}
+.rd :is(input,textarea,select):autofill{
+  caret-color:var(--material-dark-ink);
+  -webkit-text-fill-color:var(--material-dark-ink);
+  -webkit-box-shadow:inset 0 0 0 1000px var(--material-dark-inset)
+}
+.rd.missing120{display:grid;align-content:center;min-height:100svh;padding:clamp(20px,7vw,80px);box-sizing:border-box}
+.rd.missing120>div{width:min(100%,480px);margin:auto}
+.rd.missing120 span{font:600 16px/1.4 var(--font-body);color:var(--material-dark-muted)}
+.rd.missing120 h1{font:var(--type-page);letter-spacing:-.03em;margin:8px 0}
+.rd.missing120 p{margin:0 0 24px;color:var(--material-dark-muted);line-height:1.55}
+.rd.missing120 a.btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+
+/* Ink centroid, rather than the bounding rectangle, is centred in the viewBox. */
+.rd .pvbtn .pvi{padding:0}
+.rd .pvbtn .pvi>svg.play120{width:60%;height:60%;display:block}
+.rd .ib svg.play120,.rd .play svg.play120,.rd .pvi svg.play120{stroke:none;fill:currentColor}
+.rd .ic-play{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 5.4C6.5 3.65 8.15 2.85 9.65 3.75L21 10.35C22.35 11.14 22.35 12.86 21 13.65L9.65 20.25C8.15 21.15 6.5 20.35 6.5 18.6Z'/%3E%3C/svg%3E")}
+.rd:is([data-view=rate],[data-view=artist]){--art53base:var(--pure-black)}
+.rd:is([data-view=profile],[data-view=friend]){
+  --base70:color-mix(in srgb,var(--peer70,var(--person-neutral)) 28%,var(--pure-black));
+  --ink70:var(--material-dark-ink)
+}
+.rd .mast70 .bio70 :is(.ey,.handle70,.since70,p){font-weight:500;color:var(--material-dark-muted)}
+.rd .mast70 .bio70 .name70{font-weight:730;line-height:1.1;letter-spacing:-.03em}
+.rd .mast70 .metrics70 dt{font-weight:500;font-size:13px;line-height:1.3}
+.rd .mast70 .metrics70 dd{font-weight:680;line-height:1.1}
+.rd .mast70 .actions70>button{font-weight:600}
+.rd .mast70 .actions70>button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rd .social68 .people68>.tile.friend25.t-material58 .initial25{color:var(--material-dark-ink)}
+.rd .social68 .groupText68 b{font-size:18px;font-weight:650;line-height:1.2}
+.rd .social68 .groupText68 small{font-weight:480;line-height:1.35}
+.rd .social68 .groupText68{row-gap:6px}
+.rd[data-view=settings] .optgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rd[data-view=settings] .optcard{border-radius:16px;min-width:0}
+.rd[data-view=settings] .optcard[aria-checked=true]{outline:2px solid var(--pick);outline-offset:-2px}
+.rd[data-view=settings] .optcard:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+.rd[data-view=settings] .setgrid .setrow{min-height:48px}
+.rd[data-view=settings] .setgrid .setrow small{line-height:1.4}
+.rd :is(.trust80,.auth81) p{line-height:1.5}
+@media(min-width:900px){
+  .rd[data-view=settings] .setgrid [role=tabpanel]:has(.optgrid){max-width:680px}
+}
+
+/* Keep the match action clear of its own inset border. */
+.rd[data-view=groups] .social68 .match68{padding-inline:12px;border-radius:12px}
+.rd .social68 .stack68>.avt:not([style*="background-image"]),
+.rd .mast70 :is(.avt,.dot):not([style*="background-image"]){
+  background-color:var(--person-neutral);color:var(--material-dark-ink)
+}
+.rd .optcard .pv.site{background:var(--pure-black)}
+.rd .optcard .pv.site .pl,.rd .optcard .pv.site .i3{background:var(--material-dark-inset)}
+.rd .optcard .pv.site .i1{background:var(--material-dark-muted)}
+.rd .optcard .pv.site .tk{background:var(--pick)}
+.rd .optcard .pv.site[data-v=v1] .i2{background:var(--cream)}
+.rd .optcard .pv.site[data-v=v3] .i2{background:var(--pick)}
+.rd .optcard .pv.site .rw{min-height:12px}
+.rd .optcard .pv.site .rw i{border-radius:5px}
+.rd[data-view=settings] .setgrid .optcard b{font:630 16px/1.3 var(--font-body);letter-spacing:-.01em}
+.rd[data-view=settings] .setgrid .optcard .chk{width:24px;height:24px;top:10px;right:10px}
+.rd[data-view=settings] .setgrid .optcard .pv.site{height:124px;margin-bottom:8px}
+.rd[data-view=settings] .setgrid .tile:has(.optgrid) h2{margin-bottom:16px}
+.rd[data-view=settings] .setgrid [role=tabpanel]:has(.optgrid) h2{font:680 22px/1.2 var(--font-display)}
+
+/* Grow the title target into its own cover above. The artist link below
+   and the visible baseline retain their positions. */
+.rd .ab23 .tx>button.tt{
+  min-height:24px;
+  padding-block-start:max(0px,24px - 1lh);
+  margin-block-start:min(0px,1lh - 24px)
+}

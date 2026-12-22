@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { prefetchQueueTrack, trackKey, usePlayer, type QueueTrack } from '@/lib/PlayerContext';
+import { PlayIcon } from '../ui/Icons';
 import { useApp } from '@/lib/AppContext';
 
 // The 30-second preview control (spec 7.3, 14 #7): a 60px ring, progress
@@ -76,7 +77,7 @@ export function PreviewButton({ tracks, index = 0, size = 60 }: { tracks: QueueT
         {isPlaying ? (
           <span className="eq"><b /><b /><b /></span>
         ) : (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          <PlayIcon />
         )}
       </span>
     </button>

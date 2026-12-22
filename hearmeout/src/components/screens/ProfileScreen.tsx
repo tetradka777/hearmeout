@@ -7,6 +7,7 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePanelFocus } from '@/lib/usePanelFocus';
+import { useImageColor } from '@/lib/imageColor';
 import { ProfileMast } from '../redesign/ProfileMast';
 import { activateHorizontalTab } from '../ui/horizontalTabs';
 import { useTabRail } from '@/lib/useTabRail';
@@ -455,6 +456,7 @@ export function ProfileScreen(_props: { device: Device }) {
     if (jump.current && tabsRef.current) pinRail(tabsRef.current);
     jump.current = false;
   }, [tab, tabsRef]);
+  const portraitColor = useImageColor(me?.avatarUrl);
   const incomingRequests = friendRequests.incoming.length;
   // The avatar menu's "Friend requests" item lands here on the friends tab.
   useEffect(() => {
@@ -474,7 +476,7 @@ export function ProfileScreen(_props: { device: Device }) {
 
   return (
     <div className="profile63">
-      <ProfileMast name={me.name}>
+      <ProfileMast name={me.name} color={portraitColor ?? undefined}>
         <button className="photo70" onClick={() => setViewingAvatar(true)} aria-label={t('profile.viewPhoto')}>
           <span className="avt lgA" style={{ ...userAvatarStyle(me), backgroundSize: 'cover' }}>{!me.avatarUrl && <Initial name={me.name} />}</span>
         </button>

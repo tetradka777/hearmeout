@@ -394,7 +394,7 @@ const de: Dict = {
   'settings.privacy': 'datenschutz',
 
   'onboarding.lookTitle': 'wähle deinen Look',
-  'onboarding.lookSubtitle': "wähle dein Design und den hellen oder dunklen Modus. du kannst beides in den Einstellungen ändern.",
+  'onboarding.lookSubtitle': 'wähle ein Design. du kannst es später in den Einstellungen ändern.',
   'onboarding.connectTitle': 'verbinde deine Musik',
   'onboarding.connectBody': 'verbinde Spotify oder importiere deinen Hörverlauf. du kannst das überspringen und später unter Einstellungen → Verbindungen nachholen.',
   'onboarding.peopleTitle': 'finde deine Leute',
@@ -1127,7 +1127,7 @@ const de: Dict = {
   'settings.sectionsAria': 'einstellungsbereiche',
   'settings.connections': 'verbindungen',
   'settings.designHint': 'zwei Looks, gleiche Funktionen. nimm den, der dir gefällt.',
-  'settings.designCreamHint': 'verspielt mit Konturen, weiche Cremeflächen.',
+  'settings.designCreamHint': 'cremefarbener Text und umrandete Schaltflächen.',
   'settings.designToxicHint': 'neon und flach, ohne Konturen, leuchtender Kopfbereich.',
   'settings.mode': 'modus',
   'settings.modeHint': 'jedes Design gibt es hell und dunkel. system folgt deinem Gerät.',
