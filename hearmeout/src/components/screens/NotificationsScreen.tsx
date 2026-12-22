@@ -97,7 +97,7 @@ function NotificationsInbox() {
     <section className="inbox54" aria-labelledby="ntitle">
       <h1 id="ntitle">{t('notify.title')}</h1>
       <div className="inbox54list">
-        {!notifications.items.length && inboxStatus === "pending" ? <Loading shape="notifications" /> : !notifications.items.length && inboxStatus === "failed" ? <div role="status">{t("generic.loadError")} <button className="btn" onClick={() => window.dispatchEvent(new Event("hmo:retry-inbox"))}>{t("crash.retry")}</button></div> : notifications.items.length ? (
+        {!notifications.items.length && inboxStatus === "pending" ? <Loading shape="notifications" /> : !notifications.items.length && inboxStatus === "failed" ? <div className="recovery14-inline" role="status"><span className="recovery14-inline-mark" aria-hidden="true"/><h2>{t("generic.loadError")}</h2><p>Notifications could not be refreshed.</p><button className="btn" onClick={() => window.dispatchEvent(new Event("hmo:retry-inbox"))}>{t("crash.retry")}</button></div> : notifications.items.length ? (
           <>
             {fresh.length > 0 && <><p className="nfs">{t('notify.new')}</p>{fresh.map(row)}</>}
             {earlier.length > 0 && <>{fresh.length > 0 && <p className="nfs">{t('notify.earlier')}</p>}{earlier.map(row)}</>}

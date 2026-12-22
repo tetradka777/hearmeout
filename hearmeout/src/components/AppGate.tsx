@@ -1,54 +1,59 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { launchPhase, revealDuration } from '@/lib/launchQuality';
+import { useOnlineStatus } from '@/lib/useOnlineStatus';
 import { AppShell } from './AppShell';
+import { RecoveryScreen } from './ui/Recovery';
 
-// Keep registration and legal controls off the signed-in startup path.
 const RegisterModal = lazy(() => import('./RegisterModal').then(m => ({ default: m.RegisterModal })));
 const ReviewGate = lazy(() => import('./TrustCenter').then(m => ({ default: m.ReviewGate })));
 
-function Launch() {
-  const [slow, setSlow] = useState(false);
-  const [offline, setOffline] = useState(false);
+// Mounted inside Suspense: start the reveal when the destination actually commits.
+function Committed({children, onReady}: {children: ReactNode; onReady: () => void}) {
   useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener('offline', update);
-    window.addEventListener('online', update);
-    const timer = window.setTimeout(() => setSlow(true), 4000);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('offline', update);
-      window.removeEventListener('online', update);
-    };
-  }, []);
-  return <div className="rd launch13">
-    <span className="logo"><span className="mk" />hearmeout</span>
-    <div className="launch13state">
-      <p role="status" className={slow || offline ? undefined : 'sr'}>
-        {offline ? 'you’re offline' : slow ? 'still connecting…' : 'loading'}
-      </p>
-      {(slow || offline) && <button className="btn" onClick={() => window.location.reload()}>try again</button>}
-    </div>
-  </div>;
+    // Let the committed shell paint once before starting the reveal.
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(onReady); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [onReady]);
+  return children;
 }
 
 export function AppGate() {
   const { state, t } = useApp();
-  let content = <Launch />;
-  if(state.authStatus==='pending') content=<ReviewGate />;
-  else if (state.authStatus === 'anonymous') {
-    content = <RegisterModal />;
-  } else if (state.authStatus === 'error') {
-    content = <div className="rd startup42" role="status"><p>{t('generic.loadError')}</p><button className="btn" onClick={() => window.location.reload()}>{t('crash.retry')}</button></div>;
-  } else if (state.authStatus === 'ready') {
-    content = (
-      <>
-        <AppShell />
-      </>
-    );
-  }
-
-  return <Suspense fallback={<Launch />}>{content}</Suspense>;
+  const online = useOnlineStatus();
+  const [committed, setCommitted] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const markReady = useCallback(() => setCommitted(true), []);
+  const finish = useCallback(() => setFinished(true), []);
+  const phase = launchPhase({auth: state.authStatus, committed, finished, online, slow});
+  useEffect(() => {
+    if (committed || finished) return;
+    const timer = window.setTimeout(() => setSlow(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [committed, finished]);
+  useEffect(() => {
+    if (phase !== 'reveal') return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
+    const timer = window.setTimeout(finish, revealDuration(reduced) + (reduced ? 0 : 50));
+    return () => clearTimeout(timer);
+  }, [phase, finish]);
+  let content = null;
+  if (state.authStatus === 'pending') content = <ReviewGate />;
+  else if (state.authStatus === 'anonymous') content = <RegisterModal />;
+  else if (state.authStatus === 'ready') content = <AppShell />;
+  const retry = () => window.location.reload();
+  return <>
+    {content && <div className="gate14-content" inert={phase !== 'hidden'} aria-hidden={phase !== 'hidden' ? true : undefined}>
+      <Suspense fallback={null}><Committed onReady={markReady}>{content}</Committed></Suspense>
+    </div>}
+    {phase !== 'hidden' && <div className="gate14-overlay" data-phase={phase}>
+      {phase === 'mark' || phase === 'reveal' ? <div className="launch14" role="status" aria-label="loading HearMeOut" onAnimationEnd={e => { if (e.target === e.currentTarget && phase === 'reveal') finish(); }}>
+        <div className="launch14-lockup"><span className="launch14-mark" aria-hidden="true"/><span className="launch14-word" aria-hidden="true">hearmeout</span></div>
+      </div> : <RecoveryScreen reason={phase} retry={retry} action={t('crash.retry')}/>}
+    </div>}
+  </>;
 }

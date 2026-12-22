@@ -1,0 +1,29 @@
+/* HMO-14 · verified layout audit. Scoped to history, social and latest feed;
+   these rules leave the original Year in Review and Weekly Recap untouched. */
+/* At 320 px a two-card highlight shelf otherwise cuts the second card off. */
+@media (max-width:899px){
+ .rd[data-view=history] .moments101 .cw15.hrow.row{gap:10px;max-width:100%;margin-inline:0;padding-inline:0}
+ .rd[data-view=history] .moments101 .cw15.hrow.row>.wall28{width:calc((100% - 10px)/2);flex:0 0 calc((100% - 10px)/2)}
+}
+@media (max-width:359px){
+ .rd[data-view=history] .mobtop .title65{font-size:17px;white-space:normal;overflow-wrap:anywhere;line-height:1.04;text-align:start}
+ .rd[data-view=history] .history101 .hd23 span{font-size:10px}
+}
+/* Keep both error text and retry action in a coherent, quiet recovery tile. */
+.rd[data-view=groups] .social68>section>div[role=status]{min-width:0;color:var(--material-dark-muted);line-height:1.4}
+.rd[data-view=groups] .social68>section>div[role=status]:has(>button){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #37352e;background:transparent;border-radius:14px;max-width:520px;min-height:64px}
+.rd[data-view=groups] .social68>section>div[role=status]>button{flex:none;min-height:44px;margin:0;padding-inline:12px}
+.rd[data-view=groups] .social68 .people68>.tile.friend25.t-material58 .friend25text .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;min-height:2.56em;max-height:2.56em;text-overflow:clip}
+@media (max-width:359px){
+ .rd[data-view=groups] .social68 .people68>.tile.friend25.t-material58 .friend25text .nm{font-size:12px;line-height:1.28}
+}
+/* Real fixture: Paranoid Android wraps atop a two-row card; keep the cover
+   compact and reduce the unused vertical gap without changing the material. */
+.rd[data-view=catalog] .home51latest .feed61card.artwork71.fdc15.has-asd:not(.cnc19){grid-template-rows:auto auto auto auto;grid-template-columns:minmax(0,1fr) clamp(76px,29%,124px);column-gap:12px}
+.rd[data-view=catalog] .home51latest .feed61card.artwork71.fdc15.has-asd .asd{width:100%;padding-bottom:0}
+.rd[data-view=catalog] .home51latest .feed61card.artwork71.fdc15.has-asd>.bd{align-self:start;padding:9px 0 10px;min-width:0}
+.rd[data-view=catalog] .home51latest .feed61card .who13 b,.rd[data-view=catalog] .home51latest .feed61card .ft15>span{overflow-wrap:anywhere}
+.rd[data-view=catalog] .home51latest .feed61card .bd :is(.m15,.s15){overflow-wrap:anywhere}
+@media (min-width:900px){
+ .rd[data-view=catalog] .home51latest .feed61card.artwork71.fdc15.has-asd:not(.cnc19){grid-template-columns:minmax(0,1fr) 116px}
+}

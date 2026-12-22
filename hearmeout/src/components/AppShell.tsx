@@ -16,6 +16,7 @@ import { markNav } from '@/lib/navQuiet';
 import { ScrollMemory } from '@/lib/scrollMemory';
 import { ScreenLoading } from './ui/Loading';
 import { useSharedFeed } from '@/lib/useSharedFeed';
+import { useOnlineStatus } from '@/lib/useOnlineStatus';
 
 // Home is in the first bundle; every other screen is
 // its own chunk, requested on first opening. Visited screens stay mounted
@@ -81,6 +82,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
 
 export function AppShell() {
   const { state } = useApp();
+  const online = useOnlineStatus();
   useWheelRows();
   useSharedFeed();
 
@@ -115,6 +117,7 @@ export function AppShell() {
           place of the active screen while the welcome tour is open. */}
       {state.justRegistered && <OnboardingScreen />}
       <LaterReminderHost />
+      {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>You’re offline. Previously loaded content may still be available.</span></div>}
       {SCREENS.map(({ name, Component }) => (
         <div key={name} className="shell59screen" hidden={state.activeScreen !== name || state.justRegistered}>
           {/* Each screen waits for its code on its own: without a boundary a

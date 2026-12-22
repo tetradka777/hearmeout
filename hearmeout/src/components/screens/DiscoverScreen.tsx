@@ -12,6 +12,8 @@ import { CoverArt } from '../ui/CoverArt';
 import { AlbumShelfCard, ArtistShelfCard, ReviewCard, Shelf } from '../ui/SuperCards';
 import { FanClubsForYou } from '../FanClubs';
 import { LiveLibrarySearch } from '../LiveLibrarySearch';
+import { SearchSuggestions } from '../SearchSuggestions';
+import { foldMusicQuery, createMusicRanker, suggestMusicNames, alternativeMusicQueries } from '@/lib/forgivingSearch';
 import { PopularNowSection } from '../PopularNowSection';
 import { ConcertsFeed } from '../ConcertsFeed';
 import { RisingArtists } from '../RisingArtists';
@@ -164,10 +166,6 @@ function TopRatedShelf({ genre }: { genre: string }) {
   );
 }
 
-function foldSearch(text: string) {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").trim();
-}
-
 const filters = {
   all: 'home.filterAll', people: 'discover.people', artists: 'discover.artistsHeading', albums: 'discover.albumsHeading',
 } as const;
@@ -261,34 +259,29 @@ export function DiscoverScreen(_props: { device: Device }) {
     }
   };
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
-  const showLive = q.length >= 2;
+  const showLive = foldMusicQuery(q).length >= 2;
+  const rankName = useMemo(() => createMusicRanker(q), [q]);
 
   useEffect(() => {
-    if (!active || !searching || !showLive) return;
+    if (!active || !searching || !showLive || (filter !== "all" && filter !== "people")) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       cachedJson<PersonResult[]>(`/api/users/search?q=${encodeURIComponent(q)}`)
         .then(results => { if (!cancelled) setPeopleResult({ query: q, attempt, results }); });
     }, 220);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [active, searching, q, showLive, attempt]);
+  }, [active, searching, q, showLive, attempt, filter]);
 
 
   const albumResults = useMemo(() => {
     if (!showLive) return [];
-    const term = foldSearch(q);
-    const rank = (a: Album) => {
-      const title = foldSearch(a.title);
-      const artist = foldSearch(a.artist);
-      return title === term ? 0 : title.startsWith(term) ? 1 : title.includes(term) ? 2 : artist.includes(term) ? 3 : 4;
-    };
-    return albums.map(album => ({ album, rank: rank(album) })).filter(row => row.rank < 4)
+    const rank = (a: Album) => Math.min(rankName(a.title) * 2, rankName(a.artist) * 2 + 1);
+    return albums.map(album => ({ album, rank: rank(album) })).filter(row => Number.isFinite(row.rank))
       .sort((a, b) => a.rank - b.rank).map(row => row.album);
-  }, [albums, q, showLive]);
+  }, [albums, rankName, showLive]);
 
   const artistResults = useMemo(() => {
     if (!showLive) return [];
-    const term = foldSearch(q);
     const byName = new Map<string, { name: string; id?: string | null; sum: number; count: number }>();
     for (const a of albums) {
       const key = a.artist.toLowerCase();
@@ -298,10 +291,10 @@ export function DiscoverScreen(_props: { device: Device }) {
       byName.set(key, entry);
     }
     return [...byName.values()]
-      .filter((e) => foldSearch(e.name).includes(term))
-      .map((e) => ({ name: e.name, id: e.id, avg: e.count ? e.sum / e.count : null }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [albums, albumRatings, q, showLive]);
+      .map(e => ({ name: e.name, id: e.id, avg: e.count ? e.sum / e.count : null, rank: rankName(e.name) }))
+      .filter(e => Number.isFinite(e.rank))
+      .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  }, [albums, albumRatings, rankName, showLive]);
 
   if (!me) return null;
 
@@ -310,10 +303,24 @@ export function DiscoverScreen(_props: { device: Device }) {
   const users = filter === 'all' || filter === 'people';
   const artists = filter === 'all' || filter === 'artists';
   const records = filter === 'all' || filter === 'albums';
-  const hasLocal = (records && albumResults.length > 0) || (artists && artistResults.length > 0) || (users && people.length > 0);
+  const hasLocalMusic = (records && albumResults.length > 0) || (artists && artistResults.length > 0);
+  const hasLocal = hasLocalMusic || (users && people.length > 0);
+  const hasDirectMusic = (artists && artistResults.some(a => a.rank < 10)) || (records && albumResults.some(a => Math.min(rankName(a.title), rankName(a.artist)) < 10));
+  const localSuggestions = hasDirectMusic || filter === 'people' ? [] : suggestMusicNames(q, [
+    ...(artists ? artistResults.map(a => a.name) : []),
+    ...(records ? albumResults.flatMap(a => [a.title, a.artist]) : []),
+  ], 3, rankName);
+  const selectSuggestion = (name: string) => { change(name); inputRef.current?.focus(); };
   const empty = !hasLocal && (!users || currentPeople?.results != null) && <div className="notice47" role="status">
     <MascotIcon /><h3>{t('discover.nothingFoundTitle')}</h3>
     <p>{filter === 'all' ? t('discover.nothingFoundDesc', { query: query.trim() }) : query.trim()}</p>
+    {filter !== 'people' && <>
+      <p>{t('discover.trySearchAgain')}</p>
+      <div className="search14-alternatives">
+        {alternativeMusicQueries(query).map(term => <button className="btn" key={term} onClick={() => selectSuggestion(term)}>try: {term}</button>)}
+        <button className="btn" onClick={close}>browse music</button>
+      </div>
+    </>}
   </div>;
 
   return (
@@ -354,21 +361,32 @@ export function DiscoverScreen(_props: { device: Device }) {
       <div hidden={searching}><Discovery /></div>
       {searching && !showLive && <p className="hint69" role="status">{t('discover.minimum')}</p>}
       {searching && showLive && <div className="results69">
+        <SearchSuggestions names={localSuggestions} onSelect={selectSuggestion} />
+        {!hasLocalMusic && <>
         {users && people.length > 0 && <section>
           <h2>{t('discover.people')}</h2>
           <div className="people69" data-mixed={(filter === 'all' && (artistResults.length > 0 || albumResults.length > 0)) || undefined}>{people.map(p => <PersonRow compact key={p.id} person={p} />)}</div>
         </section>}
         {users && !currentPeople && <p role="status">{t('discover.people')} · {t('discover.searching')}</p>}
         {users && currentPeople?.results === null && <div role="status">{t('discover.people')} · {t('generic.loadError')} <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t('crash.retry')}</button></div>}
+        </>}
         {artists && artistResults.length > 0 && <section className="artistResult91">
           <h2>{t('discover.artistsHeading')}</h2>
-          <div className="artists69">{artistResults.map(a => <ArtistChip key={a.name} {...a} />)}</div>
+          <div className="artists69">{artistResults.slice(0, 12).map(a => <ArtistChip key={a.name} {...a} />)}</div>
         </section>}
         {records && albumResults.length > 0 && <section className="albumResult91">
           <h2>{t('discover.albumsHeading')}</h2>
           <div className="records69">{albumResults.slice(0, 12).map(a => <AlbumRow key={a.id} album={a} />)}</div>
         </section>}
-        <LiveLibrarySearch key={q} query={q} artists={artists} records={records} empty={empty} />
+        {hasLocalMusic && <>
+        {users && people.length > 0 && <section>
+          <h2>{t('discover.people')}</h2>
+          <div className="people69" data-mixed={(filter === 'all' && (artistResults.length > 0 || albumResults.length > 0)) || undefined}>{people.map(p => <PersonRow compact key={p.id} person={p} />)}</div>
+        </section>}
+        {users && !currentPeople && <p role="status">{t('discover.people')} · {t('discover.searching')}</p>}
+        {users && currentPeople?.results === null && <div role="status">{t('discover.people')} · {t('generic.loadError')} <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t('crash.retry')}</button></div>}
+        </>}
+        {active && <LiveLibrarySearch key={q + ':' + filter} query={q} artists={artists} records={records} empty={empty} onSuggestion={selectSuggestion} suppressSuggestions={hasDirectMusic || localSuggestions.length > 0} />}
       </div>}
     </section>
   );

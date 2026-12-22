@@ -2,6 +2,7 @@
 
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { adjustRating, pointerRating } from '@/lib/ratingInput';
 
 // Pixel-exact port of the prototype's star rendering (reference/app.js
 // `stars()` + `.st`/`.s0`/`.sf` in reference/styles.css): five independent
@@ -43,7 +44,7 @@ export function Stars({ value, size = 22, onDark = false }: { value: number; siz
   return <span className={`stars${onDark ? ' on-dark' : ''}`}><FiveStars value={value} size={size} /></span>;
 }
 
-export function StarSlider({ value, onChange, size = 28, onDark = false }: { value: number; onChange: (v: number) => void; size?: number; onDark?: boolean }) {
+export function StarSlider({ value, onChange, size = 28, onDark = false, disabled = false }: { value: number; onChange: (v: number) => void; size?: number; onDark?: boolean; disabled?: boolean }) {
   const { t } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -52,7 +53,7 @@ export function StarSlider({ value, onChange, size = 28, onDark = false }: { val
   // integer (tenths of a star) before clamping, not the other way round.
   function valueFromClientX(clientX: number) {
     const rect = ref.current!.getBoundingClientRect();
-    return Math.max(1, Math.min(50, Math.round(((clientX - rect.left) / rect.width) * 50))) / 10;
+    return pointerRating(clientX, rect.left, rect.width);
   }
   // Mirrors the prototype's key map exactly: Left/Down -0.1, Right/Up
   // +0.1, Shift multiplies the step by 5 (so Shift+arrow is ±0.5, the
@@ -61,10 +62,10 @@ export function StarSlider({ value, onChange, size = 28, onDark = false }: { val
   function onKey(e: KeyboardEvent) {
     const steps: Record<string, number> = { ArrowRight: 0.1, ArrowUp: 0.1, ArrowLeft: -0.1, ArrowDown: -0.1, PageUp: 0.5, PageDown: -0.5, Home: -5, End: 5 };
     const st = steps[e.key];
-    if (st === undefined) return;
+    if (st === undefined || disabled) return;
     e.preventDefault();
     const delta = e.shiftKey ? st * 5 : st;
-    onChange(Math.max(0.1, Math.min(5, Math.round((value + delta) * 10) / 10)));
+    onChange(adjustRating(value, Math.round(delta * 10)));
   }
 
   return (
@@ -73,12 +74,12 @@ export function StarSlider({ value, onChange, size = 28, onDark = false }: { val
       className={`stars rs${onDark ? ' on-dark' : ''}`}
       role="slider"
       aria-label={t('album.ratingOne')}
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
       aria-valuemin={0.1}
       aria-valuemax={5}
-      aria-valuenow={value || 0.1}
-      onPointerDown={(e: PointerEvent) => { dragging.current = true; (e.target as Element).setPointerCapture(e.pointerId); onChange(valueFromClientX(e.clientX)); }}
-      onPointerMove={(e: PointerEvent) => { if (dragging.current) onChange(valueFromClientX(e.clientX)); }}
+      aria-valuenow={value || 0.1} aria-valuetext={value > 0 ? `${value.toFixed(1)} out of 5` : "No rating yet"}
+      onPointerDown={(e: PointerEvent) => { if (disabled) return; dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onChange(valueFromClientX(e.clientX)); }}
+      onPointerMove={(e: PointerEvent) => { if (dragging.current && !disabled) onChange(valueFromClientX(e.clientX)); }}
       onPointerUp={() => { dragging.current = false; }}
       onPointerCancel={() => { dragging.current = false; }}
       onLostPointerCapture={() => { dragging.current = false; }}

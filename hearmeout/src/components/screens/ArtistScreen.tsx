@@ -56,7 +56,7 @@ function formatDuration(ms: number): string {
 // love and Follow, genre / community / top-fan chips, "You and …" and
 // Community tiles, then the Popular / Albums / Reviews / Concerts tabs.
 export function ArtistScreen({ device: _device }: { device: Device }) {
-  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showToast, lovedItems, lovePending, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
+  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showScreen, showToast, lovedItems, lovePending, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
   const { playQueue, currentTrack, playing } = usePlayer();
   const art = state.currentArtist;
   const [resolvingGroup, setResolvingGroup] = useState<string | null>(null);
@@ -156,7 +156,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   if (!art) {
     return (
       <>
-        <div className="tile empty"><p>{t('artist.notSelected')}</p></div>
+        <div className="recovery14-inline"><span className="recovery14-inline-mark" aria-hidden="true"/><h2>{t('artist.notSelected')}</h2><p>Choose an artist to explore their music.</p><button className="btn" onClick={() => showScreen('discover')}>find an artist</button></div>
       </>
     );
   }

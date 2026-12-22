@@ -1,16 +1,17 @@
 'use client';
 
 import { Loading } from './ui/Loading';
+import { SearchSuggestions } from './SearchSuggestions';
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArtistShelfCard } from './ui/SuperCards';
 import { useApp } from '@/lib/AppContext';
-import { searchLibrary, type LibraryArtist, type LibraryReleaseGroup } from '@/lib/musicbrainz';
+import { searchLibrary, type LibrarySearchResult } from '@/lib/musicbrainz';
 
-export function LiveLibrarySearch({ query, artists, records, empty }: { query: string; artists: boolean; records: boolean; empty: ReactNode }) {
+export function LiveLibrarySearch({ query, artists, records, empty, onSuggestion, suppressSuggestions }: { query: string; artists: boolean; records: boolean; empty: ReactNode; onSuggestion: (name: string) => void; suppressSuggestions: boolean }) {
   const { t, albums, openArtist, openAlbum, showToast } = useApp();
-  const [result, setResult] = useState<{ artists: LibraryArtist[]; groups: LibraryReleaseGroup[] } | null>(null);
+  const [result, setResult] = useState<LibrarySearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [resolving, setResolving] = useState<string | null>(null);
@@ -31,10 +32,11 @@ export function LiveLibrarySearch({ query, artists, records, empty }: { query: s
 
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (!artists && !records) return;
     const controller = new AbortController();
     let cancelled = false;
     const timer = setTimeout(() => {
-      searchLibrary(query, controller.signal)
+      searchLibrary(query, controller.signal, { artists, records })
         .then((r) => {
           if (cancelled) return;
           // MusicBrainz placeholders ("[unknown]", "[no artist]") and artists
@@ -42,6 +44,8 @@ export function LiveLibrarySearch({ query, artists, records, empty }: { query: s
           const inCatalog = new Set(albums.map((a) => a.artist.toLowerCase()));
           const placeholder = (n: string) => /^\[.*\]$/.test(n.trim());
           const clean = {
+            ...r,
+            suggestions: r.suggestions.filter(name => !placeholder(name)),
             artists: r.artists.filter((a) => !placeholder(a.name) && !inCatalog.has(a.name.toLowerCase())),
             groups: r.groups.filter((g) => !placeholder(g.title) && !(g['artist-credit'] || []).some((c) => placeholder(c.name))),
           };
@@ -60,13 +64,14 @@ export function LiveLibrarySearch({ query, artists, records, empty }: { query: s
     }, 450);
     return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, t, retry]);
+  }, [query, t, retry, artists, records]);
 
   if (!artists && !records) return empty;
   if (loading) return <Loading shape={artists && !records ? "artist" : "search"} />;
   const names = artists ? result?.artists ?? [] : [];
   const releases = records ? result?.groups ?? [] : [];
   return <>
+    {!suppressSuggestions && <SearchSuggestions names={result?.suggestions ?? []} onSelect={onSuggestion} />}
     {error && <div role="status" className="failure69"><p>{error}</p>
       <button className="btn" onClick={() => { setLoading(true); setRetry(n => n + 1); }}>{t('crash.retry')}</button>
     </div>}

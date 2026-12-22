@@ -1,0 +1,94 @@
+/* HMO-14 · launch and recovery, deliberately independent of artwork surfaces. */
+.gate14-content{display:contents}
+.gate14-overlay{position:fixed;inset:0;z-index:10000;background:#000;color:#f6efe0;overflow:auto;overscroll-behavior:contain}
+.launch14{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#000;color:#f6efe0}
+.launch14-lockup{--lockup:clamp(212px,65vw,268px);--mark:clamp(64px,18vw,82px);position:relative;width:var(--lockup);height:var(--mark)}
+.launch14-mark{position:absolute;left:0;top:0;width:var(--mark);height:var(--mark);background:url('/hmo-loop.png') center/contain no-repeat;transform:translateX(calc((var(--lockup) - var(--mark))/2))}
+.launch14-word{position:absolute;left:calc(var(--mark) + 10px);top:50%;transform:translate(-9px,-50%);opacity:0;white-space:nowrap;line-height:1;font-family:var(--font-display),system-ui,sans-serif;font-size:clamp(25px,7vw,36px);font-weight:800;letter-spacing:-.055em}
+.gate14-overlay[data-phase=reveal] .launch14-mark{animation:mark14-reveal 500ms cubic-bezier(.22,1,.36,1) both}
+.gate14-overlay[data-phase=reveal] .launch14-word{animation:word14-reveal 350ms 80ms cubic-bezier(.22,1,.36,1) both}
+.gate14-overlay[data-phase=reveal] .launch14{animation:launch14-out 140ms 500ms ease-in both}
+@keyframes mark14-reveal{from{transform:translateX(calc((var(--lockup) - var(--mark))/2))}to{transform:translateX(0)}}
+@keyframes word14-reveal{from{opacity:0;transform:translate(-9px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+@keyframes launch14-out{from{opacity:1}to{opacity:0}}
+.gate14-overlay[data-phase=reveal]{background:transparent}
+@media(prefers-reduced-motion:reduce){.gate14-overlay[data-phase=reveal] .launch14,.gate14-overlay[data-phase=reveal] .launch14-mark,.gate14-overlay[data-phase=reveal] .launch14-word{animation:none}}
+html[data-motion=off] .gate14-overlay[data-phase=reveal] :is(.launch14,.launch14-mark,.launch14-word){animation:none}
+.rd.recovery14{display:flex;flex-direction:column;justify-content:center;position:relative;min-height:100vh;min-height:100dvh;background:#000;color:#f6efe0;padding: max(28px,env(safe-area-inset-top)) 24px max(56px,calc(env(safe-area-inset-bottom) + 40px));box-sizing:border-box;font:500 16px/1.5 var(--font-body),system-ui,sans-serif}
+.recovery14-inner{width:min(100%,420px);margin-inline:auto;min-width:0}
+.recovery14-brand{display:flex;align-items:center;gap:8px;font:800 21px/1 var(--font-display),system-ui;letter-spacing:-.04em;margin-bottom:clamp(44px,9vh,76px)}
+.recovery14-mark{width:30px;height:30px;flex:none;background:url('/hmo-loop.png') center/contain no-repeat}
+.recovery14-status{display:flex;align-items:center;gap:9px;color:#b1aea2;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;margin-bottom:14px}
+.recovery14-status i{width:8px;height:8px;border-radius:50%;background:#c9c5b5;flex:none}
+.recovery14[data-recovery=offline] .recovery14-status i,.recovery14[data-recovery=error] .recovery14-status i{background:#ff7166}
+.recovery14 h1{font:740 clamp(36px,10vw,54px)/1.02 var(--font-display),system-ui;letter-spacing:-.045em;margin:0 0 16px;max-width:12ch;overflow-wrap:break-word}
+.recovery14-description{max-width:34ch;color:#d4cfc0;margin:0;font-size:16px;line-height:1.55}
+.recovery14-actions{display:grid;gap:8px;margin-top:30px}
+.recovery14-actions :is(a,button){min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-radius:14px;font:700 15px/1.3 var(--font-body),system-ui;box-sizing:border-box;text-decoration:none;cursor:pointer}
+.recovery14-primary{border:1px solid #f6efe0;background:#f6efe0;color:#10100f}
+.recovery14-secondary{border:1px solid #4b4942;background:transparent;color:#f6efe0}
+.recovery14-actions :is(a,button):focus-visible{outline:2px solid #adc60e;outline-offset:3px}
+.recovery14-hint{margin:22px 0 0;color:#a6a296;font-size:13px;line-height:1.5;max-width:37ch}
+.recovery14-footer{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:24px;right:24px;color:#8f8c81;text-align:center;font-size:11px;letter-spacing:.015em}
+.recovery14-footer span{margin-inline:4px}
+@media(max-height:500px){.rd.recovery14{justify-content:flex-start}.recovery14-brand{margin-bottom:20px}.recovery14-footer{position:static;margin-top:20px}}
+.rd .connection14{display:flex;align-items:flex-start;gap:9px;border:1px solid #3c3934;border-radius:14px;padding:10px 12px;margin:6px 0 12px;color:#f6efe0;background:#141311;font-size:13px;line-height:1.4;min-width:0}
+.rd .connection14 i{width:8px;height:8px;flex:none;margin-top:5px;border-radius:50%;background:#ff7166}
+
+/* Motion budget: attention cues settle rather than repaint indefinitely.
+   Keep the real playing equalizer and activity indicator when active. */
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]) .rd .sk{animation:placeholder14 800ms ease-in-out 3 alternate;background-size:auto}
+  html:not([data-motion=off]) .rd .rc .rc-new i,
+  html:not([data-motion=off]) .rd .fc20 .fcp .lv{animation-iteration-count:3}
+  @keyframes placeholder14{from{opacity:.68}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+  .rd :is(.sk,.spin,.spin15,.eq b,.rc .rc-new i,.fc20 .fcp .lv){animation:none!important}
+}
+html[data-motion=off] .rd :is(.sk,.spin,.spin15,.eq b,.rc .rc-new i,.fc20 .fcp .lv){animation:none!important}
+.rd .shell59screen[hidden] *{animation-play-state:paused!important}
+.rd .results69>.search14suggestions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:8px 0;margin:0}
+.rd .results69>.search14suggestions h2{font:600 14px/1.3 var(--font-body),system-ui;color:var(--material-dark-muted);margin:0;white-space:nowrap;letter-spacing:0}
+.rd .search14suggestions>div{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.rd .search14suggestions button{min-height:44px;min-width:0;max-width:100%;padding:8px 12px;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #494741;border-radius:12px;background:#141311;color:#f6efe0;font:650 14px/1.25 var(--font-body),system-ui;text-align:left;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+.rd .search14suggestions button span{font-size:11px;color:#b9b5a9;flex:none}
+.rd .search14suggestions button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rd .results69>p[role=status]{color:var(--material-dark-muted);font-size:13px;margin:0}
+@media(max-width:359px){.rd .results69>.search14suggestions{grid-template-columns:1fr;gap:8px}.rd .search14suggestions button{width:auto}}
+.rd .search14-alternatives{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.rd .search14-alternatives .btn{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.rd[data-view=diary] .diary36-list .diary36-empty:has(>p[role=alert]){display:grid;justify-items:start;text-align:start;gap:14px;min-height:0;margin:18px auto;padding:18px;width:min(100%,520px);border:1px solid #393630;border-radius:16px;background:#0b0b0a}
+.rd[data-view=diary] .diary36-list .diary36-empty:has(>p[role=alert]) p{margin:0;color:#d4cfc0}
+.rd[data-view=diary] .diary36-list .diary36-empty:has(>p[role=alert]) .btn{min-height:44px;border-radius:12px}
+.rd .results69 .failure69{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1px solid #393630;border-radius:14px;padding:12px}
+.rd .results69 .failure69 p{flex:1;min-width:120px;margin:0;font-size:14px}
+.rd .results69 .failure69 .btn{min-height:44px}
+/* The reveal's final lockup uses its real intrinsic width, so it remains
+   optically centered regardless of font metrics or viewport. Only transforms
+   and opacity animate. */
+.launch14-lockup{--mark:clamp(64px,18vw,82px);--half-mark:clamp(32px,9vw,41px);display:flex;align-items:center;gap:12px;width:max-content;height:auto;transform:translateX(calc(50% - var(--half-mark)))}
+.launch14-mark{position:static;transform:none;flex:none}
+.launch14-word{position:static;transform:translateX(-9px);display:block}
+.gate14-overlay[data-phase=reveal] .launch14-mark{animation:none}
+.gate14-overlay[data-phase=reveal] .launch14-lockup{animation:lockup14-reveal 500ms cubic-bezier(.22,1,.36,1) both}
+.gate14-overlay[data-phase=reveal] .launch14-word{animation:letter14-reveal 350ms 80ms cubic-bezier(.22,1,.36,1) both}
+@keyframes lockup14-reveal{from{transform:translateX(calc(50% - var(--half-mark)))}to{transform:translateX(0)}}
+@keyframes letter14-reveal{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.gate14-overlay[data-phase=reveal] .launch14-lockup{animation:none;transform:none}.gate14-overlay[data-phase=reveal] .launch14-word{opacity:1;transform:none}}
+html[data-motion=off] .gate14-overlay[data-phase=reveal] .launch14-lockup{animation:none;transform:none}
+html[data-motion=off] .gate14-overlay[data-phase=reveal] .launch14-word{opacity:1;transform:none}
+.rd.recovery14 .recovery14-primary{border:1px solid #f6efe0;background:#f6efe0;color:#10100f}
+.rd.recovery14 .recovery14-secondary{border:1px solid #4b4942;background:transparent;color:#f6efe0}
+.rd .results69 .notice47:has(.search14-alternatives){border:1px solid #393630;border-radius:20px;background:#0b0b0a;padding:20px 16px;min-height:0;margin:20px 0;display:grid;gap:10px;justify-items:start;text-align:start}
+.rd .results69 .notice47:has(.search14-alternatives) h3{margin:0;font:720 23px/1.15 var(--font-display),system-ui;letter-spacing:-.03em}
+.rd .results69 .notice47:has(.search14-alternatives) p{margin:0;text-align:start;color:#d4cfc0;max-width:100%;overflow-x:visible;font:500 14px/1.5 var(--font-body),system-ui;overflow-wrap:anywhere}
+.rd .search14-alternatives{justify-content:flex-start;width:100%;margin-top:4px}
+.rd .search14-alternatives .btn{border-radius:12px;flex:0 1 auto;padding:10px 12px}
+.rd .search14-alternatives .btn:last-child:not(:first-child){color:#f6efe0;border:1px solid #494741;background:transparent}
+.rd .recovery14-inline{width:min(100%,520px);box-sizing:border-box;margin:12px auto;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:8px 12px;border:1px solid #393630;border-radius:16px;background:#0b0b0a;padding:16px;min-width:0}
+.rd .recovery14-inline-mark{grid-row:1/3;width:30px;height:30px;align-self:start;background:url('/hmo-loop.png') center/contain no-repeat}
+.rd .recovery14-inline h2{margin:0;font:700 19px/1.2 var(--font-display),system-ui;letter-spacing:-.02em}
+.rd .recovery14-inline p{grid-column:2;margin:0;color:#d4cfc0;font-size:14px;line-height:1.45}
+.rd .recovery14-inline .btn{grid-column:2;justify-self:start;min-height:44px;border-radius:12px;margin:6px 0 0}
+.rd[data-view=profileSettings] .tile{border:1px solid #494741;border-radius:18px}

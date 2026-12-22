@@ -1,9 +1,11 @@
 import type { ArtistRelease } from './types';
+import { fuzzyLibraryQuery, rankMusicMatch, suggestMusicNames } from './forgivingSearch';
 
-export type LibraryArtist = { id: string; name: string; type?: string };
+export type LibraryArtist = { id: string; name: string; type?: string; score?: string | number };
 export type LibraryReleaseGroup = {
   id: string;
   title: string;
+  score?: string | number;
   'first-release-date'?: string;
   'artist-credit'?: { name: string }[];
 };
@@ -50,17 +52,44 @@ async function lookup<T>(url: string, signal?: AbortSignal): Promise<T> {
   throw new Error('library unavailable');
 }
 
-export async function searchLibrary(query: string, signal?: AbortSignal) {
-  const q = encodeURIComponent(query.trim().toLowerCase().replace(/([+!(){}\[\]^"~*?:\\/])/g, '\\$1'));
-  const base = 'https://musicbrainz.org/ws/2/';
+export type LibrarySearchResult = { artists: LibraryArtist[]; groups: LibraryReleaseGroup[]; partial: boolean; suggestions: string[] };
+
+const libraryBase = 'https://musicbrainz.org/ws/2/';
+const releaseNames = (g: LibraryReleaseGroup) => [g.title, ...(g['artist-credit'] || []).map(x => x.name)];
+
+export async function searchLibrary(query: string, signal?: AbortSignal, selection = { artists: true, records: true }): Promise<LibrarySearchResult> {
+  const exact = query.trim().toLowerCase().replace(/([+!(){}\[\]^"~*?:\\/])/g, '\\$1');
+  const fuzzy = fuzzyLibraryQuery(query);
+  const artistLookup = (q: string) => lookup<{ artists: LibraryArtist[] }>(libraryBase + 'artist/?query=' + encodeURIComponent(q) + '&fmt=json&limit=6', signal);
+  const groupLookup = (q: string) => lookup<{ 'release-groups': LibraryReleaseGroup[] }>(libraryBase + 'release-group/?query=' + encodeURIComponent(q) + '&fmt=json&limit=8', signal);
   const [a, g] = await Promise.allSettled([
-    lookup<{ artists: LibraryArtist[] }>(base + 'artist/?query=' + q + '&fmt=json&limit=6', signal),
-    lookup<{ 'release-groups': LibraryReleaseGroup[] }>(base + 'release-group/?query=' + q + '&fmt=json&limit=8', signal),
+    selection.artists ? artistLookup(exact) : Promise.resolve({artists: [] as LibraryArtist[]}),
+    selection.records ? groupLookup(exact) : Promise.resolve({'release-groups': [] as LibraryReleaseGroup[]}),
   ]);
   signal?.throwIfAborted();
-  const artists = a.status === 'fulfilled' ? a.value.artists : [];
-  const groups = g.status === 'fulfilled' ? g.value['release-groups'] : [];
-  return { artists, groups, partial: a.status === 'rejected' || g.status === 'rejected' };
+  let artists = a.status === 'fulfilled' ? a.value.artists || [] : [];
+  let groups = g.status === 'fulfilled' ? g.value['release-groups'] || [] : [];
+  let partial = a.status === 'rejected' || g.status === 'rejected';
+  // The provider may return low-score noise instead of an empty array.
+  // Preserve credible aliases (high score) and unknown score records.
+  const credible = (names: string[], score?: number | string) => names.some(name => Number.isFinite(rankMusicMatch(query, name))) || score == null || Number(score) >= 80;
+  artists = artists.filter(x => credible([x.name], x.score));
+  groups = groups.filter(x => credible(releaseNames(x), x.score));
+  // Only retry a successful category without credible results; never retry an outage
+  // with alternate queries. Existing rate limiting/cache applies to this round.
+  const [fa, fg] = await Promise.allSettled([
+    selection.artists && a.status === 'fulfilled' && !artists.length && fuzzy ? artistLookup(fuzzy) : Promise.resolve(null),
+    selection.records && g.status === 'fulfilled' && !groups.length && fuzzy ? groupLookup(fuzzy) : Promise.resolve(null),
+  ]);
+  signal?.throwIfAborted();
+  partial ||= fa.status === 'rejected' || fg.status === 'rejected';
+  if (fa.status === 'fulfilled' && fa.value) artists = (fa.value.artists || []).filter(x => Number.isFinite(rankMusicMatch(query, x.name)));
+  if (fg.status === 'fulfilled' && fg.value) groups = (fg.value['release-groups'] || []).filter(x => releaseNames(x).some(name => Number.isFinite(rankMusicMatch(query, name))));
+  artists.sort((x, y) => rankMusicMatch(query, x.name) - rankMusicMatch(query, y.name));
+  const groupRank = (x: LibraryReleaseGroup) => Math.min(...releaseNames(x).map(n => rankMusicMatch(query, n)));
+  groups.sort((x,y) => groupRank(x) - groupRank(y));
+  const suggestions = suggestMusicNames(query, [...artists.map(x => x.name), ...groups.flatMap(releaseNames)]);
+  return { artists, groups, partial, suggestions };
 }
 
 export async function fetchArtistReleaseGroups(mbid: string): Promise<ArtistRelease[]> {

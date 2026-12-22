@@ -31,5 +31,6 @@ export function useSharedFeed(): void {
     document.addEventListener('visibilitychange', refresh);
     const timer = setInterval(() => { if (!peekJson<FeedResponse>(url)) refresh(); }, 60000);
     return () => { cancelled = true; clearInterval(timer); window.removeEventListener('online', retry); window.removeEventListener('hmo:retry-feed', retry); document.removeEventListener('visibilitychange', refresh); };
-  }, [me, userId, setFeed, setFeedFailed, url]);
+  // Only a different owner or request key should rebuild the refresh loop.
+  }, [userId, setFeed, setFeedFailed, url]);
 }

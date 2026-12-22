@@ -237,6 +237,8 @@ const en = {
   'discover.albumsHeading': 'albums',
   'discover.artistsHeading': 'artists',
   'discover.searching': 'searching…',
+  'discover.didYouMean': 'did you mean?',
+  'discover.trySearchAgain': 'try a different spelling, the artist name or album title.',
   'discover.nothingFoundTitle': 'nothing found',
   'discover.nothingFoundDesc': 'no album, artist or person matches “{query}”.',
   'discover.openLibraryHeading': 'from the open library',

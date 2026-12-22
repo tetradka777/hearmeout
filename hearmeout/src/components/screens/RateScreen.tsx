@@ -12,7 +12,9 @@ import type { Device } from '@/lib/types';
 import { CoverArt } from '../ui/CoverArt';
 import { HeartIcon, PlayIcon, BookmarkIcon, ShareIcon, SpotifyLogo } from '../ui/Icons';
 import { ShareAlbumModal } from '../ShareAlbumModal';
-import { StarSlider } from '../redesign/Stars';
+import { RatingControl } from '../RatingControl';
+import { ratingVisibility } from '@/lib/ratingInput';
+import styles from './AlbumRating.module.css';
 import { PreviewButton } from '../redesign/PreviewButton';
 import type { QueueTrack } from '@/lib/PlayerContext';
 import { usePlayer, prefetchQueueTrack, trackKey } from '@/lib/PlayerContext';
@@ -113,11 +115,16 @@ export function RateScreen({ device: _device }: { device: Device }) {
     const natural = anchor.getBoundingClientRect().top + window.scrollY;
     if (window.scrollY > natural - stick) window.scrollTo({ top: natural - stick, behavior: 'instant' });
   };
-  const [text, setText] = useScopedState(state.ratingDraftText, state.ratingDraftText);
+  const [text, setText] = useScopedState(JSON.stringify([me?.id, state.currentAlbumId, state.ratingDraftText]), state.ratingDraftText);
   const [posting, setPosting] = useState(false);
+  const postingRef = useRef(false);
+  const ratingRef = useRef<HTMLElement>(null);
   const existing = myRatings.find((r) => r.albumId === state.currentAlbumId);
   const existingTagsKey = (existing?.tags ?? []).join(',');
-  const [tags, setTags] = useScopedState<string[]>(JSON.stringify([state.currentAlbumId, existingTagsKey]), existing?.tags ?? []);
+  const ratingScope = JSON.stringify([me?.id, state.currentAlbumId, existing?.isPrivate]);
+  const [privateRating, setPrivateRating] = useScopedState(ratingScope, ratingVisibility(existing));
+  const [saveError, setSaveError] = useScopedState(ratingScope, false);
+  const [tags, setTags] = useScopedState<string[]>(JSON.stringify([me?.id, state.currentAlbumId, existingTagsKey]), existing?.tags ?? []);
   // The first track's preview is looked up when the album opens, so the
   // big play button starts at once (other tracks: on hover / focus).
   const firstTrack = a?.tracklist[0];
@@ -148,7 +155,6 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   const ratingInfo = albumRatings[a.id];
   const val = state.ratingValue || 0;
-  const label = t('rate.hintEmpty');
   const isEditing = myRatings.some((r) => r.albumId === a.id);
   const cover = spotifyCovers[a.id] || a.cover;
   const trackQueue: QueueTrack[] = a.tracklist.map((tr) => ({ title: tr, artist: a.artist, cover, albumId: a.id, spotifyId: a.spotifyId }));
@@ -158,8 +164,6 @@ export function RateScreen({ device: _device }: { device: Device }) {
   // prevHtml(): the preview line follows whichever track of this album is
   // loaded in the player; otherwise it invites a listen before scoring.
   const curIdx = currentTrack?.albumId === a.id ? a.tracklist.indexOf(currentTrack.title) : -1;
-  // "your take" shows up once you're scoring or writing.
-  const showTake = val > 0 || text.trim().length > 0;
   const fmtT = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const fmtDur = (ms: number | null | undefined) => (ms ? fmtT(Math.round(ms / 1000)) : '');
 
@@ -239,6 +243,13 @@ export function RateScreen({ device: _device }: { device: Device }) {
             ]} />
           ) : null}
         </div>
+        <button type="button" className={styles.heroRating} onClick={() => {
+          pickTab('rate');
+          requestAnimationFrame(() => { ratingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); ratingRef.current?.focus({ preventScroll: true }); });
+        }}>
+          <span><i className="ic ic-star" aria-hidden="true" /> {t('rate.yourTake')}</span>
+          <strong>{mineStars == null ? t('album.tabRate') : `${fmt1(mineStars)} / 5`}</strong>
+        </button>
       </div>
 
       <div style={{ height: 1 }} ref={anchorRef} aria-hidden="true" />
@@ -259,58 +270,42 @@ export function RateScreen({ device: _device }: { device: Device }) {
           </div>
         ) : (
         <div className="stack">
-          <div className="tile ratebox">
-            <div>
-              <div className="rst23">
-                <StarSlider value={val} onChange={setRatingValue} size={34} />
-                {showTake && <div className="bub b-ac sm"><span className="num">{val > 0 ? fmt1(val) : '–'}</span><span className="w">{t('rate.yourTake')}</span></div>}
+          <section className={styles.composer} ref={ratingRef} tabIndex={-1} aria-label={t('rate.rateAnAlbum')}>
+            <header className={styles.heading}>
+              <div><h2>{isEditing ? t('rate.changeRating') : t('rate.rateAnAlbum')}</h2><p>{mineStars != null ? `Saved · ${fmt1(mineStars)} / 5` : 'How did this album feel?'}</p></div>
+            </header>
+            <RatingControl value={val} onChange={setRatingValue} disabled={posting} />
+            <details className={styles.review}>
+              <summary>{t('rate.reviewLabel')} <span>{text.length ? `${text.length} / 2000` : 'optional'}</span></summary>
+              <label className="sr" htmlFor={`${panelId}-review`}>{t('rate.reviewLabel')}</label>
+              <textarea id={`${panelId}-review`} maxLength={2000} placeholder={t('rate.reviewPlaceholder')} value={text} disabled={posting} onChange={(e) => setText(e.target.value)} />
+              <small>{text.length} / 2000</small>
+            </details>
+            <details className={styles.tags}>
+              <summary>{t('rate.tagsLabel')} <span>{t('rate.tagsCount', { n: tags.length, max: MAX_REVIEW_TAGS })}</span></summary>
+              <div className="tagrow">
+                {REVIEW_TAG_ORDER.map((id) => (
+                  <button type="button" key={id} className={`chip${tags.includes(id) ? ' on' : ''}`} aria-pressed={tags.includes(id)} disabled={posting} onClick={() => toggleTag(id)}>{t(REVIEW_TAG_LABEL_KEY[id])}</button>
+                ))}
               </div>
-              <p className="muted" style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>{label}</p>
-            </div>
-          </div>
-
-          {(text.trim() || tags.length > 0) && <div>
-            <label>{t('rate.tagsLabel')} <span className="muted" style={{ fontWeight: 700 }}>{t('rate.tagsCount', { n: tags.length, max: MAX_REVIEW_TAGS })}</span></label>
-            <div className="tagrow">
-              {REVIEW_TAG_ORDER.map((id) => (
-                <button key={id} className={`chip${tags.includes(id) ? ' on' : ''}`} aria-pressed={tags.includes(id)} style={{ margin: 0 }} onClick={() => toggleTag(id)}>
-                  {t(REVIEW_TAG_LABEL_KEY[id])}
-                </button>
-              ))}
-            </div>
-          </div>}
-
-          <div>
-            <label htmlFor="rv">{t('rate.reviewLabel')}</label>
-            <textarea id="rv" maxLength={2000} placeholder={t('rate.reviewPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} />
-            <small className="muted" style={{ fontWeight: 500, display: 'block', textAlign: 'right', marginTop: 4 }}>{text.length} / 2000</small>
-          </div>
-
-          <div className="acts" style={{ marginTop: 0 }}>
-            <button
-              className="btn lg"
-              disabled={posting || val <= 0} aria-busy={posting}
-              onClick={() => {
-                if (posting || val <= 0) return;
-                setPosting(true);
-                void publishRating(a.id, val, text.trim(), tags, false).finally(() => setPosting(false));
-              }}
-            >
-              {isEditing ? t('rate.save') : t('rate.publish')}
-            </button>
-            <button
-              className="btn ghost lg"
-              disabled={posting || val <= 0} aria-busy={posting}
-              onClick={() => {
-                if (posting || val <= 0) return;
-                setPosting(true);
-                void publishRating(a.id, val, text.trim(), tags, true).finally(() => setPosting(false));
-              }}
-            >
-              {t('rate.keepPrivate')}
-            </button>
-          </div>
-          {val <= 0 && <small className="muted" style={{ fontWeight: 700 }}>{t('rate.pickToPost')}</small>}
+            </details>
+            <fieldset className={styles.visibility} disabled={posting}>
+              <legend>Visibility</legend>
+              <label><input type="radio" name={`${panelId}-visibility`} checked={!privateRating} onChange={() => setPrivateRating(false)} /> Public</label>
+              <label><input type="radio" name={`${panelId}-visibility`} checked={privateRating} onChange={() => setPrivateRating(true)} /> Private</label>
+            </fieldset>
+            {saveError && <p role="alert" className={styles.error}>Couldn’t save your rating. Please try again.</p>}
+            <button type="button" className={`btn ${styles.save}`} disabled={posting || val <= 0} aria-busy={posting} onClick={async () => {
+              if (postingRef.current || val <= 0) return;
+              postingRef.current = true;
+              setPosting(true);
+              setSaveError(false);
+              try { if (!await publishRating(a.id, val, text.trim(), tags, privateRating)) setSaveError(true); }
+              catch { setSaveError(true); }
+              finally { postingRef.current = false; setPosting(false); }
+            }}>{posting ? 'Saving…' : privateRating ? 'save private rating' : isEditing ? t('rate.save') : t('rate.publish')}</button>
+            {val <= 0 && <small className={styles.helper}>{t('rate.pickToPost')}</small>}
+          </section>
           {spotifyLink}
         </div>
         )}

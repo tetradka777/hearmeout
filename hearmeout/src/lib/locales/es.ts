@@ -231,6 +231,8 @@ const es: Dict = {
   'discover.albumsHeading': 'álbumes',
   'discover.artistsHeading': 'artistas',
   'discover.searching': 'buscando…',
+  'discover.didYouMean': '¿quisiste decir?',
+  'discover.trySearchAgain': 'prueba otra ortografía, el nombre del artista o el título del álbum.',
   'discover.nothingFoundTitle': 'no hemos encontrado nada',
   'discover.nothingFoundDesc': 'ningún álbum, artista ni persona coincide con «{query}».',
   'discover.openLibraryHeading': 'de la biblioteca abierta',

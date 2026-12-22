@@ -13,6 +13,8 @@ import "@/styles/rev12.css";
 import "@/styles/rev13.css";
 import "@/styles/rev14.css";
 import "@/styles/rev15.css";
+import "@/styles/ux14.css";
+import "@/styles/audit14.css";
 
 // Title, description and link preview (lib/siteMeta.ts): Russian unless the
 // request asks for another language first.
@@ -66,6 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        <link rel="preload" as="image" href="/hmo-loop.png" fetchPriority="high" />
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: DEV_HOST_SCRIPT }} />}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* Covers and 30-second previews come from these hosts: the

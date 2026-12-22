@@ -5,7 +5,7 @@ import { useApp } from '@/lib/AppContext';
 import { usePanelFocus } from '@/lib/usePanelFocus';
 import { useSheet } from '@/lib/useSheet';
 import type { RatingRecord, ScreenName } from '@/lib/types';
-import { StarSlider } from './redesign/Stars';
+import { RatingControl } from './RatingControl';
 import { CloseIcon } from './ui/Icons';
 
 type Props = { rating: RatingRecord; title: string; label: string };
@@ -42,8 +42,8 @@ function Editor({ rating, title, close }: Omit<Props, 'label'> & { close: () => 
     <div ref={panel} className="modal tile rq19 editor13" tabIndex={-1} role="dialog" aria-label="edit rating" aria-modal="true">
       <div className="hd" {...handle}><h2>edit rating</h2><button className="ib" aria-label="close" onClick={dismiss}><CloseIcon /></button></div>
       <p>{title}</p>
-      <fieldset disabled={busy}><StarSlider size={36} value={draft} onChange={setDraft} /></fieldset>
-      <p>{draft.toFixed(1)} / 5{rating.isPrivate && ' · private'}</p>
+      <RatingControl value={draft} onChange={setDraft} disabled={busy} />
+      {rating.isPrivate && <p>Private rating</p>}
       {failed && <p role="alert">couldn’t save your rating</p>}
       <button className="btn" aria-busy={busy} disabled={busy || draft === rating.stars} onClick={save}>{busy ? 'saving…' : failed ? 'try again' : 'save rating'}</button>
     </div>
