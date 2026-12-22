@@ -1,7 +1,7 @@
 'use client';
 import { artStorage } from './artStorage';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { sizedImage } from './imageSize';
 import { artworkBlurMaterial, artworkBlurSecondary, artworkCaptionTone, artworkMaterial, extractArtworkColors } from './artworkColor';
 import { createArtworkColorCache } from './artworkColorCache';
@@ -119,18 +119,20 @@ export function useImageMaterial(url: string | null | undefined, enabled = true,
     return () => { waiting = false; clearTimeout(deadline); };
   }, [src, enabled]);
   const color = result?.src === src ? result.color : null;
-  const blurred = color && treatment === 'blur' ? artworkBlurMaterial(color.surface) : null;
-  const material = blurred ?? (color ? artworkMaterial(color.surface) : null);
-  const style = material && color ? ({
-    '--material-bg': material.surface,
-    '--material-ink': material.text,
-    '--material-muted': material.secondary,
-    '--material-inset': material.inset,
-    '--material-action': material.darkText ? 'var(--material-dark)' : 'var(--material-dark-ink)',
-    '--material-action-ink': material.darkText ? 'var(--material-dark-ink)' : 'var(--material-dark)',
-    ...(blurred && { '--material-blur-opacity': blurred.opacity, '--material-layer-muted': artworkBlurSecondary(blurred) }),
-    ...(treatment === 'photo' && { '--material-caption-tone': artworkCaptionTone(color.source) }),
-  } as CSSProperties) : undefined;
+  const style = useMemo(() => {
+    const blurred = color && treatment === 'blur' ? artworkBlurMaterial(color.surface) : null;
+    const material = blurred ?? (color ? artworkMaterial(color.surface) : null);
+    return material && color ? ({
+      '--material-bg': material.surface,
+      '--material-ink': material.text,
+      '--material-muted': material.secondary,
+      '--material-inset': material.inset,
+      '--material-action': material.darkText ? 'var(--material-dark)' : 'var(--material-dark-ink)',
+      '--material-action-ink': material.darkText ? 'var(--material-dark-ink)' : 'var(--material-dark)',
+      ...(blurred && { '--material-blur-opacity': blurred.opacity, '--material-layer-muted': artworkBlurSecondary(blurred) }),
+      ...(treatment === 'photo' && { '--material-caption-tone': artworkCaptionTone(color.source) }),
+    } as CSSProperties) : undefined;
+  }, [color, treatment]);
   return { style, pending: !!src && result?.src !== src };
 }
 

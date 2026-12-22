@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { ratingHistory } from '@/lib/ratingHistory';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
 import type { Device, RatingRecord } from '@/lib/types';
@@ -37,9 +38,11 @@ export function HistoryScreen(_props: { device: Device }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myRatings]);
 
+  const { ordered, highlights, latest, avgScore } = useMemo(() => ratingHistory(myRatings, sort), [myRatings, sort]);
+
   const filtered = useMemo(() => {
     const q = (state.historyQuery || '').trim().toLowerCase();
-    let list = myRatings;
+    let list = ordered;
     if (q) {
       list = list.filter((r) => {
         const a = liveAlbums[r.albumId] || albums.find((x) => x.id === r.albumId);
@@ -50,8 +53,8 @@ export function HistoryScreen(_props: { device: Device }) {
     else if (filter === 'low') list = list.filter((r) => r.stars < 3);
     else if (filter === 'reviewed') list = list.filter((r) => !!r.review);
     else if (filter === 'private') list = list.filter((r) => r.isPrivate);
-    return [...list].sort((a, b) => (sort === 'newest' ? 1 : -1) * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-  }, [myRatings, albums, liveAlbums, state.historyQuery, filter, sort]);
+    return list;
+  }, [ordered, albums, liveAlbums, state.historyQuery, filter]);
 
   const groups = useMemo(() => {
     const map = new Map<string, RatingRecord[]>();
@@ -85,19 +88,6 @@ export function HistoryScreen(_props: { device: Device }) {
     return diffs.length ? diffs.reduce((s, n) => s + n, 0) / diffs.length : null;
   }, [myRatings, albumRatings]);
 
-  const revisedRatings = useMemo(() => myRatings.filter((r) => r.previousStars != null), [myRatings]);
-
-  const highlights = useMemo(() => {
-    if (!myRatings.length) return null;
-    const sorted = [...myRatings].sort((a, b) => b.stars - a.stars);
-    const highest = sorted[0];
-    const lowest = sorted[sorted.length - 1];
-    const changedMind = revisedRatings.length
-      ? [...revisedRatings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
-      : null;
-    return { highest, lowest, changedMind };
-  }, [myRatings, revisedRatings]);
-
   const habits = useMemo(() => {
     const reviewed = myRatings.filter((r) => !!r.review).length;
     const privateCount = myRatings.filter((r) => r.isPrivate).length;
@@ -123,8 +113,6 @@ export function HistoryScreen(_props: { device: Device }) {
     { key: 'low', label: t('history.filterLow') },
   ];
 
-  const avgScore = myRatings.length ? myRatings.reduce((s, r) => s + r.stars, 0) / myRatings.length : 0;
-  const latest = [...myRatings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
   const latestAlbum = latest ? albumFor(latest.albumId) : undefined;
   const heroCover = latestAlbum ? spotifyCovers[latestAlbum.id] || latestAlbum.cover : undefined;
   if (!me) return null;

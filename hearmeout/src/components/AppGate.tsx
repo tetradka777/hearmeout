@@ -1,11 +1,13 @@
 'use client';
-import { ReviewGate } from './TrustCenter';
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { AppShell } from './AppShell';
-import { RegisterModal } from './RegisterModal';
 import { loadLanguage, pickLanguage, translate, type TranslationKey } from '@/lib/i18n';
+
+// Keep registration and legal controls off the signed-in startup path.
+const RegisterModal = lazy(() => import('./RegisterModal').then(m => ({ default: m.RegisterModal })));
+const ReviewGate = lazy(() => import('./TrustCenter').then(m => ({ default: m.ReviewGate })));
 
 // The prototype's JOKES (reference/app.js), localized. The splash shows
 // before the account (and its language) is known, so the browser's
@@ -65,22 +67,19 @@ export function AppGate() {
     );
   }
 
+  const loading = (fade: boolean) => (
+    <div className="rd" style={{ minHeight: 0 }}>
+      <div className={`splash${fade ? ' out' : ''}`} style={{ background: 'var(--bg)', transitionDuration: `${SPLASH_FADE_MS}ms` }} aria-hidden={fade}>
+        <span className="logo" style={{ justifyContent: 'center' }}><span className="mk" />hearmeout</span>
+        <span className="eqs big"><i className="eq"><b /><b /><b /></i></span>
+        <p className="muted" style={{ fontWeight: 700 }}>{loadingPhrase}</p>
+      </div>
+    </div>
+  );
   return (
-    <>
+    <Suspense fallback={loading(false)}>
       {content}
-      {splash !== 'gone' && (
-        // A branded splash instead of a bare "Загрузка…" — this is also the
-        // actual server-rendered HTML for the brief moment before auth
-        // state resolves client-side, so it's what a slow connection or a
-        // messenger link-preview crawler sees first, not empty text.
-        <div className="rd" style={{ minHeight: 0 }}>
-          <div className={`splash${splash === 'out' ? ' out' : ''}`} style={{ background: 'var(--bg)', transitionDuration: `${SPLASH_FADE_MS}ms` }} aria-hidden={splash === 'out'}>
-            <span className="logo" style={{ justifyContent: 'center' }}><span className="mk" />hearmeout</span>
-            <span className="eqs big"><i className="eq"><b /><b /><b /></i></span>
-            <p className="muted" style={{ fontWeight: 700 }}>{loadingPhrase}</p>
-          </div>
-        </div>
-      )}
-    </>
+      {splash !== 'gone' && loading(splash === 'out')}
+    </Suspense>
   );
 }

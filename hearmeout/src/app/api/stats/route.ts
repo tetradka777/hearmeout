@@ -1,3 +1,4 @@
+import { firstPlayCache, statsWindow } from '@/lib/statsWindow';
 import { labelArtists } from '@/lib/artistLabels';
 import { percentageShares } from '@/lib/designMetrics';
 import { NextRequest, NextResponse } from 'next/server';
@@ -8,7 +9,7 @@ import { canViewProfileData } from '@/lib/userProfile';
 import type { StatsCalendarDay, StatsData, StatsPeriodType, StatsSeasonChip, StatsSeasonKey } from '@/lib/types';
 import type { WeekStart } from '@/lib/palettes';
 
-type Row = { track_id: string | null; track_title: string | null; artist: string | null; artist_id: string | null; album_id: string | null; album: string | null; cover_url: string | null; genre: string | null; duration_ms: number | null; played_at: string };
+type Row = { artist: string | null; artist_id: string | null; album_id: string | null; album: string | null; cover_url: string | null; genre: string | null; duration_ms: number | null; played_at: string };
 
 const DAY_MS = 86400000;
 
@@ -65,7 +66,8 @@ const MEMO_TTL_MS = 3 * 60 * 1000;
 const STATS_MEMO = new Map<string, { at: number; body: StatsData }>();
 function remember(key: string, body: StatsData): void {
   const now = Date.now();
-  if (STATS_MEMO.size > 500) for (const [k, v] of STATS_MEMO) if (now - v.at > MEMO_TTL_MS) STATS_MEMO.delete(k);
+  STATS_MEMO.delete(key);
+  if (STATS_MEMO.size >= 500) STATS_MEMO.delete(STATS_MEMO.keys().next().value!);
   STATS_MEMO.set(key, { at: now, body });
 }
 
@@ -73,21 +75,20 @@ function remember(key: string, body: StatsData): void {
 // for half an hour: only the "new artists" figure needs the whole history,
 // and only three narrow columns of it.
 const FIRST_SEEN_TTL_MS = 30 * 60 * 1000;
-const FIRST_SEEN = new Map<string, { at: number; map: Map<string, number> }>();
+const firstSeen = firstPlayCache(FIRST_SEEN_TTL_MS, 64);
 async function firstSeenFor(admin: ReturnType<typeof supabaseAdmin>, userId: string): Promise<Map<string, number>> {
-  const hit = FIRST_SEEN.get(userId);
-  if (hit && Date.now() - hit.at < FIRST_SEEN_TTL_MS) return hit.map;
-  const { rows } = await fetchAllRows<{ artist: string | null; artist_id: string | null; played_at: string }>((from, to) =>
-    admin.from('listening_events').select('artist, artist_id, played_at').eq('user_id', userId).order('played_at', { ascending: true }).order('id', { ascending: true }).range(from, to),
-    50000, 6
-  );
-  const map = new Map<string, number>();
-  for (const r of rows) {
-    const k = r.artist_id || r.artist || '';
-    if (k && !map.has(k)) map.set(k, new Date(r.played_at).getTime());
-  }
-  FIRST_SEEN.set(userId, { at: Date.now(), map });
-  return map;
+  return firstSeen(userId, async () => {
+    const { rows, error } = await fetchAllRows<{ artist: string | null; artist_id: string | null; played_at: string }>((from, to) =>
+      admin.from('listening_events').select('artist, artist_id, played_at').eq('user_id', userId).order('played_at', { ascending: true }).order('id', { ascending: true }).range(from, to),
+      50000, 6
+    );
+    const map = new Map<string, number>();
+    for (const r of rows) {
+      const k = r.artist_id || r.artist || '';
+      if (k && !map.has(k)) map.set(k, new Date(r.played_at).getTime());
+    }
+    return { map, complete: !error };
+  });
 }
 
 function weekRange(today: Date, offset: number, weekStart: WeekStart): Range {
@@ -181,7 +182,7 @@ export async function GET(request: NextRequest) {
     fetchAllRows<Row>((from, to) =>
       admin
         .from('listening_events')
-        .select('track_id, track_title, artist, artist_id, album_id, album, cover_url, genre, duration_ms, played_at')
+        .select('artist, artist_id, album_id, album, cover_url, genre, duration_ms, played_at')
         .eq('user_id', targetUserId)
         .gte('played_at', windowStart.toISOString())
         .lt('played_at', range.end.toISOString())
@@ -199,27 +200,21 @@ export async function GET(request: NextRequest) {
   ]);
   if (error) return NextResponse.json({ error }, { status: 500 });
 
-  const inRange = all.filter((r) => {
-    const t = new Date(r.played_at).getTime();
-    return t >= range.start.getTime() && t < range.end.getTime();
-  });
+  const { inRange, hourCounts, artists, listenedMs, prevMs } = statsWindow(all, range, prevRange, Date.now());
   const artistKey = (r: Row) => r.artist_id || r.artist || '';
 
-  const listenedMs = inRange.reduce((sum, play) => sum + (play.duration_ms || 0), 0);
   const hours = Math.round(listenedMs / 360000) / 10;
   const minutes = Math.round(listenedMs / 60000);
   const trackCount = inRange.length;
-  const artistCount = new Set(inRange.map(artistKey).filter(Boolean)).size;
+  const artistCount = artists.size;
 
   // An artist missing from the kept map first appeared after it was built,
   // i.e. in this period.
-  const newArtistCount = [...new Set(inRange.map(artistKey).filter(Boolean))].filter((k) => (firstSeen.get(k) ?? Infinity) >= range.start.getTime()).length;
+  const newArtistCount = [...artists].filter((k) => (firstSeen.get(k) ?? Infinity) >= range.start.getTime()).length;
 
   const ratingsList = ratings || [];
   const avgRating = ratingsList.length ? Math.round((ratingsList.reduce((s, r) => s + Number(r.stars), 0) / ratingsList.length) * 10) / 10 : 0;
 
-  const hourCounts = new Array(24).fill(0) as number[];
-  for (const r of inRange) hourCounts[new Date(r.played_at).getHours()]++;
   const peakHour = inRange.length ? hourCounts.indexOf(Math.max(...hourCounts)) : null;
 
   const artistAgg = new Map<string, { name: string; id: string | null; cover: string | null; ms: number; plays: number }>();
@@ -312,20 +307,6 @@ export async function GET(request: NextRequest) {
 
   let comparisonPct: number | null = null;
   if (prevRange) {
-    // A period still in progress is compared with the same stretch of the
-    // one before (Monday–Tuesday against last Monday–Tuesday), not with the
-    // whole of it — two days into a week used to read "−100%".
-    const now = Date.now();
-    const elapsed = now - range.start.getTime();
-    const prevEnd = range.end.getTime() > now
-      ? Math.min(prevRange.end.getTime(), prevRange.start.getTime() + elapsed)
-      : prevRange.end.getTime();
-    const prevMs = all
-      .filter((r) => {
-        const t = new Date(r.played_at).getTime();
-        return t >= prevRange!.start.getTime() && t < prevEnd;
-      })
-      .reduce((s, r) => s + (r.duration_ms || 0), 0);
     const prevHours = prevMs / 3600000;
     comparisonPct = prevHours > 0 ? Math.round(((hours - prevHours) / prevHours) * 100) : null;
   }
