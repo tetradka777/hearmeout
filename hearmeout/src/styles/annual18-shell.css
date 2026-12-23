@@ -1,0 +1,74 @@
+/* HMO18: common controller chrome, separate scene systems. Route scoped. */
+.rd.annual49.annual18{
+ --annual-paper:#f6f1e4;--annual-ink:#090b12;--annual-accent:#d9f559;
+ --annual-shade:#101522;--year-surface:#151a24;--year-line:#929bb43b;
+ --year-control:#f3f0e6;--year-text:#11131a;
+ background:var(--annual-ink);color:var(--annual-paper);padding:clamp(12px,3vw,34px);
+ padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));outline:none;min-height:100svh;
+}
+.rd.annual49.annual18[data-design=retro]{
+ --annual-paper:#edf1df;--annual-ink:#172a3d;--annual-accent:#99f2d5;
+ --annual-shade:#183252;--year-surface:#233d52;--year-line:#8697a1;
+ --year-control:#e9e6d9;--year-text:#18233a;
+ background:var(--annual-ink)
+}
+.rd.annual49.annual18 :is(.annual49bar,.annual49body,.annual49landing,.annual49message){
+ width:min(100%,850px);max-width:850px;margin-inline:auto;min-width:0;
+}
+.rd.annual49.annual18 .annual49bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;padding:0 0 12px;min-height:56px;align-items:center}
+.rd.annual49.annual18 .annual49now{font:650 13px/1.2 var(--font-body);color:var(--annual-paper);text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:center;max-width:100%}
+.rd.annual49.annual18 .annual49nav{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;border:1px solid var(--year-line);border-radius:8px;color:var(--annual-paper);background:var(--year-surface);text-decoration:none}
+.rd.annual49.annual18 .annual49nav:disabled{opacity:.42}
+.rd.annual49.annual18 .annual49button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;padding:10px 15px;border-radius:8px;color:var(--year-text);background:var(--year-control);font:730 13px/1.2 var(--font-body);border:1px solid transparent;text-align:center;text-decoration:none}
+.rd.annual49.annual18 .annual49button:active,.rd.annual49.annual18 .annual49nav:not(:disabled):active{transform:translateY(1px);filter:brightness(.92)}
+.rd.annual49.annual18 .annual49body{display:flex;flex-direction:column;min-width:0}
+.rd.annual49.annual18 .annual49progress{display:flex;gap:4px;margin:0 0 10px}
+.rd.annual49.annual18 .annual49progress i{height:3px;flex:1;background:var(--year-line);border-radius:0}
+.rd.annual49.annual18 .annual49progress i[data-done=true]{background:var(--annual-accent)}
+.rd.annual49.annual18 .annual49footer{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,.82fr);gap:8px;align-items:stretch;margin:12px 0 0;min-width:0}
+.rd.annual49.annual18 .annual49footer .annual49button:nth-child(2){background:var(--year-surface);border:1px solid var(--year-line);color:var(--annual-paper)}
+.rd.annual49.annual18 .annual49footer>p{grid-column:1/-1;color:var(--annual-paper)}
+.rd.annual49.annual18 .annual18-designs{display:flex;align-items:center;gap:8px;margin:0 0 12px;min-width:0}
+.rd.annual49.annual18 .annual18-designs button{min-height:44px;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;color:var(--annual-paper);background:transparent;border:1px solid var(--year-line);border-radius:8px;font:650 13px/1.2 var(--font-body);white-space:nowrap;transition:background-color .18s ease,border-color .18s ease}
+.rd.annual49.annual18 .annual18-designs button[aria-pressed=true]{border-color:var(--annual-accent);background:var(--year-surface)}
+.rd.annual49.annual18 .annual18-designs button i{display:block;width:17px;height:17px;flex:none;border:1px solid #8790a0;border-radius:2px;background:linear-gradient(135deg,#102996 0 25%,#19bec9 25% 44%,#ccef45 44% 64%,#f09924 64% 77%,#d73845 77% 100%)}
+.rd.annual49.annual18 .annual18-designs button+button i{background:linear-gradient(#ddded1 0 25%,#2a4674 25% 40%,#bbc1bc 40% 100%);box-shadow:inset 1px 1px #fff9,inset -1px -1px #141c2c99}
+.rd.annual49.annual18[data-design=retro] :is(.annual49nav,.annual49button,.annual18-designs button){border-radius:2px}
+.rd.annual49.annual18[data-design=retro] .annual49nav,.rd.annual49.annual18[data-design=retro] .annual49footer .annual49button:nth-child(2){background:#d8d9cf;color:#17233c;border:1px solid #8a939e;box-shadow:inset 1px 1px #fff,inset -1px -1px #5b6270}
+.rd.annual49.annual18[data-design=retro] .annual49footer .annual49button:last-of-type{box-shadow:inset 1px 1px #fff,inset -1px -1px #5b6270;background:#f0e7cc}
+.rd.annual49.annual18 :is(button,a):focus-visible{outline:2px solid var(--annual-accent);outline-offset:3px}
+.rd.annual49.annual18 .annual49message{display:grid;justify-items:center;gap:14px;padding-block:clamp(65px,18svh,200px);text-align:center}
+.rd.annual49.annual18 .annual49message h1{font:800 clamp(30px,8vw,60px)/1.07 var(--font-display);letter-spacing:-.04em;margin:10px 0}
+.rd.annual49.annual18 .annual49message p{margin:0;max-width:36ch;line-height:1.55}
+@media (max-width:360px){.rd.annual49.annual18 .annual49footer{gap:6px;grid-template-columns:44px minmax(0,1fr) minmax(0,.8fr)}.rd.annual49.annual18 .annual49footer .annual49button{padding-inline:7px}.rd.annual49.annual18 .annual18-designs button{padding-inline:5px}}
+@media (prefers-reduced-motion:reduce){.annual18 *, .annual18 *::before,.annual18 *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+html[data-motion=off] .annual18 *,html[data-motion=off] .annual18 *::before,html[data-motion=off] .annual18 *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+/* Route-level recovery belongs to the chosen presentation, without fake progress. */
+.rd.annual49.annual18 .annual18-status{width:min(100%,520px);padding-top:8svh;gap:32px}
+.rd.annual49.annual18 .annual18-status .annual49brand{justify-self:center;display:inline-flex;align-items:center;text-decoration:none;color:#f6f1e4}
+.rd.annual49.annual18 .annual18-status-window{width:100%;display:grid;justify-items:center;gap:16px;padding:24px 20px 34px;border:1px solid #ffffff24;background:#0e1420;position:relative;text-align:center;min-width:0}
+.rd.annual49.annual18 .annual18-status-cap{width:100%;display:flex;justify-content:space-between;font:600 10px/1.2 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em;color:#aab1c5}
+.rd.annual49.annual18 .annual18-status-cap span{color:#d8ee6b}
+.rd.annual49.annual18 .annual18-status-glyph{display:grid;place-items:center;position:relative;width:min(72%,210px);aspect-ratio:1;margin:18px 0}
+.rd.annual49.annual18 .annual18-status-glyph i{position:absolute;border-radius:50%;width:100%;aspect-ratio:1;background:#202887;opacity:1}
+.rd.annual49.annual18 .annual18-status-glyph i:nth-child(2){width:85%;background:#1671d4}
+.rd.annual49.annual18 .annual18-status-glyph i:nth-child(3){width:70%;background:#13bfc7}
+.rd.annual49.annual18 .annual18-status-glyph i:nth-child(4){width:55%;background:#7bd34f}
+.rd.annual49.annual18 .annual18-status-glyph i:nth-child(5){width:40%;background:#f4d75b}
+.rd.annual49.annual18 .annual18-status-glyph i:nth-child(6){width:25%;background:#e5443f}
+.rd.annual49.annual18 .annual18-status-glyph b{position:absolute;width:13%;aspect-ratio:1;border-radius:50%;background:#0e1420}
+.rd.annual49.annual18 .annual18-status[data-state=loading] .annual18-status-glyph{animation:annual18signal 1.6s ease-in-out infinite alternate}
+@keyframes annual18signal{from{transform:scale(.94);opacity:.78}to{transform:scale(1);opacity:1}}
+.rd.annual49.annual18 .annual18-status-window .annual49button{min-width:132px;margin:6px 0 0}
+.rd.annual49.annual18[data-design=retro] .annual18-status-window{background:#e1e4d7;color:#202a38;border:1px solid #273845;box-shadow:inset 1px 1px #fff,4px 4px #102f37aa;padding:5px 16px 28px}
+.rd.annual49.annual18[data-design=retro] .annual18-status-cap{background:#293c83;color:#fff;padding:10px}
+.rd.annual49.annual18[data-design=retro] .annual18-status-cap span{color:#f6cb65}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph{background:#28424b;border:8px ridge #8b9b92;aspect-ratio:1.28}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph i{width:70%;background:#283c48;border:1px solid #98b3a5}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph i:nth-child(2){width:58%}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph i:nth-child(3){width:46%}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph i:nth-child(4){width:34%}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph i:nth-child(5){width:22%;background:#f6cb65}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph i:nth-child(6){width:14%;background:#809c8b}
+.rd.annual49.annual18[data-design=retro] .annual18-status-glyph b{width:6%;background:#182834}
+.rd.annual49.annual18[data-design=retro] .annual18-status-window h1{font-family:ui-monospace,monospace;color:#202a38;font-size:clamp(28px,6.6vw,48px)}

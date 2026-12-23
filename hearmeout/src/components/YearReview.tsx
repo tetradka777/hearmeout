@@ -6,25 +6,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { canAutoplayAudio, configureAmbientAudio, useAutoplay } from '@/lib/audioPreferences';
 import { fetchTrackPreview } from '@/lib/deezer';
 import { loadLanguage, toLocale, translate, type Language, type TranslationKey } from '@/lib/i18n';
-import type { RecapData, RecapTrackRef } from '@/lib/types';
+import type { RecapData } from '@/lib/types';
+import { parseYearDesign, yearPosterFilename, type YearDesign } from '@/lib/yearDesign';
+import { ThermalScene } from './year18/ThermalScene';
+import { RetroScene } from './year18/RetroScene';
+import { drawYearPoster } from './year18/poster';
+import type { YearChapter as Chapter, YearSound as Sound, YearSceneProps } from './year18/types';
 import { yearRecapYear } from '@/lib/yearRecap';
-import { CoverArt } from './ui/CoverArt';
-import '@/styles/annual17.css';
+import '@/styles/annual18-shell.css';
+import '@/styles/annual18-thermal.css';
+import '@/styles/annual18-retro.css';
 
 type RequestState = { data: RecapData } | { error: number };
-type Sound = Pick<RecapTrackRef, 'title' | 'artist' | 'albumId'>;
-type Entry = { title: string; caption: string; cover?: string | null; track?: Sound | null; weight?: number };
-type Chapter = {
-  id: string; label: string; style: 'pulse' | 'ink' | 'glow';
-  value?: string; caption?: string; track?: Sound | null; entries?: Entry[];
-};
-
 function trackKey(track: Sound) {
   return JSON.stringify([track.title, track.artist, track.albumId]);
 }
 
-export function YearReviewPage({ language: initialLanguage, year: requestedYear, user, chapter }: {
-  language: Language; year?: number; user?: string; chapter?: string;
+export function YearReviewPage({ language: initialLanguage, year: requestedYear, user, chapter, design: requestedDesign }: {
+  language: Language; year?: number; user?: string; chapter?: string; design?: YearDesign;
 }) {
   const [accountId, setAccountId] = useState<string>();
   const [language, setLanguage] = useState(initialLanguage);
@@ -59,24 +58,30 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
     return () => controller.abort();
   }, [requestedYear, user, attempt]);
 
-  if (result && 'data' in result) return <YearReview data={result.data} language={language} initialChapter={chapter} accountId={accountId} subject={user} />;
-  return <main className="rd annual49">
-    <div className="annual49message">
+  if (result && 'data' in result) return <YearReview data={result.data} language={language} initialChapter={chapter} accountId={accountId} subject={user} initialDesign={requestedDesign} />;
+  const state = !result ? 'loading' : result.error === 401 ? 'signin' : result.error === 403 ? 'private' : 'error';
+  return <main className="rd annual49 annual18" data-design={parseYearDesign(requestedDesign)}>
+    <div className="annual49message annual18-status" data-state={state}>
       <Link prefetch={false} href="/" className="annual49brand"><span className="logo"><i className="mk" />hearmeout</span></Link>
-      <h1>{t('recap.yearKicker')}</h1>
-      {!result ? <p role="status">{t('recap.loading')}</p> : result.error === 401
-        ? <Link prefetch={false} className="annual49button" href="/?auth=login">{t('pub.signIn')}</Link>
-        : result.error === 403 ? <p role="status">{t('recap.friendPrivate')}</p>
-        : <><p role="status">{t('generic.loadError')}</p><button className="annual49button" onClick={() => { setResult(null); setAttempt(n => n + 1); }}>{t('crash.retry')}</button></>}
+      <section className="annual18-status-window">
+        <div className="annual18-status-cap" aria-hidden="true">hearmeout / year in review <span>●</span></div>
+        <div className="annual18-status-glyph" aria-hidden="true"><i /><i /><i /><i /><i /><i /><b /></div>
+        <h1>{t('recap.yearKicker')}</h1>
+        {state === 'loading' ? <p role="status">{t('annual.loading')}</p> : state === 'signin'
+          ? <><p>{t('annual.signInHint')}</p><Link prefetch={false} className="annual49button" href="/?auth=login">{t('pub.signIn')}</Link></>
+          : state === 'private' ? <p role="status">{t('annual.private')}</p>
+          : <><p role="status">{t('annual.unavailable')}</p><button className="annual49button" onClick={() => { setResult(null); setAttempt(n => n + 1); }}>{t('crash.retry')}</button></>}
+      </section>
     </div>
   </main>;
 }
 
-export function YearReview({ data, language, initialChapter, accountId, subject }: {
-  data: RecapData; language: Language; initialChapter?: string; accountId?: string; subject?: string;
+export function YearReview({ data, language, initialChapter, accountId, subject, initialDesign }: {
+  data: RecapData; language: Language; initialChapter?: string; accountId?: string; subject?: string; initialDesign?: YearDesign;
 }) {
   const t = (key: TranslationKey, vars?: Record<string, string | number>) => translate(language, key, vars);
   const locale = toLocale(language);
+  const [design, setDesign] = useState<YearDesign>(parseYearDesign(initialDesign));
   const n = new Intl.NumberFormat(locale);
   const month = (i: number, style: 'long' | 'short' = 'long') => new Date(Date.UTC(2020, i, 1)).toLocaleDateString(locale, { month: style, timeZone: 'UTC' });
   const a = data.annual;
@@ -232,14 +237,15 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     const canvas = document.createElement('canvas');
     const summary = current.id === 'summary';
     drawYearPoster(canvas, {
-      pill: 'hearmeout / ' + year, lead: current.label, emphasis: current.value ?? current.entries?.[0]?.title ?? '',
+      design, year, chapter: current.id, pill: 'hearmeout / ' + year, lead: current.label, emphasis: current.value ?? current.entries?.[0]?.title ?? '',
       caption: current.caption ?? '', tone: current.style,
+      months: current.id === 'months' ? a?.months.map((value, i) => ({label: month(i, 'short'), value})) : undefined,
       numbers: summary ? [
         { label: t('recap.minutesL'), value: n.format(data.minutes) },
         { label: t('recap.topArtists'), value: data.topArtists[0]?.name ?? '—' },
         { label: t('recap.topSongs'), value: top[0]?.title ?? '—' },
         { label: t('recap.topGenres'), value: data.topGenres[0]?.genre ?? '—' },
-      ] : (current.entries?.slice(0, 4).map(row => ({ label: row.title, value: row.caption })) ?? []),
+      ] : (current.entries?.slice(0, 5).map(row => ({ label: row.title, value: row.caption })) ?? []),
       ranking: summary ? [
         { label: t('recap.topArtists'), values: data.topArtists.map(row => row.name) },
         { label: t('recap.topSongs'), values: topSongs.map(row => row.title) },
@@ -247,7 +253,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     });
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) { setShareError(true); return; }
-    const file = new File([blob], 'hearmeout-' + year + '-' + current.id + '.png', { type: 'image/png' });
+    const file = new File([blob], yearPosterFilename(year, design, current.id), { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -260,8 +266,13 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     setTimeout(() => URL.revokeObjectURL(link.href), 1500);
   }
 
-  const deck = current?.id === 'artists' || current?.id === 'albums';
-  return <main className="rd annual49" data-tone={current?.style ?? 'ink'}
+  const Scene = design === 'retro' ? RetroScene : ThermalScene;
+  const sceneProps: YearSceneProps = {
+    data, chapter: current, chapters, year, index, hasViewed, language, peak, clipChoice,
+    number: value => n.format(value), month, t, open,
+    selectClip: i => { setUnavailable(false); setClipChoice(i); setMuted(false); setManualSound(true); },
+  };
+  return <main className="rd annual49 annual18" data-design={design} data-tone={current?.style ?? 'ink'}
     ref={surface} tabIndex={-1} onKeyDown={event => {
       if (event.key === 'Escape') { setEntered(false); setClipChoice(null); return; }
       if (!current || event.altKey || event.metaKey || event.ctrlKey) return;
@@ -285,46 +296,14 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
       </button> : <span aria-hidden="true" />}
     </header>
     {!current ? <div className="annual49landing">
-      <div className="annual49hero">
-        <div className="annual49hero-copy"><p>{t('recap.yearKicker')}</p><h1>{t('recap.yearTitle', { year })}</h1>
-        {data.trackCount > 0 ? <button className="annual49button" onClick={() => open(chapters[0].id)}>{t(hasViewed ? 'annual.replay' : 'annual.begin')} <span aria-hidden="true">→</span></button>
-          : <p>{t('recap.vibeEmpty')}</p>}</div>
-        <div className="annual49hero-vinyl" aria-hidden="true" />
-      </div>
-      {hasViewed && data.trackCount > 0 && <section className="annual49chapters">
-        <h2>{t('annual.chapters')}</h2>
-        <div>{chapters.map(c => <button key={c.id} data-tone={c.style} onClick={() => open(c.id)}>
-          <b>{c.label}</b><span aria-hidden="true">↗</span>
-        </button>)}</div>
-      </section>}
+      <nav className="annual18-designs" aria-label={t('annual.design')}>
+        <button type="button" aria-pressed={design === 'thermal'} onClick={() => setDesign('thermal')}><i aria-hidden="true" />Thermal Scan</button>
+        <button type="button" aria-pressed={design === 'retro'} onClick={() => setDesign('retro')}><i aria-hidden="true" />Retro OS</button>
+      </nav>
+      <Scene key={design} {...sceneProps} />
     </div> : <div className="annual49body">
       <div className="annual49progress" role="progressbar" aria-label={t('annual.chapters')} aria-valuemin={1} aria-valuemax={chapters.length} aria-valuenow={index + 1}>{chapters.map((c, i) => <i key={c.id} data-done={i <= index} />)}</div>
-      <article key={current.id} className="annual49chapter" data-chapter={current.id} aria-label={current.label}>
-        <h1>{current.label}</h1>
-        {current.value && <strong className="annual49number">{current.value}</strong>}
-        {current.caption && <p>{current.caption}</p>}
-        {current.id === 'months' && a && <div className="annual49months" role="group" aria-label={t('annual.months')}>{a.months.map((minutes, i) => <div key={i} data-peak={i === peak} role="img" aria-label={month(i) + ': ' + t('annual.minutesCount', { n: n.format(minutes) })} title={month(i) + ': ' + n.format(minutes)}>
-          <div style={{ height: Math.max(0, 100 * minutes / a.months[peak]) + '%' }} /><small aria-hidden="true">{month(i, 'short')}</small>
-        </div>)}</div>}
-        {current.entries && (current.entries.length === 1 && (current.id === 'first' || current.id.startsWith('track-')) ? <>
-          <CoverArt className="annual49cover" url={current.entries[0].cover ?? undefined} fallbackLetter={current.entries[0].title[0]} px={512} />
-          <h2>{current.entries[0].title}</h2><p>{current.entries[0].caption}</p>
-        </> : <ol className={deck ? 'annual49deck' : 'annual49list'}>{current.entries.map((row, i) => <li key={i}>
-          <button disabled={!row.track} aria-pressed={clipChoice === i} onClick={() => { setUnavailable(false); setClipChoice(i); setMuted(false); setManualSound(true); }}>
-            <small>{String(i + 1).padStart(2, '0')}</small>
-            {(deck || row.cover) && <CoverArt as="span" url={row.cover ?? undefined} fallbackLetter={row.title[0]} px={deck ? 320 : 72} className="annual49cover" />}
-            <span><b>{row.title}</b><small>{row.caption}</small>{row.weight !== undefined && <span className="annual17meter" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, row.weight)) + '%' }} /></span>}</span>
-            {row.track && <i className="ic ic-play" aria-hidden="true" />}
-          </button>
-        </li>)}</ol>)}
-        {current.id === 'summary' && <div className="annual49poster">
-          <strong>{year}</strong>
-          <div><h2>{t('recap.topArtists')}</h2><ol>{data.topArtists.map((row, i) => <li key={i}>{row.name}</li>)}</ol></div>
-          <div><h2>{t('recap.topSongs')}</h2><ol>{topSongs.map((row, i) => <li key={i}>{row.title}</li>)}</ol></div>
-          <div><h2>{t('recap.minutesL')}</h2><b>{n.format(data.minutes)}</b></div>
-          <div><h2>{t('recap.topGenres')}</h2><b>{data.topGenres[0]?.genre ?? '—'}</b></div>
-        </div>}
-      </article>
+      <Scene key={design + current.id} {...sceneProps} />
       <footer className="annual49footer">
         <button className="annual49nav" onClick={() => step(-1)} aria-label={t('artist.back')}><i className="arr47" /></button>
         <button className="annual49button" onClick={() => void share()}>{t('recap.shareImage')}</button>
@@ -333,65 +312,4 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
       </footer>
     </div>}
   </main>;
-}
-
-function drawYearPoster(canvas: HTMLCanvasElement, { pill, lead, emphasis, caption, tone, numbers, ranking }: {
-  pill: string; lead: string; emphasis: string; caption: string; tone: Chapter['style']; numbers: { label: string; value: string }[];
-  ranking: { label: string; values: string[] }[];
-}) {
-  canvas.width = 1080;
-  canvas.height = 1350;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const background = ctx.createRadialGradient(950, 100, 25, 690, 590, 1100);
-  background.addColorStop(0, tone === 'pulse' ? '#c16365' : '#487bc4');
-  background.addColorStop(.25, '#45336e');
-  background.addColorStop(.6, '#151e40');
-  background.addColorStop(1, '#090b18');
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, 1080, 1350);
-  ctx.strokeStyle = '#c2d5ff24';
-  ctx.lineWidth = 5;
-  for (let ring = 1; ring < 10; ring++) {
-    ctx.beginPath();
-    ctx.ellipse(1080, 80, ring * 51, ring * 23, -.45, 0, 2 * Math.PI);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#ffcc91';
-  ctx.font = 'bold 33px sans-serif';
-  ctx.fillText(pill.toUpperCase(), 66, 104);
-  ctx.fillStyle = '#f9f1e2';
-  ctx.font = 'bold 81px sans-serif';
-  ctx.fillText(lead, 66, 282, 948);
-  ctx.fillStyle = '#96dcf3';
-  ctx.font = 'bold 94px sans-serif';
-  ctx.fillText(emphasis, 66, 409, 948);
-  ranking.forEach((column, i) => {
-    const x = 66 + i * 480;
-    ctx.fillStyle = '#96dcf3';
-    ctx.font = 'bold 30px sans-serif';
-    ctx.fillText(column.label, x, 524, 435);
-    ctx.fillStyle = '#f9f1e2';
-    ctx.font = 'bold 34px sans-serif';
-    column.values.forEach((value, rank) => ctx.fillText((rank + 1) + '. ' + value, x, 584 + rank * 48, 435));
-  });
-  if (caption) {
-    ctx.fillStyle = '#d8d6e5';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(caption, 66, 474, 948);
-  }
-  const start = ranking.length ? 915 : 650;
-  numbers.slice(0, 4).forEach(({ label, value }, i) => {
-    const x = 66 + (i % 2) * 480;
-    const y = start + Math.floor(i / 2) * 145;
-    ctx.fillStyle = '#96dcf3';
-    ctx.font = 'bold 30px sans-serif';
-    ctx.fillText(label, x, y, 435);
-    ctx.fillStyle = '#f9f1e2';
-    ctx.font = 'bold 54px sans-serif';
-    ctx.fillText(value, x, y + 67, 435);
-  });
-  ctx.fillStyle = '#ffcc91';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('hearmeoutt.art', 66, 1285);
 }

@@ -1,0 +1,228 @@
+/* HMO18 / Thermal Scan. Discrete false-colour palette, original artwork
+   retained alongside its scan. All styles are isolated to the annual route. */
+.rd.annual49[data-design=thermal]{--th-bg:#090b12;--th-panel:#0d1330;--th-ink:#f7f1e4;--th-sub:#aeb8d3;--th-line:#e4ecff26;--th-hot:#e85b33;--th-key:#f0d95a;--th-cyan:#50d4d7;--annual-accent:var(--th-cyan);--annual-paper:var(--th-ink);--annual-ink:var(--th-bg);background:var(--th-bg);color:var(--th-ink);overflow:clip;min-height:100svh}
+.rd.annual49[data-design=thermal][data-tone=pulse]{--annual-accent:var(--th-key)}
+.rd.annual49[data-design=thermal][data-tone=glow]{--annual-accent:var(--th-cyan)}
+.rd.annual49[data-design=thermal] :is(.annual49bar,.annual49landing,.annual49body,.annual49message){width:min(100%,850px);max-width:850px;margin-inline:auto}
+.rd.annual49[data-design=thermal] .annual49bar{padding:0 0 20px;gap:12px;grid-template-columns:44px minmax(0,1fr) 44px}
+.rd.annual49[data-design=thermal] .annual49now{font:650 13px/1.3 var(--font-body);color:#e8e9ef}
+.rd.annual49[data-design=thermal] .annual49nav{background:#11172e;color:#f7f1e4;border:1px solid #e6ecff35;border-radius:50%;width:44px;height:44px;min-width:44px}
+.rd.annual49[data-design=thermal] .annual49button{background:#f7f1e4;color:#101425;border:1px solid transparent;min-height:44px;border-radius:999px;font:700 14px/1.2 var(--font-body)}
+.rd.annual49[data-design=thermal] .annual49footer{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px;margin:14px 0 0}
+.rd.annual49[data-design=thermal] .annual49footer .annual49button:nth-child(2){background:#11172e;color:#f7f1e4;border-color:#e6ecff35}
+.rd.annual49[data-design=thermal] .annual49footer .annual49button{padding-inline:9px;white-space:normal}
+.rd.annual49[data-design=thermal] .annual49progress{gap:4px;margin:0 0 12px}
+.rd.annual49[data-design=thermal] .annual49progress i{height:3px;background:#cbd7ff26;border-radius:0}
+.rd.annual49[data-design=thermal] .annual49progress i[data-done=true]{background:var(--annual-accent)}
+.rd.annual49[data-design=thermal] :is(button,a):focus-visible{outline:2px solid #ffdc61;outline-offset:3px}
+.rd.annual49[data-design=thermal] .thermal18-palette{position:absolute;width:0;height:0;pointer-events:none;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-spectrum{display:flex;width:80px;height:6px;gap:0;flex:none;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-spectrum>i{flex:1;display:block}
+.rd.annual49[data-design=thermal] .thermal18-record{width:100%;height:auto;display:block;max-width:100%;aspect-ratio:1;overflow:visible}
+/* Landing: a crisp print, not a random colour fog. The original photograph
+   of the vinyl is a contained signal-source inset, never false-coloured. */
+.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:center;gap:clamp(20px,4vw,36px);padding:clamp(22px,5vw,45px);min-height:0;background:#111b53;color:var(--th-ink);border:1px solid var(--th-line);border-radius:24px;isolation:isolate;text-align:left;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-landing::before,.rd.annual49[data-design=thermal] .thermal18-landing::after{display:none;content:none}
+.rd.annual49[data-design=thermal] .thermal18-hero-heading{min-width:0;position:relative;z-index:2}
+.rd.annual49[data-design=thermal] .thermal18-kicker{display:inline-block;background:#080b20;color:#fff;padding:6px 10px;border-radius:999px;font:650 11px/1.25 var(--font-body);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.rd.annual49[data-design=thermal] .thermal18-hero-heading h1{font:800 clamp(42px,8.5vw,90px)/.91 var(--font-display);letter-spacing:-.07em;color:#fff3dc;margin:0;max-width:11ch;text-wrap:balance;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-hero-image{position:relative;min-width:0;aspect-ratio:1;display:grid;place-items:center;isolation:isolate;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-hero-image .thermal18-record{position:absolute;width:100%;inset:0;opacity:1;z-index:-1}
+.rd.annual49[data-design=thermal] .thermal18-vinyl{width:81%;aspect-ratio:525/273;justify-self:center;align-self:end;margin-bottom:10%;background:#0b0a0c url('/year-vinyl-black.jpg') center/contain no-repeat;box-shadow:0 0 0 2px #f7f1e4,0 10px 24px #040617b3;border-radius:4px;position:relative}
+.rd.annual49[data-design=thermal] .thermal18-hero-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;grid-column:1/-1;border-top:1px solid var(--th-line);padding-top:18px;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-hero-bottom .thermal18-start{background:#faf1de;color:#070b2a;padding:14px 20px;min-height:48px}
+.rd.annual49[data-design=thermal] .thermal18-hero-bottom p{color:#f7f1e4;font:500 15px/1.45 var(--font-body);margin:0;text-transform:none;letter-spacing:0}
+.rd.annual49[data-design=thermal] .thermal18-index{margin-top:24px}
+.rd.annual49[data-design=thermal] .thermal18-index h2{color:#f7f1e4;font:750 24px/1.15 var(--font-display);margin:0 0 12px}
+.rd.annual49[data-design=thermal] .thermal18-index>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px}
+.rd.annual49[data-design=thermal] .thermal18-index button[data-tone]{display:grid;grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;gap:8px;min-height:64px;color:#f7f1e4;background:#111936;border:1px solid var(--th-line);border-radius:11px;padding:12px;text-align:left}
+.rd.annual49[data-design=thermal] .thermal18-index button[data-tone=pulse]{background:#202048}
+.rd.annual49[data-design=thermal] .thermal18-index button[data-tone=glow]{background:#102d48}
+.rd.annual49[data-design=thermal] .thermal18-index button>b{font:650 14px/1.25 var(--font-body);grid-row:1;overflow-wrap:anywhere;align-self:center}
+.rd.annual49[data-design=thermal] .thermal18-index-no,.rd.annual49[data-design=thermal] .thermal18-index button>span:last-child{font:650 12px/1 var(--font-body);color:#f0d95a;grid-row:1;align-self:center}
+/* Shared chapter composition: high contrast neutral foreground, flat cold
+   panels. Thermal bands live in the real image or musical shape only. */
+.rd.annual49[data-design=thermal] .annual49chapter.thermal18-scene{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:16px;min-height:0;padding:clamp(20px,3.8vw,38px);text-align:left;background:#101733;color:#f7f1e4;border:1px solid var(--th-line);border-radius:22px;isolation:isolate;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-scene::before,.rd.annual49[data-design=thermal] .thermal18-scene::after{display:none;content:none}
+.rd.annual49[data-design=thermal] .thermal18-scene-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;position:relative;z-index:1}
+.rd.annual49[data-design=thermal] .thermal18-scene-index{font:650 11px/1 var(--font-body);letter-spacing:.11em;color:#aeb8d3;display:block;font-variant-numeric:tabular-nums}
+.rd.annual49[data-design=thermal] .thermal18-scene-heading h1{font:800 clamp(25px,5vw,44px)/1.02 var(--font-display);letter-spacing:-.045em;color:#f7f1e4;margin:0;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.rd.annual49[data-design=thermal] .thermal18-scene-heading p{color:#d5dce9;font:500 14px/1.4 var(--font-body);margin:0;overflow-wrap:anywhere;max-width:100%}
+/* False-coloured artwork: source luminance mapped through discrete RGB
+   thresholds. Grain overlay is a one-pixel CSS dither, not an image filter. */
+.rd.annual49[data-design=thermal] .thermal18-scan-art{aspect-ratio:1;width:min(100%,420px);height:auto;align-self:center;position:relative;isolation:isolate;background:#070b2a;overflow:hidden;border-radius:3px}
+.rd.annual49[data-design=thermal] .thermal18-false-cover{position:absolute;inset:0;width:100%;height:100%;background:#070b2a;filter:url('#hmo18-thermal-palette');display:grid;place-items:center;font:800 64px/1 var(--font-display);color:#f1d45a;background-position:center;background-size:cover}
+.rd.annual49[data-design=thermal] .thermal18-false-cover.cover-fallback{filter:none;background:#172987;color:#f1d45a}
+.rd.annual49[data-design=thermal] .thermal18-scan-texture{position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,#070b2a14 0 1px,transparent 1px 3px),radial-gradient(#080b202a 1px,transparent 1px);background-size:auto,3px 3px;pointer-events:none;mix-blend-mode:multiply;z-index:1}
+.rd.annual49[data-design=thermal] .thermal18-original{flex:none;width:52px;height:52px;aspect-ratio:1;border-radius:5px;display:grid;place-items:center;background:#39435b;color:#f7f1e4;overflow:hidden;background-position:center;background-size:cover}
+.rd.annual49[data-design=thermal] .thermal18-original.cover-fallback{background:#e8e2d5;color:#111426}
+.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]){max-width:100%;background:#0c1435;align-items:stretch}
+.rd.annual49[data-design=thermal] .thermal18-track-copy{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:14px;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-track-copy h2{font:800 clamp(22px,4.7vw,36px)/1.1 var(--font-display);color:#fff3dc;letter-spacing:-.035em;margin:0 0 4px;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-track-copy p{font:500 14px/1.4 var(--font-body);color:#d5dce9;margin:0;overflow-wrap:anywhere}
+/* Signal record with large, neutral headline number. */
+.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=minutes],[data-chapter=discoveries]){background:#131e62;min-height:min(65svh,575px);justify-content:space-between}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=discoveries]{background:#0d3d60}
+.rd.annual49[data-design=thermal] .thermal18-metric-art{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;min-height:280px;aspect-ratio:1.75;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-metric-art>.thermal18-record{position:absolute;inset:3% auto auto 50%;transform:translateX(-50%);width:min(82%,430px);z-index:-1;opacity:1}
+.rd.annual49[data-design=thermal] .thermal18-metric{position:relative;font:800 clamp(45px,12vw,122px)/.96 var(--font-display);letter-spacing:-.065em;font-variant-numeric:tabular-nums;color:#fff3d8;max-width:100%;overflow-wrap:anywhere;background:#080b20;padding:14px 17px;border-radius:3px;box-shadow:8px 8px 0 #070b2a66;align-self:center;text-align:center}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=discoveries] .thermal18-record{transform:translateX(-50%) rotate(-12deg)}
+/* Actual monthly bars. Discrete colour bands encode heat without implying
+   additional values; the height itself is the true relative duration. */
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=months]{background:#0a1e42;min-height:min(65svh,570px);justify-content:center}
+.rd.annual49[data-design=thermal] .thermal18-month-value,.rd.annual49[data-design=thermal] .thermal18-rank-value{font:800 clamp(48px,12vw,98px)/.95 var(--font-display);letter-spacing:-.06em;color:#fff3dc;overflow-wrap:anywhere;margin:2px 0 0}
+.rd.annual49[data-design=thermal] .thermal18-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;width:100%;min-width:0;height:clamp(150px,28vh,245px);margin-top:12px}
+.rd.annual49[data-design=thermal] .thermal18-months>div{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:end;gap:8px;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-month-track{height:100%;display:flex;align-items:flex-end;border-bottom:1px solid #ffffff36;min-height:0}
+.rd.annual49[data-design=thermal] .thermal18-month-track>i{display:block;width:100%;max-height:100%;background:linear-gradient(to top,#2250cc 0 34%,#00aacc 34% 68%,#4cc56b 68% 100%);min-height:0}
+.rd.annual49[data-design=thermal] .thermal18-months>div[data-peak=true] .thermal18-month-track>i{background:linear-gradient(to top,#2250cc 0 18%,#00aacc 18% 37%,#4cc56b 37% 56%,#e7dc4c 56% 74%,#f59334 74% 89%,#e44425 89% 100%)}
+.rd.annual49[data-design=thermal] .thermal18-months small{font:600 clamp(8px,2.4vw,12px)/1.15 var(--font-body);color:#e0e5f1;text-align:center;white-space:nowrap;letter-spacing:-.03em}
+/* Ranked lists: crisp typography and actual weights. Preview buttons remain
+   fully labelled and accessible; unavailable rows retain their text. */
+.rd.annual49[data-design=thermal] .thermal18-rows{display:grid;gap:0;list-style:none;padding:0;margin:0;width:100%;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-rows>li{min-width:0;border-bottom:1px solid var(--th-line)}
+.rd.annual49[data-design=thermal] .thermal18-rows>li:last-child{border-bottom:0}
+.rd.annual49[data-design=thermal] .thermal18-rows>li>button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:#f7f1e4;border:0;border-radius:0;padding:11px 0;min-height:56px;opacity:1;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-rows>li>button[aria-pressed=true]{background:#ffffff0d;outline:1px solid var(--th-cyan);outline-offset:-1px}
+.rd.annual49[data-design=thermal] .thermal18-rank{color:#8fceea;font:700 12px/1 var(--font-body);font-variant-numeric:tabular-nums;width:22px;flex:none}
+.rd.annual49[data-design=thermal] .thermal18-row-copy{min-width:0;flex:1;display:block}
+.rd.annual49[data-design=thermal] .thermal18-row-copy>b,.rd.annual49[data-design=thermal] .thermal18-feature-copy b{font:750 16px/1.2 var(--font-body);color:#fff3dc;display:block;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-row-copy>small,.rd.annual49[data-design=thermal] .thermal18-feature-copy small{font:500 13px/1.35 var(--font-body);color:#c3d0e6;display:block;margin-top:3px;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-play{flex:none;display:grid;place-items:center;width:30px;height:30px;font:650 12px/1 var(--font-body);color:#f7f1e4;border:1px solid #e8ebff28;border-radius:50%}
+.rd.annual49[data-design=thermal] .thermal18-weight{display:block;width:100%;height:5px;margin-top:9px;background:#fcf4e51d;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-weight i{display:block;height:100%;width:var(--weight);background:linear-gradient(90deg,#2250cc 0 23%,#00aacc 23% 46%,#4cc56b 46% 69%,#e7dc4c 69% 86%,#e44425 86% 100%)}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=genres]{background:#0b2848}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=genres] .thermal18-weight i{background:linear-gradient(90deg,#2250cc 0 32%,#00aacc 32% 65%,#4cc56b 65% 100%)}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=eras]{background:#172252}
+.rd.annual49[data-design=thermal] .thermal18-rows .thermal18-original{width:40px;height:40px}
+/* Album + artist rankings: featured scan, untouched source thumbnail, then
+   compact full-width ranking rows; no hidden horizontal content. */
+.rd.annual49[data-design=thermal] .thermal18-feature{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:16px;align-items:center;min-width:0;padding:10px;background:#080e29;border:1px solid var(--th-line);border-radius:10px}
+.rd.annual49[data-design=thermal] .thermal18-feature .thermal18-scan-art{width:100%;max-width:220px;justify-self:center}
+.rd.annual49[data-design=thermal] .thermal18-feature-copy{display:flex;align-items:center;gap:10px;background:transparent;color:#f7f1e4;border:0;text-align:left;min-width:0;min-height:44px;opacity:1}
+.rd.annual49[data-design=thermal] .thermal18-feature-copy>span:not(.thermal18-play){flex:1;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-feature-copy[aria-pressed=true]{outline:1px solid var(--th-cyan);outline-offset:4px}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=artists]{background:#0c2947}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=artists] .thermal18-original{border-radius:50%}
+/* Final print: one visual system, full ranking names and actual numbers. */
+.rd.annual49[data-design=thermal] .thermal18-summary{display:grid;gap:16px;background:#080e29;border:1px solid var(--th-line);padding:clamp(14px,3vw,24px);border-radius:10px;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-summary-stamp{display:grid;grid-template-columns:minmax(0,1fr) 105px;align-items:center;gap:10px;padding-bottom:15px;border-bottom:1px solid var(--th-line)}
+.rd.annual49[data-design=thermal] .thermal18-summary-stamp>strong{font:800 clamp(56px,13vw,114px)/.94 var(--font-display);letter-spacing:-.065em;color:#fff3dc;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-summary-ranks,.rd.annual49[data-design=thermal] .thermal18-summary-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-summary-facts{border-top:1px solid var(--th-line);padding-top:15px}
+.rd.annual49[data-design=thermal] .thermal18-summary section{min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-summary h2{font:700 12px/1.25 var(--font-body);color:#8fceea;text-transform:uppercase;letter-spacing:.08em;margin:0 0 9px;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-summary ol{padding-left:19px;margin:0;font:500 14px/1.4 var(--font-body);color:#f7f1e4;overflow-wrap:anywhere}
+.rd.annual49[data-design=thermal] .thermal18-summary ol>li+li{margin-top:4px}
+.rd.annual49[data-design=thermal] .thermal18-summary-facts b{font:800 clamp(23px,5vw,37px)/1.1 var(--font-display);letter-spacing:-.035em;color:#fff3dc;overflow-wrap:anywhere}
+@media (min-width:700px){
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:18px 26px}
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]) .thermal18-scene-heading{grid-column:1/-1}
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]) .thermal18-scan-art{grid-column:1;grid-row:2}
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]) .thermal18-track-copy{grid-column:2;grid-row:2}
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]) .thermal18-spectrum{grid-column:2;grid-row:3}
+}
+@media(max-width:599px){
+ .rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{grid-template-columns:minmax(0,1fr);gap:15px;min-height:0;padding:22px 18px}
+ .rd.annual49[data-design=thermal] .thermal18-hero-heading h1{font-size:clamp(43px,13vw,64px);max-width:11ch}
+ .rd.annual49[data-design=thermal] .thermal18-hero-image{width:min(100%,320px);max-height:280px;justify-self:center;aspect-ratio:1}
+ .rd.annual49[data-design=thermal] .thermal18-hero-bottom{padding-top:12px}
+ .rd.annual49[data-design=thermal] .thermal18-index>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rd.annual49[data-design=thermal] .thermal18-index button[data-tone]{grid-template-columns:17px minmax(0,1fr) auto;gap:5px;min-height:76px;padding:9px}
+ .rd.annual49[data-design=thermal] .thermal18-index button>b{font-size:12px}
+ .rd.annual49[data-design=thermal] .annual49chapter.thermal18-scene{padding:20px 16px;gap:13px;border-radius:18px}
+ .rd.annual49[data-design=thermal] .thermal18-scene-heading h1{font-size:clamp(25px,7vw,34px)}
+ .rd.annual49[data-design=thermal] .thermal18-metric-art{min-height:260px;aspect-ratio:1}
+ .rd.annual49[data-design=thermal] .thermal18-metric-art>.thermal18-record{width:100%;inset:0 auto auto 50%}
+ .rd.annual49[data-design=thermal] .thermal18-metric{padding:12px;max-width:100%;font-size:clamp(43px,13vw,82px)}
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=minutes],[data-chapter=discoveries],[data-chapter=months]){min-height:0;justify-content:flex-start}
+ .rd.annual49[data-design=thermal] .thermal18-months{gap:3px;margin-top:4px;height:170px}
+ .rd.annual49[data-design=thermal] .thermal18-months small{font-size:8px}
+ .rd.annual49[data-design=thermal] .thermal18-feature{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+ .rd.annual49[data-design=thermal] .thermal18-feature .thermal18-scan-art{max-width:186px}
+ .rd.annual49[data-design=thermal] .thermal18-feature-copy{width:100%;min-width:0}
+ .rd.annual49[data-design=thermal] .thermal18-summary-ranks{grid-template-columns:minmax(0,1fr);gap:14px}
+ .rd.annual49[data-design=thermal] .thermal18-summary-stamp{grid-template-columns:minmax(0,1fr) 75px}
+ .rd.annual49[data-design=thermal] .thermal18-summary-facts{grid-template-columns:minmax(0,1fr);gap:14px}
+}
+@media(max-width:359px){.rd.annual49[data-design=thermal] .thermal18-hero-bottom .thermal18-start{padding-inline:13px}.rd.annual49[data-design=thermal] .thermal18-hero-bottom .thermal18-spectrum{width:54px}.rd.annual49[data-design=thermal] .thermal18-track-copy{grid-template-columns:42px minmax(0,1fr);gap:9px}.rd.annual49[data-design=thermal] .thermal18-track-copy>.thermal18-original{width:42px;height:42px}}
+/* A brisk reveal like the reference cut. Work is only opacity + transforms;
+   no loop, no flashing, and reduced motion disables all scene movement. */
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd.annual49[data-design=thermal] .annual49chapter.thermal18-scene{animation:thermal18cut .32s cubic-bezier(.15,.72,.28,1) both}html:not([data-motion=off]) .rd.annual49[data-design=thermal] :is(.thermal18-scan-art,.thermal18-metric-art,.thermal18-months){animation:thermal18reveal .4s .035s cubic-bezier(.15,.72,.28,1) both}@keyframes thermal18cut{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes thermal18reveal{from{opacity:.3;transform:scale(.97)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){.rd.annual49[data-design=thermal] *, .rd.annual49[data-design=thermal] *::before,.rd.annual49[data-design=thermal] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Split-source cover study: identical original geometry on both halves.
+   The false-colour layer masks only the pixels it covers; neither source
+   file nor its aspect ratio, framing, angles or disc positions are changed. */
+.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{background:#101629;border-color:#e4ecff23;border-radius:20px;gap:clamp(22px,4vw,36px)}
+.rd.annual49[data-design=thermal] .thermal18-hero-image{width:100%;aspect-ratio:525/273;max-height:none;min-height:0;display:block;position:relative;overflow:hidden;background:#0b0a0c;border-radius:3px;box-shadow:none;border:1px solid #e4ecff35;isolation:isolate}
+.rd.annual49[data-design=thermal] .thermal18-hero-image .thermal18-vinyl{position:absolute;inset:0;width:100%;height:100%;margin:0;aspect-ratio:525/273;background:#0b0a0c url('/year-vinyl-black.jpg') center/contain no-repeat;box-shadow:none;border-radius:0;transform:none;display:block}
+.rd.annual49[data-design=thermal] .thermal18-hero-image .thermal18-vinyl-scan{filter:url('#hmo18-thermal-palette');clip-path:polygon(47% 0,100% 0,100% 100%,56% 100%);z-index:1}
+.rd.annual49[data-design=thermal] .thermal18-hero-image::after{content:"";position:absolute;inset:0;clip-path:polygon(47% 0,100% 0,100% 100%,56% 100%);background:repeating-linear-gradient(0deg,#070b2a1a 0 1px,transparent 1px 3px);pointer-events:none;z-index:2;mix-blend-mode:multiply}
+.rd.annual49[data-design=thermal] .thermal18-hero-bottom{border-top-color:#e4ecff23}
+@media (min-width:600px){.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);min-height:min(54svh,490px);align-content:center}}
+@media(max-width:599px){.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;min-height:clamp(0px,62svh,570px);gap:clamp(18px,3vh,28px);padding:24px 18px}.rd.annual49[data-design=thermal] .thermal18-hero-image{align-self:center;justify-self:center;width:100%;max-width:100%;max-height:none;aspect-ratio:525/273}.rd.annual49[data-design=thermal] .thermal18-hero-bottom{align-self:end}}
+@media(max-height:650px){.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{min-height:0;grid-template-rows:auto;gap:18px}}
+/* Editorial pass: use the screen as the art stage, not a stack of generic
+   navy containers. All primary scenes keep a consistent natural floor for
+   navigation while long labels/list content may grow without clipping. */
+.rd.annual49[data-design=thermal] .annual49chapter.thermal18-scene{border:0;border-radius:0;background:#0d1226;min-height:min(65svh,650px);padding:clamp(18px,3vw,34px);gap:clamp(16px,2.4vh,24px)}
+.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{border:0;border-radius:0;background:#0d1226}
+.rd.annual49[data-design=thermal] .thermal18-scene-heading{padding:0 0 13px;border-bottom:1px solid #e4ecff23;gap:8px}
+.rd.annual49[data-design=thermal] .thermal18-scene-heading h1{font-size:clamp(28px,5.4vw,48px);text-wrap:balance;max-width:22ch}
+.rd.annual49[data-design=thermal] .thermal18-scene-heading p{font-size:15px}
+.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=first],[data-chapter^=track-]){background:#0d1226}
+.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=minutes],[data-chapter=discoveries]){justify-content:space-between;background:#0d1226;min-height:min(65svh,650px)}
+.rd.annual49[data-design=thermal] .thermal18-metric-art{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:0;aspect-ratio:auto;overflow:visible}
+.rd.annual49[data-design=thermal] .thermal18-metric-art>.thermal18-record,.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=discoveries] .thermal18-record{position:relative;inset:auto;transform:none;width:min(100%,350px);max-width:100%;margin-inline:auto;z-index:auto;display:block}
+.rd.annual49[data-design=thermal] .thermal18-metric{align-self:flex-start;text-align:left;background:none;box-shadow:none;padding:0;border-radius:0;font-size:clamp(64px,14vw,134px);max-width:100%;line-height:.9;letter-spacing:-.08em;color:#fff3dc;margin:0}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=months]{background:#0d1226;justify-content:space-between;min-height:min(65svh,650px)}
+.rd.annual49[data-design=thermal] .thermal18-month-value{font-size:clamp(56px,13vw,106px)}
+.rd.annual49[data-design=thermal] .thermal18-months{height:clamp(190px,33vh,290px);margin-top:0}
+.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=genres],[data-chapter=eras],[data-chapter=tracks],[data-chapter=albums],[data-chapter=artists]){background:#0d1226;justify-content:space-between}
+.rd.annual49[data-design=thermal] .thermal18-rows>li>button{padding:clamp(12px,1.8vh,16px) 0}
+.rd.annual49[data-design=thermal] .thermal18-feature{background:transparent;border:0;border-radius:0;padding:0;gap:12px}
+.rd.annual49[data-design=thermal] .thermal18-feature .thermal18-scan-art{max-width:230px}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=summary]{min-height:0}
+.rd.annual49[data-design=thermal] .thermal18-summary{background:#0d1226;border:0;padding:0;border-radius:0}
+.rd.annual49[data-design=thermal] .thermal18-summary-stamp{padding-bottom:18px}
+@media (max-width:699px){
+ .rd.annual49[data-design=thermal] .annual49chapter.thermal18-scene{min-height:max(0px,calc(100svh - 165px));padding:20px 16px;justify-content:space-between;gap:18px}
+ .rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=minutes],[data-chapter=discoveries],[data-chapter=months]){min-height:max(0px,calc(100svh - 165px));justify-content:space-between}
+ .rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=summary]{min-height:0;justify-content:flex-start}
+ .rd.annual49[data-design=thermal] .thermal18-metric-art>.thermal18-record{width:min(100%,280px)}
+ .rd.annual49[data-design=thermal] .thermal18-metric{font-size:clamp(58px,16vw,86px)}
+ .rd.annual49[data-design=thermal] .thermal18-months{height:clamp(170px,30vh,265px)}
+ .rd.annual49[data-design=thermal] .thermal18-feature .thermal18-scan-art{max-width:186px}
+ .rd.annual49[data-design=thermal] .thermal18-scene-heading h1{font-size:clamp(27px,8vw,40px)}
+}
+@media (max-height:650px){.rd.annual49[data-design=thermal] .annual49chapter.thermal18-scene,.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=minutes],[data-chapter=discoveries],[data-chapter=months]){min-height:0}}
+/* Selected artwork scenes alternate a full scan, a precise diagonal split,
+   and a rectangular temperature sampling window. The unfiltered copy and
+   filtered copy share exactly the same framing; the source thumbnail stays. */
+.rd.annual49[data-design=thermal] .thermal18-natural-cover{position:absolute;inset:0;width:100%;height:100%;background:#070b2a;display:grid;place-items:center;background-position:center;background-size:cover;color:#f7f1e4}
+.rd.annual49[data-design=thermal] .thermal18-scan-art[data-mode=split] :is(.thermal18-false-cover,.thermal18-scan-texture){clip-path:polygon(55% 0,100% 0,100% 100%,40% 100%)}
+.rd.annual49[data-design=thermal] .thermal18-scan-art[data-mode=window] :is(.thermal18-false-cover,.thermal18-scan-texture){clip-path:inset(16% 0 16% 30%)}
+/* HMO18 r3: concentrate the numerical scene around one print rather than
+   separating a small illustration from a large title. */
+.rd.annual49[data-design=thermal] .thermal18-metric-art{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;align-items:end;gap:0;position:relative;min-width:0}
+.rd.annual49[data-design=thermal] .thermal18-metric-art>.thermal18-record{width:min(100%,380px);max-width:100%;margin:0;grid-column:1;grid-row:1;align-self:start}
+.rd.annual49[data-design=thermal] .thermal18-metric-copy{grid-column:1;grid-row:1;z-index:2;align-self:end;justify-self:start;max-width:100%;min-width:0;position:relative;margin:0 0 -18px;pointer-events:none}
+.rd.annual49[data-design=thermal] .thermal18-metric{display:block;font-size:clamp(74px,14vw,144px);line-height:.9;letter-spacing:-.08em;background:none;padding:0;box-shadow:none;color:#fff4df;text-shadow:0 2px 3px #090b12,0 0 15px #090b1280;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.rd.annual49[data-design=thermal] .thermal18-metric-copy>p{color:#d5dce9;font:500 15px/1.35 var(--font-body);margin:9px 0 0}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=discoveries] .thermal18-metric-art{align-content:center;justify-items:stretch;grid-template-columns:minmax(0,1fr);gap:22px}
+.rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=discoveries] .thermal18-metric-copy{grid-row:2;margin:0;justify-self:start}
+.rd.annual49[data-design=thermal] .thermal18-discovery-field{display:grid;width:min(100%,360px);aspect-ratio:1;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,minmax(0,1fr));gap:3px;grid-row:1;grid-column:1;justify-self:center;align-self:center;overflow:hidden}
+.rd.annual49[data-design=thermal] .thermal18-discovery-field>span{display:block;position:relative;background:#18294e;overflow:hidden;min-width:0;min-height:0}
+.rd.annual49[data-design=thermal] .thermal18-discovery-field>span>i{display:block;height:100%;position:absolute;inset:0 auto 0 0}
+.rd.annual49[data-design=thermal] .thermal18-scene:is([data-chapter=minutes],[data-chapter=discoveries]){padding-bottom:22px;gap:24px}
+@media (max-width:699px){
+ .rd.annual49[data-design=thermal] .thermal18-metric-art>.thermal18-record{width:min(100%,340px)}
+ .rd.annual49[data-design=thermal] .thermal18-metric{font-size:clamp(62px,20vw,90px)}
+ .rd.annual49[data-design=thermal] .thermal18-metric-copy{margin-bottom:-10px}
+ .rd.annual49[data-design=thermal] .thermal18-discovery-field{width:min(100%,300px)}
+ .rd.annual49[data-design=thermal] .thermal18-scene[data-chapter=discoveries] .thermal18-metric-art{gap:20px}
+ .rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{min-height:min(72svh,650px);gap:20px;padding:24px 18px}
+ .rd.annual49[data-design=thermal] .thermal18-hero-image{width:calc(100% + 28px);max-width:none;justify-self:center;align-self:center}
+ .rd.annual49[data-design=thermal] .thermal18-landing:has(+.thermal18-index){min-height:0;gap:22px}
+}
+@media(max-height:650px){.rd.annual49[data-design=thermal] .annual49hero.thermal18-landing{min-height:0}.rd.annual49[data-design=thermal] .thermal18-metric-copy{margin-bottom:0}}
