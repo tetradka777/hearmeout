@@ -5104,3 +5104,13 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd.auth81 .auth15heading button{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-right:-6px;color:var(--cream);background:transparent;border:0;border-radius:50%}
 .rd.auth81 .auth15heading button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .rd.auth81 .auth15heading button:focus-visible{outline:2px solid currentColor}
+
+/* Review artwork follows the reviewed album. Keep Dot's layout and type. */
+.rd[data-view] .dkc13.rvc15.reviewCover15.t-material58.material60dark{
+  position:relative;isolation:isolate;overflow:hidden;--cvbg:none
+}
+.rd[data-view] .dkc13.rvc15.reviewCover15.t-material58.material60dark::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  width:auto;height:auto;border-radius:inherit;transform:none;
+  background:var(--cvbg) center/cover no-repeat;opacity:1;mask-image:none;filter:brightness(.34)
+}

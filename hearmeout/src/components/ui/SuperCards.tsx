@@ -12,7 +12,7 @@ import { isReviewTagId, REVIEW_TAG_LABEL_KEY } from '@/lib/reviewTags';
 import { CoverArt } from './CoverArt';
 import { PlayRing } from '../redesign/PreviewButton';
 import { ArtistAvatar, ArtistName } from './ArtistName';
-import { blurStyle, useImageMaterial } from '@/lib/imageColor';
+import { blurStyle } from '@/lib/imageColor';
 import { useArtistPhoto } from '@/lib/artistPhotos';
 import { SocialBar } from './Social';
 import { socialKey } from '@/lib/socialClient';
@@ -21,24 +21,22 @@ import { useNearViewport } from '@/lib/useNearViewport';
 type Person = { id?: string; name: string; avatarUrl: string | null };
 
 // Shared feed, review and concert frame. Only the background samples the cover.
-export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra, solid = false }: {
+export function DarkCard({ cover, head, right, children, onOpen, footLeft, className = '', openText, aside, extra, albumReview = false }: {
   cover?: string | null; head: ReactNode; right?: ReactNode; children: ReactNode; onOpen?: () => void; footLeft?: ReactNode; className?: string;
   // "open →" as words (the review card) instead of the round button.
   openText?: boolean;
   // A big framed cover on the right, beside who and the text (feed cards),
   // and a full-width part under both (a quote).
-  aside?: ReactNode; extra?: ReactNode; solid?: boolean;
+  aside?: ReactNode; extra?: ReactNode; albumReview?: boolean;
 }) {
   const { t } = useApp();
   const [ref, near] = useNearViewport<HTMLElement>();
   const picture = near ? cover : null;
-  const material = useImageMaterial(solid ? picture : null);
   return (
     <article
       ref={ref}
-      className={`dkc13 t-material58 material60dark ${solid ? 'material60solid' : 'material60blur artwork71'} ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
-      style={{ ...blurStyle(solid ? null : picture, 300), ...material.style }}
-      data-material-pending={material.pending || undefined}
+      className={`dkc13 t-material58 material60dark ${albumReview ? 'material60solid' : 'material60blur artwork71'} ${aside ? 'has-asd ' : ''}${onOpen ? 'tap ' : ''}${className}`.trim()}
+      style={blurStyle(picture, 300)}
       // The whole card opens it; its own buttons and links (and windows
       // opened from it, which aren't inside it on the page) do their own thing.
       onClick={onOpen ? (e) => {
@@ -93,13 +91,13 @@ export function ReviewCard({ user, createdAt, stars, review, tags, albumId, show
   const shownTags = (tags || []).filter(isReviewTagId).slice(0, 3);
   return (
     <DarkCard
-      cover={showAlbum ? cover : null}
-      solid={!showAlbum}
+      cover={cover}
+      albumReview={!showAlbum}
       head={<CardWho user={user} when={formatRelative(createdAt, language)} onClick={openWho} />}
       right={<b className="sc13">★ {fmt1(stars)}</b>}
       onOpen={showAlbum ? () => openAlbum(albumId) : undefined}
       openText
-      className={clamp ? 'rvc15' : 'rvc15 full'}
+      className={`rvc15 reviewCover15${clamp ? '' : ' full'}`}
       footLeft={user.id ? <SocialBar target={socialKey.review(user.id, albumId)} title={a?.title} /> : null}
     >
       {showAlbum && a && (
