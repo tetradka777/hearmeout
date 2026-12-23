@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { approved } from '@/lib/legalPolicy';
+import { closedBetaEnabled } from '@/lib/betaPolicy';
 import { aboutAccessStatus, aboutFeatures, aboutQuestions } from '@/lib/aboutContent';
 import { publicPageMetadata } from '@/lib/siteMeta';
 import styles from './about.module.css';
@@ -12,7 +13,7 @@ export const metadata = publicPageMetadata(
 );
 
 export default function AboutPage() {
-  const availability = aboutAccessStatus(approved(), process.env.HMO_PROVIDER_CLEARANCE === 'approved');
+  const availability = closedBetaEnabled?'Closed beta: existing accounts only. New registration and new Spotify connections are paused.':aboutAccessStatus(approved(), process.env.HMO_PROVIDER_CLEARANCE === 'approved');
   return (
     <main className={styles.page} id="about" lang="en">
       <header className={styles.header}>
@@ -28,7 +29,7 @@ export default function AboutPage() {
           <h1 id="about-title">Keep a record of what you <span>hear.</span></h1>
           <p className={styles.lead}>Rate albums, write reviews, rediscover listening memories and see where your music taste meets your friends’.</p>
           <Link prefetch={false} className={styles.primary} href="/">open hearmeout <span aria-hidden="true">→</span></Link>
-          <p className={styles.availability}>{availability}</p>
+          <p className={styles.availability}>{availability}{closedBetaEnabled&&<> <Link href="/legal/beta">Read beta notice.</Link></>}</p>
         </div>
         <div className={styles.heroArt} aria-hidden="true">
           <div className={styles.artGrooves} />

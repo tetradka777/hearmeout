@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { closedBetaEnabled } from '@/lib/betaPolicy';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { maybeRunAutoSync } from '@/lib/autoSync';
 import { maybeSendWeeklyRecaps } from '@/lib/weeklyRecapPush';
@@ -21,6 +22,10 @@ const EVERY_MS = 3600000;
 let lastRun = 0;
 
 export async function GET() {
+  if(closedBetaEnabled){
+    try{const db=supabaseAdmin();const checks=await Promise.all([db.from('hmo_limits').select('bucket',{head:true}).limit(1),db.from('hmo_beta_members').select('user_id',{head:true}).limit(1)]);if(checks.some(x=>x.error))return NextResponse.json({error:'database_unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
+    catch{return NextResponse.json({error:'database_unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
+  }
   // Background Spotify sync rides on the same ping (lib/autoSync, at most
   // every 20 minutes, not awaited).
   maybeRunAutoSync();
@@ -52,5 +57,5 @@ export async function GET() {
       // The ping's job is keeping the server up; the cleanup can wait.
     }
   }
-  return NextResponse.json({ ok: true, at: new Date().toISOString() }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ ok: true, mode:closedBetaEnabled?'closed-beta':'public', at: new Date().toISOString() }, { headers: { 'Cache-Control': 'no-store' } });
 }

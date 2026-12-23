@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from './supabaseAdmin';
 import { approved, required, revision } from './legalPolicy';
+import { closedBetaEnabled, betaAccountAccepted, betaMemberPresent } from './betaPolicy';
 
 export const IDENTITY_COOKIE = 'hmo_uid';
 export const hasSessionSecret = () => (process.env.SESSION_SECRET?.length ?? 0) >= 32;
@@ -12,15 +13,15 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
 export async function sessionFor(token?: string) {
   if (!token || !/^[\w-]{43}$/.test(token)) return null;
   const {data,error} = await supabaseAdmin().from('hmo_sessions')
-    .select('user_id,version,issued_at,expires_at,users!inner(session_version,hmo_ack(purpose,revision))')
+    .select('user_id,version,issued_at,expires_at,users!inner(session_version,auth_user_id,hmo_ack(purpose,revision,edition,decision),hmo_beta_members(user_id))')
     .eq('token_hash',digest(token)).maybeSingle();
   if (error) throw new Error('Session store unavailable');
   if (!data) return null;
-  const account = data.users as unknown as {session_version:number;hmo_ack:{purpose:string;revision:string}[]};
+  const account = data.users as unknown as {session_version:number;auth_user_id:string|null;hmo_beta_members:unknown;hmo_ack:{purpose:string;revision:string;edition:string;decision:string}[]};
   const now=Date.now(), age=now-Date.parse(data.issued_at);
   if (!account || data.version !== account.session_version || !(Date.parse(data.expires_at)>now)) return null;
   return {id:data.user_id as string, recent:age>=0 && age<600000,
-    accepted:approved() && required.every(k=>account.hmo_ack.some(a=>a.purpose===k && a.revision===revision))};
+    accepted:closedBetaEnabled ? betaAccountAccepted(account.auth_user_id,account.hmo_ack,betaMemberPresent(account.hmo_beta_members,data.user_id)) : approved() && required.every(k=>account.hmo_ack.some(a=>a.purpose===k && a.revision===revision))};
 }
 
 export async function currentSession() {

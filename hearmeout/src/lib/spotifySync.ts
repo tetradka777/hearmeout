@@ -1,4 +1,4 @@
-import { spotifyTesterAllowed } from './spotifyTester';
+import { activeSpotifyTester } from './betaMembers';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchRecentlyPlayed, refreshAccessToken } from './spotify';
 import { deezerArtistGenres } from './deezerServer';
@@ -9,7 +9,7 @@ import { detectRegionFromSpotify } from './regionDetect';
 // The user's Spotify access token, refreshed (and stored) when it's about
 // to expire. Throws 'not_connected' without a connection.
 export async function spotifyUserToken(admin: SupabaseClient, userId: string): Promise<string> {
-  if (!spotifyTesterAllowed(userId)) throw new Error('testers_only');
+  if (!await activeSpotifyTester(userId)) throw new Error('testers_only');
   const { data: conn, error: connErr } = await admin
     .from('connections')
     .select('*')

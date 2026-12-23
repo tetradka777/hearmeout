@@ -1,6 +1,7 @@
 import { currentSession } from '@/lib/identity';
 import { edition,confirmed,approved } from '@/lib/legalPolicy';
-import { recordAcceptance, documentDigest } from '@/lib/acknowledgements';
+import { recordAcceptance, documentDigest, recordBetaAcknowledgement } from '@/lib/acknowledgements';
+import { closedBetaEnabled, betaChoiceConfirmed } from '@/lib/betaPolicy';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 export async function GET() {
@@ -17,6 +18,11 @@ export async function POST(request:Request) {
   const session=await currentSession();
   if(!session) return Response.json({}, {status:401});
   const body=await request.json().catch(()=>null);
+  if(body?.purpose==='closed_beta'){
+    if(!closedBetaEnabled || !betaChoiceConfirmed(body))return Response.json({error:'review_required'},{status:428});
+    const ok=await recordBetaAcknowledgement(session.id);
+    return Response.json({ok},{status:ok?200:503});
+  }
   if(body?.purpose==='art_cache'){
     const decision=body.decision;
     if(!['accept','decline','withdraw'].includes(decision) || body.edition!==edition)

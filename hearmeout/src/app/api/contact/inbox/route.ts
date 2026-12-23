@@ -1,9 +1,10 @@
 import { currentSession } from '@/lib/identity';
-import { isContactOperator, parseContactReply } from '@/lib/publicContact';
+import { parseContactReply } from '@/lib/publicContact';
+import { activeContactOperator } from '@/lib/betaMembers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers});
-async function permitted(){const session=await currentSession();return !!session?.recent&&isContactOperator(session.id)}
+async function permitted(){const session=await currentSession();return !!session?.recent&&await activeContactOperator(session.id)}
 export async function GET(){
  try{
   if(!await permitted())return json({error:'operator_sign_in_required'},403);

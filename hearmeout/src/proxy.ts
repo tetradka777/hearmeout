@@ -4,6 +4,7 @@ import { IDENTITY_COOKIE, sessionFor, hasSessionSecret } from './lib/identity';
 import { supabaseAdmin } from './lib/supabaseAdmin';
 import { budget, sameOriginWrite, trustedClientAddress, validContentLength } from './lib/guard';
 import { approved } from './lib/legalPolicy';
+import { closedBetaEnabled, betaRequestAllowed } from './lib/betaPolicy';
 
 export const config = { matcher: ['/api/:path*','/u/:path*','/invite/:path*'] };
 const fail=(status:number,error:string)=>NextResponse.json({error},{status,headers:{'Cache-Control':'private, no-store'}});
@@ -11,8 +12,12 @@ const fail=(status:number,error:string)=>NextResponse.json({error},{status,heade
 export async function proxy(req:NextRequest) {
   const path=req.nextUrl.pathname.replace(/\/$/,'');
   const prod=process.env.NODE_ENV==='production';
+  const publicLaunch=approved() && process.env.HMO_PROVIDER_CLEARANCE==='approved';
   if(!path.startsWith('/api/')) {
-    if(prod && (!approved() || process.env.HMO_PROVIDER_CLEARANCE!=='approved')) return fail(503,'paused');
+    if(closedBetaEnabled){
+      try {const session=await sessionFor(req.cookies.get(IDENTITY_COOKIE)?.value); if(!session?.accepted)return NextResponse.redirect(new URL('/',req.url));}
+      catch{return fail(503,'busy');}
+    } else if(prod && !publicLaunch) return fail(503,'paused');
     return NextResponse.next();
   }
   const write=!['GET','HEAD'].includes(req.method);
@@ -27,9 +32,10 @@ export async function proxy(req:NextRequest) {
   if (write && req.body && !validContentLength(req.headers.get('content-length'),max))
     return fail(413,'invalid_size');
   if(path==='/api/health') {
-    if(prod && (!approved() || process.env.HMO_PROVIDER_CLEARANCE!=='approved')) return fail(503,'paused');
+    if(prod && !closedBetaEnabled && !publicLaunch) return fail(503,'paused');
     return NextResponse.next();
   }
+  if(closedBetaEnabled && !betaRequestAllowed(path,req.method))return fail(503,path==='/api/auth/signup'?'registration_paused':'connection_paused');
   if(path==='/api/auth/claim') return fail(403,'verified_recovery_required');
   if(path==='/api/auth/logout') return NextResponse.next();
   if(!hasSessionSecret()) return fail(503,'server_config');
@@ -41,7 +47,7 @@ export async function proxy(req:NextRequest) {
     const limited=publicContact || ['/api/acknowledgements','/api/auth/logout-all','/api/trust','/api/contact/inbox'].includes(path) ||
       (['/api/me','/api/auth/spotify'].includes(path) && req.method==='DELETE');
     if(session && !session.accepted && !limited) return fail(428,'review_required');
-    if(prod && !limited && path!=='/api/auth/login' && (!approved() || process.env.HMO_PROVIDER_CLEARANCE!=='approved'))
+    if(prod && !closedBetaEnabled && !limited && path!=='/api/auth/login' && !publicLaunch)
       return fail(503,'paused');
     // Render ingress MUST overwrite the trusted client header. A missing
     // address shares one restrictive bucket rather than skipping enforcement.

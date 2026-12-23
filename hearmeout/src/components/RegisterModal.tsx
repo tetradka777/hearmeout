@@ -3,6 +3,7 @@ import { Choices, emptyChoices } from './TrustCenter';
 import { chooseArt } from '@/lib/artStorage';
 import { CloseIcon } from './ui/Icons';
 import { approved, confirmed } from '@/lib/legalPolicy';
+import { closedBetaEnabled } from '@/lib/betaPolicy';
 import { isStrongEnoughPassword } from '@/lib/authValidation';
 import landingStyles from './landing17.module.css';
 import Link from 'next/link';
@@ -54,7 +55,7 @@ function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login', tr
             <a className="btn ghost lg" href="/about">{t('landing.about')}</a>
           </>}
         </div>
-        {!canRegister && <p className={landingStyles.status} role="status">{t('landing.paused')}</p>}
+        {!canRegister && <p className={landingStyles.status} role="status">{closedBetaEnabled?'closed beta · existing accounts only':t('landing.paused')}</p>}
       </header>
       <dl>
         {FEATURES.map(f => (
@@ -255,7 +256,7 @@ export function RegisterModal() {
 
             {mode === 'register' || approved() ? <button type="button" className="link" style={{ marginTop: 6 }} disabled={submitting} onClick={() => { setPassword(''); setChoices(emptyChoices); setRemember(false); setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
               {mode === 'register' ? t('register.switchToLogin') : t('login.switchToRegister')}
-            </button> : <p className={landingStyles.status}>{t('landing.paused')}</p>}
+            </button> : <p className={landingStyles.status}>{closedBetaEnabled?'closed beta · existing accounts only':t('landing.paused')}</p>}
             </>}
           </form>
         </div>

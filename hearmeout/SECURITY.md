@@ -1,6 +1,6 @@
 # HearMeOut release and privacy rules
 
-This branch is for isolated review. Do not deploy the draft release or apply its migrations to the live database. There is no verified public security contact yet. Never post credentials or personal data in an issue.
+The operator selected a closed beta for existing accounts on the existing hosting. The public-launch draft remains unapproved and registration and new Spotify authorisations remain closed. The separate beta acknowledgement is informational, not blanket consent. The fixed cohort and contact operator are bound to existing verified account IDs in a server-only table. Do not expose identifiers or credentials. Public launch requires the full review below.
 
 1. For each new route declare actor, object, audience, allowed fields, cost, failure behaviour and cache scope. Default to denial. Test anonymous, pending, two independent users, revoked access, direct calls and concurrent changes. Never trust a client-supplied owner or invert a missing privacy flag into permission.
 2. Keep the service role on the server. Review grants as well as RLS, RPC search paths, views, storage and realtime. Use versioned SQL, isolated fixtures, a restore drill and a reviewed roll-forward or rollback plan. No production test writes or generated user cookies.

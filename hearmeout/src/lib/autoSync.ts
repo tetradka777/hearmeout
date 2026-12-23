@@ -1,4 +1,4 @@
-import { spotifyTesterAllowed } from './spotifyTester';
+import { activeSpotifyTester } from './betaMembers';
 import { supabaseAdmin } from './supabaseAdmin';
 import { syncSpotifyForUser } from './spotifySync';
 import { enrichListeningHistoryCovers } from './enrichListeningHistory';
@@ -31,7 +31,7 @@ async function runAutoSync(): Promise<void> {
   const { data } = await admin.from('connections').select('user_id').eq('provider', 'spotify');
   for (const row of data || []) {
     const userId = row.user_id as string;
-    if (!spotifyTesterAllowed(userId)) continue;
+    if (!await activeSpotifyTester(userId)) continue;
     try {
       await syncSpotifyForUser(admin, userId);
     } catch (err) {

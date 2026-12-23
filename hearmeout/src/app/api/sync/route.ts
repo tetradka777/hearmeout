@@ -1,4 +1,4 @@
-import { spotifyTesterAllowed } from '@/lib/spotifyTester';
+import { activeSpotifyTester } from '@/lib/betaMembers';
 import { NextResponse } from 'next/server';
 import { upstreamErrorResponse } from '@/lib/upstreamError';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
@@ -9,7 +9,7 @@ import { enrichListeningHistoryCovers } from '@/lib/enrichListeningHistory';
 export async function POST() {
   const userId = await getCurrentUserId();
   if (!userId) return NextResponse.json({ error: 'not_registered' }, { status: 401 });
-  if (!spotifyTesterAllowed(userId)) return NextResponse.json({ error: 'testers_only' }, { status: 403 });
+  if (!await activeSpotifyTester(userId)) return NextResponse.json({ error: 'testers_only' }, { status: 403 });
 
   try {
     const admin = supabaseAdmin();

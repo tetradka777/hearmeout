@@ -4,6 +4,7 @@ import Image from 'next/image';
 import gateStyles from './reviewGate17.module.css';
 import { artEnabled, chooseArt, forgetArt } from '@/lib/artStorage';
 import { approved, edition, required, release, type Confirmations } from '@/lib/legalPolicy';
+import { closedBetaEnabled, betaEdition, betaNotice } from '@/lib/betaPolicy';
 
 export const emptyChoices: Confirmations = {terms:false,community:false,privacy:false,age:false};
 const labels = {
@@ -31,7 +32,9 @@ export function Choices({value,change,error}:{error?:string;value:Confirmations;
   </fieldset>;
 }
 
-export function ReviewGate() {
+export function ReviewGate({beta=closedBetaEnabled}: {beta?:boolean}) {
+  const [betaRead,setBetaRead]=useState(false);
+  const [betaBusy,setBetaBusy]=useState(false);
   const [choices,set]=useState(emptyChoices);
   const [message,setMessage]=useState('');
   const [confirmation,setConfirmation]=useState('');
@@ -43,10 +46,20 @@ export function ReviewGate() {
       <span>hearmeout</span><small>account &amp; privacy</small>
     </header>
     <section className={gateStyles.intro}>
-    <h1>{approved()?'review updated terms':'account access paused'}</h1>
-    <p>{approved()?`Review the current edition (${edition}) before continuing.`:'The draft terms are not in effect and cannot be accepted.'} Your account has not been deleted. You can still manage your data below.</p>
+    <h1>{beta?'welcome to the closed beta':approved()?'review updated terms':'account access paused'}</h1>
+    <p>{beta?'Your existing account and music are still here. Read this short beta notice before continuing.':approved()?`Review the current edition (${edition}) before continuing.`:'The draft terms are not in effect and cannot be accepted.'} You can still manage your data below.</p>
     </section>
-    {approved()&&<form onSubmit={async e=>{
+    {beta&&<form onSubmit={async e=>{
+      e.preventDefault(); if(!betaRead||betaBusy)return; setBetaBusy(true);setMessage('');
+      try{const r=await fetch('/api/acknowledgements',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({purpose:'closed_beta',edition:betaEdition,acknowledged:true})});
+        if(r.ok)location.reload();else setMessage('Unable to record the beta acknowledgement. Please try again.');
+      }catch{setMessage('Unable to record the beta acknowledgement. Please try again.');}finally{setBetaBusy(false);}
+    }}>
+      <div className="check80"><p><strong>closed beta · {betaEdition}</strong></p>{betaNotice.map(line=><p key={line}>{line}</p>)}
+      <label><input type="checkbox" required checked={betaRead} onChange={e=>setBetaRead(e.target.checked)}/> I have read and acknowledge the beta notice.</label></div>
+      <button className="btn" disabled={!betaRead||betaBusy}>continue to hearmeout</button>
+    </form>}
+    {!beta&&approved()&&<form onSubmit={async e=>{
       e.preventDefault();
       const r=await fetch('/api/acknowledgements',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({edition,choices})}).catch(()=>null);
       if(r?.ok) location.reload(); else setMessage('Unable to record these choices. Please check the publication status.');
@@ -55,7 +68,7 @@ export function ReviewGate() {
       <button className="btn">continue</button>
     </form>}
     <nav className={gateStyles.actions} aria-label="account actions">
-    <a href="/legal" target="_blank" rel="noreferrer">all legal documents</a>
+    <a href={beta?'/legal/beta':'/legal'} target="_blank" rel="noreferrer">{beta?'beta notice':'all legal documents'}</a>
     <button className="btn ghost" onClick={async()=>{if((await fetch('/api/auth/logout',{method:'POST'})).ok){forgetArt(); location.reload()}}}>sign out</button>
     <button className="btn ghost" onClick={async()=>{
       if(!window.confirm('Stop Spotify sync and request removal of associated data?'))return;
@@ -159,6 +172,7 @@ export function TrustCenter({target,pending=false,ratingsExport}:{target?:string
       </section>
       <section>
         <h2>privacy records</h2>
+        {closedBetaEnabled&&<a href="/legal/beta" target="_blank" rel="noreferrer">current closed beta notice</a>}
         <p>Agreements and acknowledgements are separate from optional permissions. We do not use advertising or analytics cookies.</p>
         {events?.map(r=><p key={r.purpose+r.recorded_at}>{r.purpose.replaceAll('_',' ')} · {r.decision}<br/><small>{r.edition} · {new Date(r.recorded_at).toLocaleDateString()}</small></p>)}
       </section>

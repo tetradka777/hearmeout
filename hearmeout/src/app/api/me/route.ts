@@ -1,4 +1,4 @@
-import { spotifyTesterAllowed } from '@/lib/spotifyTester';
+import { activeSpotifyTester } from '@/lib/betaMembers';
 import { safeImage } from '@/lib/safeImage';
 import { NextRequest, NextResponse } from 'next/server';
 import { LANGUAGES, normalizeLanguage } from '@/lib/i18n';
@@ -67,7 +67,7 @@ export async function GET() {
 
   const me: Me = {
     ...profile,
-    connections: { spotify: connSet.has('spotify'), appleMusic: connSet.has('apple_music'), spotifyTester: spotifyTesterAllowed(userId) },
+    connections: { spotify: connSet.has('spotify'), appleMusic: connSet.has('apple_music'), spotifyTester: connSet.has('spotify') && await activeSpotifyTester(userId) },
     playsCount: playsCount ?? 0,
     friends,
     language: normalizeLanguage(prefs?.language),
