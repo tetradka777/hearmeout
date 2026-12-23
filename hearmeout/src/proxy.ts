@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createHmac } from 'node:crypto';
 import { IDENTITY_COOKIE, sessionFor, hasSessionSecret } from './lib/identity';
 import { supabaseAdmin } from './lib/supabaseAdmin';
-import { budget, sameOriginWrite } from './lib/guard';
+import { budget, sameOriginWrite, trustedClientAddress, validContentLength } from './lib/guard';
 import { approved } from './lib/legalPolicy';
 
 export const config = { matcher: ['/api/:path*','/u/:path*','/invite/:path*'] };
@@ -24,7 +24,7 @@ export async function proxy(req:NextRequest) {
   if (write && !sameOriginWrite(req.headers.get('origin'),req.headers.get('sec-fetch-site'),expected))
     return fail(403,'origin_denied');
   const max=path==='/api/spotify/import'?42*1024*1024: path==='/api/me'?1100000:path.startsWith('/api/groups/')?350000:65536;
-  if (write && req.body && (!req.headers.has('content-length') || Number(req.headers.get('content-length'))>max))
+  if (write && req.body && !validContentLength(req.headers.get('content-length'),max))
     return fail(413,'invalid_size');
   if(path==='/api/health') {
     if(prod && (!approved() || process.env.HMO_PROVIDER_CLEARANCE!=='approved')) return fail(503,'paused');
@@ -44,7 +44,7 @@ export async function proxy(req:NextRequest) {
       return fail(503,'paused');
     // Render ingress MUST overwrite the trusted client header. A missing
     // address shares one restrictive bucket rather than skipping enforcement.
-    const actor=session?.id || req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown';
+    const actor=session?.id || trustedClientAddress(req.headers.get('x-forwarded-for'));
     const cap=budget(path,req.method);
     const k=createHmac('sha256',process.env.SESSION_SECRET!).update(cap+'|'+actor).digest('hex');
     const {data,error}=await supabaseAdmin().rpc('hmo_hit',{k,cap});

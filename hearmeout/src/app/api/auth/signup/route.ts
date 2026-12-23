@@ -7,7 +7,7 @@ import { setCurrentUserId, hasSessionSecret } from '@/lib/identity';
 import { slugifyHandle } from '@/lib/slug';
 import { isStrongEnoughPassword } from '@/lib/authValidation';
 import { INTERNAL_EMAIL_DOMAIN } from '@/lib/authInternalEmail';
-import { clientIp, hit, underLimit } from '@/lib/rateLimit';
+import { clientIp, takeLimit } from '@/lib/rateLimit';
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   // A few new accounts per address per hour: enough for a household, not
   // for a script creating thousands.
   const ipKey = `signup-ip:${clientIp(request)}`;
-  if (!underLimit(ipKey, 5, 60 * 60 * 1000)) return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
+  if (!takeLimit(ipKey, 5, 60 * 60 * 1000)) return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
   if (!isStrongEnoughPassword(password)) return NextResponse.json({ error: 'weak_password' }, { status: 400 });
 
   const admin = supabaseAdmin();
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     if(!cleanup.error) await admin.auth.admin.deleteUser(authData.user.id);
     return NextResponse.json({error:'signup_failed'},{status:503});
   }
-  hit(ipKey);
+  // The attempt was reserved before the first async operation.
   await setCurrentUserId(created.id);
   return NextResponse.json({ id: created.id, name: created.name, handle: created.handle, avatarUrl: created.avatar_url });
 }

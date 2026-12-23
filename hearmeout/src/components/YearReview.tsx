@@ -9,10 +9,11 @@ import { loadLanguage, toLocale, translate, type Language, type TranslationKey }
 import type { RecapData, RecapTrackRef } from '@/lib/types';
 import { yearRecapYear } from '@/lib/yearRecap';
 import { CoverArt } from './ui/CoverArt';
+import '@/styles/annual17.css';
 
 type RequestState = { data: RecapData } | { error: number };
 type Sound = Pick<RecapTrackRef, 'title' | 'artist' | 'albumId'>;
-type Entry = { title: string; caption: string; cover?: string | null; track?: Sound | null };
+type Entry = { title: string; caption: string; cover?: string | null; track?: Sound | null; weight?: number };
 type Chapter = {
   id: string; label: string; style: 'pulse' | 'ink' | 'glow';
   value?: string; caption?: string; track?: Sound | null; entries?: Entry[];
@@ -65,8 +66,8 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
       <h1>{t('recap.yearKicker')}</h1>
       {!result ? <p role="status">{t('recap.loading')}</p> : result.error === 401
         ? <Link prefetch={false} className="annual49button" href="/?auth=login">{t('pub.signIn')}</Link>
-        : result.error === 403 ? <p>{t('recap.friendPrivate')}</p>
-        : <button className="annual49button" onClick={() => { setResult(null); setAttempt(n => n + 1); }}>{t('crash.retry')}</button>}
+        : result.error === 403 ? <p role="status">{t('recap.friendPrivate')}</p>
+        : <><p role="status">{t('generic.loadError')}</p><button className="annual49button" onClick={() => { setResult(null); setAttempt(n => n + 1); }}>{t('crash.retry')}</button></>}
     </div>
   </main>;
 }
@@ -77,7 +78,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
   const t = (key: TranslationKey, vars?: Record<string, string | number>) => translate(language, key, vars);
   const locale = toLocale(language);
   const n = new Intl.NumberFormat(locale);
-  const month = (i: number) => new Date(Date.UTC(2020, i, 1)).toLocaleDateString(locale, { month: 'long', timeZone: 'UTC' });
+  const month = (i: number, style: 'long' | 'short' = 'long') => new Date(Date.UTC(2020, i, 1)).toLocaleDateString(locale, { month: style, timeZone: 'UTC' });
   const a = data.annual;
   const year = a?.year ?? Number(data.range.start.slice(0, 4));
   const top = a?.topSongs.map(row => row.track) ?? data.topSongs;
@@ -96,10 +97,10 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     }] : []),
     ...(a?.decades.length ? [{ id: 'eras', label: t('annual.eras'), style: 'pulse' as const,
       value: String(a.decades[0].decade) + 's',
-      entries: a.decades.map(era => ({ title: String(era.decade) + 's', caption: t('annual.plays', { n: n.format(era.plays) }), track: era.track })),
+      entries: a.decades.map(era => ({ title: String(era.decade) + 's', caption: t('annual.plays', { n: n.format(era.plays) }), track: era.track, weight: a.decades[0].plays > 0 ? 100 * era.plays / a.decades[0].plays : 0 })),
     }] : []),
     ...(data.topGenres.length ? [{ id: 'genres', label: t('recap.topGenres'), style: 'glow' as const,
-      entries: data.topGenres.map(g => ({ title: g.genre, caption: g.pct + '%', track: a?.genreTracks[g.genre] })),
+      entries: data.topGenres.map(g => ({ title: g.genre, caption: g.pct + '%', track: a?.genreTracks[g.genre], weight: g.pct })),
     }] : []),
     ...topSongs.slice(0, 3).map((song, i): Chapter => ({
       id: 'track-' + (i + 1), label: t('annual.trackRank', { n: i + 1 }), style: i === 1 ? 'ink' : 'pulse',
@@ -232,6 +233,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     const summary = current.id === 'summary';
     drawYearPoster(canvas, {
       pill: 'hearmeout / ' + year, lead: current.label, emphasis: current.value ?? current.entries?.[0]?.title ?? '',
+      caption: current.caption ?? '', tone: current.style,
       numbers: summary ? [
         { label: t('recap.minutesL'), value: n.format(data.minutes) },
         { label: t('recap.topArtists'), value: data.topArtists[0]?.name ?? '—' },
@@ -284,9 +286,10 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
     </header>
     {!current ? <div className="annual49landing">
       <div className="annual49hero">
-        <p>{t('recap.yearKicker')}</p><h1>{t('recap.yearTitle', { year })}</h1>
+        <div className="annual49hero-copy"><p>{t('recap.yearKicker')}</p><h1>{t('recap.yearTitle', { year })}</h1>
         {data.trackCount > 0 ? <button className="annual49button" onClick={() => open(chapters[0].id)}>{t(hasViewed ? 'annual.replay' : 'annual.begin')} <span aria-hidden="true">→</span></button>
-          : <p>{t('recap.vibeEmpty')}</p>}
+          : <p>{t('recap.vibeEmpty')}</p>}</div>
+        <div className="annual49hero-vinyl" aria-hidden="true" />
       </div>
       {hasViewed && data.trackCount > 0 && <section className="annual49chapters">
         <h2>{t('annual.chapters')}</h2>
@@ -295,13 +298,13 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
         </button>)}</div>
       </section>}
     </div> : <div className="annual49body">
-      <div className="annual49progress" aria-hidden="true">{chapters.map((c, i) => <i key={c.id} data-done={i <= index} />)}</div>
-      <article key={current.id} className="annual49chapter" data-chapter={current.id}>
+      <div className="annual49progress" role="progressbar" aria-label={t('annual.chapters')} aria-valuemin={1} aria-valuemax={chapters.length} aria-valuenow={index + 1}>{chapters.map((c, i) => <i key={c.id} data-done={i <= index} />)}</div>
+      <article key={current.id} className="annual49chapter" data-chapter={current.id} aria-label={current.label}>
         <h1>{current.label}</h1>
         {current.value && <strong className="annual49number">{current.value}</strong>}
         {current.caption && <p>{current.caption}</p>}
-        {current.id === 'months' && a && <div className="annual49months">{a.months.map((minutes, i) => <div key={i} title={month(i) + ' · ' + minutes}>
-          <div style={{ height: Math.max(2, 100 * minutes / a.months[peak]) + '%' }} /><small>{month(i).slice(0, 3)}</small>
+        {current.id === 'months' && a && <div className="annual49months" role="group" aria-label={t('annual.months')}>{a.months.map((minutes, i) => <div key={i} data-peak={i === peak} role="img" aria-label={month(i) + ': ' + t('annual.minutesCount', { n: n.format(minutes) })} title={month(i) + ': ' + n.format(minutes)}>
+          <div style={{ height: Math.max(0, 100 * minutes / a.months[peak]) + '%' }} /><small aria-hidden="true">{month(i, 'short')}</small>
         </div>)}</div>}
         {current.entries && (current.entries.length === 1 && (current.id === 'first' || current.id.startsWith('track-')) ? <>
           <CoverArt className="annual49cover" url={current.entries[0].cover ?? undefined} fallbackLetter={current.entries[0].title[0]} px={512} />
@@ -310,7 +313,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
           <button disabled={!row.track} aria-pressed={clipChoice === i} onClick={() => { setUnavailable(false); setClipChoice(i); setMuted(false); setManualSound(true); }}>
             <small>{String(i + 1).padStart(2, '0')}</small>
             {(deck || row.cover) && <CoverArt as="span" url={row.cover ?? undefined} fallbackLetter={row.title[0]} px={deck ? 320 : 72} className="annual49cover" />}
-            <span><b>{row.title}</b><small>{row.caption}</small></span>
+            <span><b>{row.title}</b><small>{row.caption}</small>{row.weight !== undefined && <span className="annual17meter" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, row.weight)) + '%' }} /></span>}</span>
             {row.track && <i className="ic ic-play" aria-hidden="true" />}
           </button>
         </li>)}</ol>)}
@@ -332,56 +335,63 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
   </main>;
 }
 
-function drawYearPoster(canvas: HTMLCanvasElement, { pill, lead, emphasis, numbers, ranking }: {
-  pill: string; lead: string; emphasis: string; numbers: { label: string; value: string }[];
+function drawYearPoster(canvas: HTMLCanvasElement, { pill, lead, emphasis, caption, tone, numbers, ranking }: {
+  pill: string; lead: string; emphasis: string; caption: string; tone: Chapter['style']; numbers: { label: string; value: string }[];
   ranking: { label: string; values: string[] }[];
 }) {
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const background = ctx.createLinearGradient(0, 0, 1080, 1200);
-  background.addColorStop(0, '#55308c');
-  background.addColorStop(.7, '#211631');
+  const background = ctx.createRadialGradient(950, 100, 25, 690, 590, 1100);
+  background.addColorStop(0, tone === 'pulse' ? '#c16365' : '#487bc4');
+  background.addColorStop(.25, '#45336e');
+  background.addColorStop(.6, '#151e40');
+  background.addColorStop(1, '#090b18');
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, 1080, 1350);
-  ctx.strokeStyle = '#c4afff40';
+  ctx.strokeStyle = '#c2d5ff24';
   ctx.lineWidth = 5;
   for (let ring = 1; ring < 10; ring++) {
     ctx.beginPath();
     ctx.ellipse(1080, 80, ring * 51, ring * 23, -.45, 0, 2 * Math.PI);
     ctx.stroke();
   }
-  ctx.fillStyle = '#fac194';
+  ctx.fillStyle = '#ffcc91';
   ctx.font = 'bold 33px sans-serif';
   ctx.fillText(pill.toUpperCase(), 66, 104);
-  ctx.fillStyle = '#fff3dd';
+  ctx.fillStyle = '#f9f1e2';
   ctx.font = 'bold 81px sans-serif';
   ctx.fillText(lead, 66, 282, 948);
-  ctx.fillStyle = '#c4afff';
+  ctx.fillStyle = '#96dcf3';
   ctx.font = 'bold 94px sans-serif';
   ctx.fillText(emphasis, 66, 409, 948);
   ranking.forEach((column, i) => {
     const x = 66 + i * 480;
-    ctx.fillStyle = '#c4afff';
+    ctx.fillStyle = '#96dcf3';
     ctx.font = 'bold 30px sans-serif';
     ctx.fillText(column.label, x, 524, 435);
-    ctx.fillStyle = '#fff3dd';
+    ctx.fillStyle = '#f9f1e2';
     ctx.font = 'bold 34px sans-serif';
     column.values.forEach((value, rank) => ctx.fillText((rank + 1) + '. ' + value, x, 584 + rank * 48, 435));
   });
+  if (caption) {
+    ctx.fillStyle = '#d8d6e5';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(caption, 66, 474, 948);
+  }
   const start = ranking.length ? 915 : 650;
   numbers.slice(0, 4).forEach(({ label, value }, i) => {
     const x = 66 + (i % 2) * 480;
     const y = start + Math.floor(i / 2) * 145;
-    ctx.fillStyle = '#c4afff';
+    ctx.fillStyle = '#96dcf3';
     ctx.font = 'bold 30px sans-serif';
     ctx.fillText(label, x, y, 435);
-    ctx.fillStyle = '#fff3dd';
+    ctx.fillStyle = '#f9f1e2';
     ctx.font = 'bold 54px sans-serif';
     ctx.fillText(value, x, y + 67, 435);
   });
-  ctx.fillStyle = '#fac194';
+  ctx.fillStyle = '#ffcc91';
   ctx.font = 'bold 30px sans-serif';
   ctx.fillText('hearmeoutt.art', 66, 1285);
 }

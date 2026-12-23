@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserId } from '@/lib/identity';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { trackRatingWrite } from '@/lib/securityInput';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 
 // Track ratings (migration 031). A track is "<album id>:<track number>".
@@ -61,19 +62,15 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const userId = await getCurrentUserId();
   if (!userId) return NextResponse.json({ error: 'not_registered' }, { status: 401 });
-  const body = await request.json().catch(() => null);
-  const albumId = typeof body?.albumId === 'string' ? body.albumId.slice(0, 64) : '';
-  const n = Number(body?.trackNumber);
-  const title = typeof body?.title === 'string' ? body.title.slice(0, 300) : '';
-  if (!albumId || !Number.isInteger(n) || n < 1 || n > 500 || !title) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  const input = trackRatingWrite(await request.json().catch(() => null));
+  if (!input) return NextResponse.json({ error: 'bad_request' }, { status: 400 });
+  const { albumId, trackNumber: n, title, stars } = input;
   const admin = supabaseAdmin();
   const trackId = keyOf(albumId, n);
-  if (body?.stars == null) {
+  if (stars === null) {
     const { error } = await admin.from('track_ratings').delete().eq('user_id', userId).eq('track_id', trackId);
     return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });
   }
-  const stars = Math.round(Number(body.stars) * 10) / 10;
-  if (!(stars >= 0.1 && stars <= 5)) return NextResponse.json({ error: 'bad_stars' }, { status: 400 });
   const { error } = await admin.from('track_ratings').upsert(
     { user_id: userId, album_id: albumId, track_id: trackId, track_title: title, stars, updated_at: new Date().toISOString() },
     { onConflict: 'user_id,track_id' },

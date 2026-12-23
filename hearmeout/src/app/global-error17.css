@@ -1,0 +1,10 @@
+.global-error17 { color-scheme: dark; background: #080808; color: #f5f2ee; }
+.global-error17 body { margin: 0; font-family: system-ui, sans-serif; }
+.global-error17 main { box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding: 28px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 18px; }
+.global-error17 img { object-fit: contain; margin-bottom: 12px; }
+.global-error17 h1 { margin: 0; font-size: clamp(24px, 5vw, 36px); letter-spacing: -.035em; line-height: 1.15; }
+.global-error17 p { margin: 12px 0 0; max-width: 34ch; color: #b6b2ac; line-height: 1.5; }
+.global-error17 button, .global-error17 a { box-sizing: border-box; font: inherit; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 160px; padding: 10px 24px; border-radius: 999px; }
+.global-error17 button { background: #f5f2ee; color: #080808; border: 0; cursor: pointer; }
+.global-error17 a { color: #f5f2ee; text-decoration: underline; text-underline-offset: .25em; }
+.global-error17 :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }

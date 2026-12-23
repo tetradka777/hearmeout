@@ -4,6 +4,8 @@ import { ProfileSoundtrack } from '@/components/ProfileSoundtrack';
    must be full page loads so the app shell boots fresh (RegisterModal reads
    ?auth= at module load, before the first history entry rewrites "/"). */
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { shareMetadata } from '@/lib/siteMeta';
 import { fmt1 } from '@/lib/numberFormat';
 import { headers } from 'next/headers';
 import { loadPublicProfile } from '@/lib/publicProfile';
@@ -31,7 +33,7 @@ async function requestLanguage(): Promise<Language> {
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
   const { handle } = await params;
   const data = await loadPublicProfile(handle);
-  if (!data) return { title: 'HearMeOut' };
+  if (!data) notFound();
   const { profile } = data;
   const lang = await requestLanguage();
   const description = profile.locked
@@ -40,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const title = `${profile.name} — HearMeOut`;
   // openGraph must be set here too, or the root layout's generic og:title /
   // og:description win; the og:image comes from opengraph-image.tsx.
-  return { title, description, openGraph: { title, description } };
+  return shareMetadata(title, description, `/u/${encodeURIComponent(profile.handle.replace(/^@/, ""))}`, false);
 }
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ handle: string }> }) {
@@ -67,16 +69,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     </div>
   );
 
-  if (!data) {
-    return (
-      <div className="rd">
-        <div className="wrap pubwrap">
-          {topBar}
-          <div className="tile empty" style={{ marginTop: 14 }}><p className="muted" style={{ fontWeight: 600 }}>{t('pub.notFound')}</p></div>
-        </div>
-      </div>
-    );
-  }
+  if (!data) notFound();
 
   const { profile, fingerprint, topGenre, top4 } = data;
   const first = profile.name.split(' ')[0];

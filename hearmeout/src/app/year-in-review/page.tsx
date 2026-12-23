@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { loadLanguage, pickLanguage } from '@/lib/i18n';
 import { YearReviewPage } from '@/components/YearReview';
 
-export const metadata = { title: 'Year in review · HearMeOut' };
+export const metadata = { title: 'Year in review · HearMeOut', robots: { index: false, follow: false } };
 
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ year?: string; user?: string; chapter?: string }>;

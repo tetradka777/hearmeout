@@ -2,7 +2,7 @@ import { DEFAULT_PALETTE } from "@/lib/palettes";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { loadLanguage, pickLanguage } from "@/lib/i18n";
-import { previewLang, siteMetadata } from "@/lib/siteMeta";
+import { siteMetadata } from "@/lib/siteMeta";
 import { SHELL_DARK } from "@/lib/shellTheme";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -21,11 +21,8 @@ import "@/styles/album15.css";
 import "@/styles/visual16.css";
 import "@/styles/feedback16.css";
 
-// Title, description and link preview (lib/siteMeta.ts): Russian unless the
-// request asks for another language first.
-export async function generateMetadata(): Promise<Metadata> {
-  return siteMetadata(previewLang((await headers()).get("accept-language")));
-}
+// Shared metadata stays static; the canonical and homepage schema live on /.
+export const metadata: Metadata = siteMetadata("en");
 
 export const viewport: Viewport = {
   width: "device-width",

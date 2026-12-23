@@ -115,7 +115,7 @@ export async function importStreamingHistory(
     const { error } = await admin
       .from('listening_events')
       .upsert(chunk, { onConflict: 'user_id,track_id,played_at', ignoreDuplicates: true });
-    if (error) { errors.push(error.message); continue; }
+    if (error) { errors.push("Some listening entries could not be saved."); continue; }
     imported += chunk.length;
   }
 

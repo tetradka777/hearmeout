@@ -61,9 +61,10 @@ async function refresh<T>(key: string, ttlSeconds: number, fetcher: () => Promis
   return p;
 }
 
-async function read(key: string): Promise<Entry | null> {
+async function read(key: string, confirmedMissing = false): Promise<Entry | null> {
   const hit = memGet(key);
   if (hit) return hit;
+  if (confirmedMissing) return null;
   const { data } = await supabaseAdmin().from('spotify_cache').select('payload, expires_at').eq('key', key).maybeSingle();
   if (!data) return null;
   const e = { payload: data.payload, expires: new Date(data.expires_at).getTime() };
@@ -89,28 +90,42 @@ export async function peekSpotifyCache<T>(key: string): Promise<T | null> {
 
 // Many keys at once, however old: memory first, the rest in one database
 // query. Only the keys found are in the result.
-export async function peekSpotifyCacheMany<T>(keys: string[]): Promise<Map<string, { payload: T; fresh: boolean }>> {
+export async function peekSpotifyCacheMany<T>(
+  keys: string[],
+  confirmedMissing?: Set<string>,
+): Promise<Map<string, { payload: T; fresh: boolean }>> {
   const out = new Map<string, { payload: T; fresh: boolean }>();
   const now = Date.now();
   const missing: string[] = [];
-  for (const k of keys) {
+  for (const k of new Set(keys)) {
     const e = memGet(k);
     if (e) out.set(k, { payload: e.payload as T, fresh: e.expires > now });
     else missing.push(k);
   }
   for (let i = 0; i < missing.length; i += 200) {
-    const { data } = await supabaseAdmin().from('spotify_cache').select('key, payload, expires_at').in('key', missing.slice(i, i + 200));
+    const chunk = missing.slice(i, i + 200);
+    const { data, error, count } = await supabaseAdmin().from('spotify_cache')
+      .select('key, payload, expires_at', confirmedMissing ? { count: 'exact' } : undefined)
+      .in('key', chunk);
     for (const row of data || []) {
       const e = { payload: row.payload, expires: new Date(row.expires_at).getTime() };
       memSet(row.key, e);
       out.set(row.key, { payload: e.payload as T, fresh: e.expires > now });
     }
+    // A failed or truncated batch did not prove that unreturned keys are
+    // absent. Only skip the duplicate durable read after a complete lookup.
+    if (confirmedMissing && !error && data && count === data.length) {
+      for (const key of chunk) if (!out.has(key)) confirmedMissing.add(key);
+    }
   }
   return out;
 }
 
-export async function withSpotifyCache<T>(key: string, ttlSeconds: number, fetcher: () => Promise<T>, staleMaxSeconds = STALE_MAX_SECONDS): Promise<T> {
-  const cached = await read(key);
+export async function withSpotifyCache<T>(
+  key: string, ttlSeconds: number, fetcher: () => Promise<T>, staleMaxSeconds = STALE_MAX_SECONDS,
+  batch?: { confirmedMissing: ReadonlySet<string> },
+): Promise<T> {
+  const cached = await read(key, batch?.confirmedMissing.has(key));
   const now = Date.now();
   if (cached) {
     if (cached.expires > now) return cached.payload as T;

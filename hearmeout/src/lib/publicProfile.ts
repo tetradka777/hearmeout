@@ -3,6 +3,7 @@ import { supabaseAdmin } from './supabaseAdmin';
 import { getUserProfile } from './userProfile';
 import { ALBUMS } from './data';
 import type { PublicProfile } from './types';
+import { publicHandleParam } from './shareRouteParams';
 
 export type FingerprintEntry = { genre: string; avg: number; count: number };
 
@@ -19,10 +20,12 @@ export type PublicProfileData = {
 // and the link preview respect the owner's privacy switch the same way for
 // everyone. cache() dedupes the page + generateMetadata calls per request.
 export const loadPublicProfile = cache(async (handle: string): Promise<PublicProfileData | null> => {
-  const raw = decodeURIComponent(handle);
-  const normalized = raw.startsWith('@') ? raw : `@${raw}`;
+  const normalized = publicHandleParam(handle);
+  if (!normalized) return null;
   const admin = supabaseAdmin();
-  const { data: user } = await admin.from('users').select('id').eq('handle', normalized).maybeSingle();
+  const { data: user, error } = await admin.from('users').select('id').eq('handle', normalized).maybeSingle();
+  // A database outage is not proof that the profile does not exist.
+  if (error) throw new Error('Public profile lookup failed');
   if (!user) return null;
   const profile = await getUserProfile(admin, user.id, null);
   if (!profile) return null;

@@ -1,5 +1,7 @@
 'use client';
 import { useState, useEffect, useId, type FormEvent, type ReactNode } from 'react';
+import Image from 'next/image';
+import gateStyles from './reviewGate17.module.css';
 import { artEnabled, chooseArt, forgetArt } from '@/lib/artStorage';
 import { approved, edition, required, release, type Confirmations } from '@/lib/legalPolicy';
 
@@ -32,26 +34,57 @@ export function Choices({value,change,error}:{error?:string;value:Confirmations;
 export function ReviewGate() {
   const [choices,set]=useState(emptyChoices);
   const [message,setMessage]=useState('');
-  return <main className="rd functional81"><div className="trust80 standalone80">
-    <h1>review updated terms</h1>
-    <p>Review the current edition ({edition}) before continuing. Your account has not been deleted.</p>
-    <form onSubmit={async e=>{
+  const [confirmation,setConfirmation]=useState('');
+  const [connectionMessage,setConnectionMessage]=useState('');
+  const [deleting,setDeleting]=useState(false);
+  return <main className={`rd functional81 ${gateStyles.page}`}><div className={`trust80 standalone80 ${gateStyles.content}`}>
+    <header className={gateStyles.header}>
+      <Image src="/hmo-loop.png" alt="" width={34} height={34} unoptimized />
+      <span>hearmeout</span><small>account &amp; privacy</small>
+    </header>
+    <section className={gateStyles.intro}>
+    <h1>{approved()?'review updated terms':'account access paused'}</h1>
+    <p>{approved()?`Review the current edition (${edition}) before continuing.`:'The draft terms are not in effect and cannot be accepted.'} Your account has not been deleted. You can still manage your data below.</p>
+    </section>
+    {approved()&&<form onSubmit={async e=>{
       e.preventDefault();
       const r=await fetch('/api/acknowledgements',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({edition,choices})}).catch(()=>null);
       if(r?.ok) location.reload(); else setMessage('Unable to record these choices. Please check the publication status.');
     }}>
       <Choices value={choices} change={set}/>
       <button className="btn">continue</button>
-      <p role="alert">{message}</p>
-    </form>
+    </form>}
+    <nav className={gateStyles.actions} aria-label="account actions">
     <a href="/legal" target="_blank" rel="noreferrer">all legal documents</a>
     <button className="btn ghost" onClick={async()=>{if((await fetch('/api/auth/logout',{method:'POST'})).ok){forgetArt(); location.reload()}}}>sign out</button>
     <button className="btn ghost" onClick={async()=>{
       if(!window.confirm('Stop Spotify sync and request removal of associated data?'))return;
       const r=await fetch('/api/auth/spotify',{method:'DELETE'}).catch(()=>null);
-      setMessage(r?.ok?'Spotify disconnected. Review your app permissions in Spotify.':'Unable to disconnect. Try again.');
+      setConnectionMessage(r?.ok?'No active Spotify connection remains. If a connection was removed, a data removal request was opened. This does not confirm removal. Review your app permissions in Spotify.':'Unable to disconnect. Try again.');
     }}>disconnect Spotify</button>
+    </nav>
+    <p role="status">{connectionMessage}</p>
     <TrustCenter pending/>
+    <details className={gateStyles.danger}>
+      <summary>delete account</summary>
+      <p>Download your data first if you want to keep a copy. Account deletion is permanent and requires a sign-in within the last ten minutes.</p>
+      <form onSubmit={async e=>{
+        e.preventDefault();
+        if(confirmation!=='DELETE'||deleting)return;
+        setDeleting(true);
+        setMessage('');
+        try {
+          const r=await fetch('/api/me',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:'DELETE'})});
+          if(r.ok){forgetArt(); location.replace('/'); return}
+          setMessage(r.status===403?'Sign out and sign in again before deleting.':r.status===409?'Deletion could not proceed. Submit an erasure request below for assistance.':'Deletion was not confirmed. Try again or submit an erasure request below.');
+        } catch {setMessage('Deletion was not confirmed. Sign in again to check access, or request help.');}
+        finally{setDeleting(false)}
+      }}>
+        <label>Type DELETE to confirm <input className="field" value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="off" required/></label>
+        <button className="btn ghost" disabled={deleting||confirmation!=='DELETE'}>permanently delete account</button>
+      </form>
+    </details>
+    <p role="status">{message}</p>
   </div></main>;
 }
 
@@ -107,7 +140,7 @@ export function TrustCenter({target,pending=false,ratingsExport}:{target?:string
       <section>
         <h2>your data</h2>
         {ratingsExport}
-        <p>JSON includes your profile, ratings, diary, listening history and privacy choices. Sign in within the last ten minutes. For missing records, request access below.</p>
+        <p>The self-service JSON includes selected profile, rating, diary, listening and privacy records. It is not a full response to a privacy request. Sign in within the last ten minutes to download it. For missing records or a portable copy where applicable, use the access request below and describe what you need.</p>
         <button className="btn ghost" disabled={busy} onClick={()=>send('export')}>download account data (JSON)</button>
       </section>
       <section>

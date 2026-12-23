@@ -1,0 +1,7 @@
+.landing :global(.hero .acts .btn){min-height:50px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.landing :global(.hero .acts a){color:inherit}
+.status{font-size:14px!important;line-height:1.45!important;color:var(--material-dark-muted,var(--cream))!important;margin:0 0 12px!important;font-weight:550}
+.pausedPanel{display:grid;gap:12px;padding:12px 0}
+.pausedPanel p{color:inherit;line-height:1.5;margin:0 0 4px}
+.pausedPanel button{min-height:50px;width:100%}
+.pausedPanel a{min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px}

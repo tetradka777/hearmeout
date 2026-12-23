@@ -4,6 +4,8 @@ import { chooseArt } from '@/lib/artStorage';
 import { CloseIcon } from './ui/Icons';
 import { approved, confirmed } from '@/lib/legalPolicy';
 import { isStrongEnoughPassword } from '@/lib/authValidation';
+import landingStyles from './landing17.module.css';
+import Link from 'next/link';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
@@ -38,16 +40,21 @@ function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login', tr
     { title: 'Belong', bodyKey: 'landing.featureBelongBody' },
   ];
   const demo = DEMO_PROFILES[0];
+  const canRegister = approved();
   return (
-    <div className="wrap welcome90">
+    <div className={`wrap welcome90 ${landingStyles.landing}`}>
       <header className="hero">
         <span className="logo"><span className="mk" aria-hidden="true" />hearmeout</span>
         <h1>{t('landing.heroTitle')}</h1>
         <p className="muted">{t('landing.heroBody')}</p>
         <div className="acts">
-          <button className="btn lg" onClick={e => onAuth('register', e.currentTarget)}>{t('landing.createAccount')}</button>
-          <button className="btn ghost lg" onClick={e => onAuth('login', e.currentTarget)}>{t('landing.signIn')}</button>
+          {canRegister ? <><button className="btn lg" onClick={e => onAuth('register', e.currentTarget)}>{t('landing.createAccount')}</button>
+          <button className="btn ghost lg" onClick={e => onAuth('login', e.currentTarget)}>{t('landing.signIn')}</button></> : <>
+            <button className="btn lg" onClick={e => onAuth('login', e.currentTarget)}>{t('landing.signIn')}</button>
+            <a className="btn ghost lg" href="/about">{t('landing.about')}</a>
+          </>}
         </div>
+        {!canRegister && <p className={landingStyles.status} role="status">{t('landing.paused')}</p>}
       </header>
       <dl>
         {FEATURES.map(f => (
@@ -58,8 +65,8 @@ function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login', tr
         ))}
       </dl>
       <div className="resources90">
-        <a href={`/invite/${demo.id}`}>{t('landing.seeInviteExample')}</a>
-        <a href={`/u/${demo.handle}`}>{t('landing.seePublicExample')}</a>
+        {canRegister && <><a href={`/invite/${demo.id}`}>{t('landing.seeInviteExample')}</a>
+        <a href={`/u/${demo.handle}`}>{t('landing.seePublicExample')}</a><a href="/about">{t('landing.about')}</a></>}
         <a href="/privacy">{t('landing.whatWeStore')}</a>
       </div>
     </div>
@@ -123,7 +130,7 @@ export function RegisterModal() {
     fitDialog();
     viewport?.addEventListener('resize', fitDialog);
     viewport?.addEventListener('scroll', fitDialog);
-    dialog?.querySelector('input')?.focus({preventScroll:true});
+    (dialog?.querySelector<HTMLElement>('input:not(:disabled)') ?? dialog?.querySelector<HTMLElement>('button:not(:disabled),a[href]'))?.focus({preventScroll:true});
     return () => {
       viewport?.removeEventListener('resize', fitDialog);
       viewport?.removeEventListener('scroll', fitDialog);
@@ -200,9 +207,14 @@ export function RegisterModal() {
         <div className="modalbg">
           <form onSubmit={handleSubmit} className="modal tile t-paper" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
             <div className="auth15heading">
-              <h2 id="mt">{mode === 'register' ? t('register.titleSignup') : t('login.title')}</h2>
+              <h2 id="mt">{paused ? t('register.pausedTitle') : mode === 'register' ? t('register.titleSignup') : t('login.title')}</h2>
               <button type="button" aria-label="close" disabled={submitting} onClick={closeDialog}><CloseIcon /></button>
             </div>
+            {paused ? <section className={landingStyles.pausedPanel}>
+              <p>{t('register.pausedBody')}</p>
+              <button type="button" className="btn lg" onClick={() => { setPassword(''); setChoices(emptyChoices); setRemember(false); setAuthOpen('login'); clearErrors(); }}>{t('landing.signIn')}</button>
+              <Link href="/legal" prefetch={false}>all legal documents</Link><a href="/about">{t('landing.about')}</a>
+            </section> : <>
             <p className="muted" style={{ fontWeight: 500, marginBottom: 12 }}>{mode === 'register' ? t('register.subtitleSignup') : t('login.subtitle')}</p>
             {mode === 'register' ? (
               <>
@@ -241,9 +253,10 @@ export function RegisterModal() {
               </button>
             </div>
 
-            <button type="button" className="link" style={{ marginTop: 6 }} disabled={submitting} onClick={() => { setPassword(''); setChoices(emptyChoices); setRemember(false); setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
+            {mode === 'register' || approved() ? <button type="button" className="link" style={{ marginTop: 6 }} disabled={submitting} onClick={() => { setPassword(''); setChoices(emptyChoices); setRemember(false); setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
               {mode === 'register' ? t('register.switchToLogin') : t('login.switchToRegister')}
-            </button>
+            </button> : <p className={landingStyles.status}>{t('landing.paused')}</p>}
+            </>}
           </form>
         </div>
       )}

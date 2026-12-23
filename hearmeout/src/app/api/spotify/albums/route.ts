@@ -24,7 +24,8 @@ export async function POST(request: NextRequest) {
   if (!ids.length) return NextResponse.json({ albums: {} });
 
   const albums: Record<string, AlbumDetail | null> = {};
-  const cached = await peekSpotifyCacheMany<AlbumDetail | null>(ids.map((id) => `album:${id}`));
+  const confirmedMissing = new Set<string>();
+  const cached = await peekSpotifyCacheMany<AlbumDetail | null>(ids.map((id) => `album:${id}`), confirmedMissing);
   const missing: string[] = [];
   for (const id of ids) {
     const hit = cached.get(`album:${id}`);
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     while (next < missing.length) {
       const id = missing[next++];
       try {
-        albums[id] = await withSpotifyCache(`album:${id}`, TTL, () => fetchSpotifyAlbumDetail(id));
+        albums[id] = await withSpotifyCache(`album:${id}`, TTL, () => fetchSpotifyAlbumDetail(id), undefined, { confirmedMissing });
       } catch {
         // Rate limit or outage: left out, asked again later.
       }

@@ -1,8 +1,8 @@
 import { createHmac } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { supabaseAdmin, supabasePasswordAuth } from '@/lib/supabaseAdmin';
 import { setCurrentUserId, hasSessionSecret } from '@/lib/identity';
-import { clientIp, hit, underLimit } from '@/lib/rateLimit';
+import { clientIp, takeLimit } from '@/lib/rateLimit';
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS_PER_HANDLE = 8;
@@ -19,13 +19,13 @@ export async function POST(request: NextRequest) {
   if (!rawHandle || !password || rawHandle.length>100 || password.length>1024) return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
 
   const handle = `@${rawHandle.replace(/^@/, '').toLowerCase()}`;
-  // Failed attempts are limited per account and per address (lib/rateLimit).
+  // Reserve an attempt before any awaited calls, per account and client address.
   const ipKey = `login-ip:${clientIp(request)}`;
   const handleKey = `login-handle:${handle}`;
-  if (!underLimit(ipKey, MAX_FAILS_PER_IP, WINDOW_MS) || !underLimit(handleKey, MAX_FAILS_PER_HANDLE, WINDOW_MS)) {
+  if (!takeLimit(ipKey, MAX_FAILS_PER_IP, WINDOW_MS) || !takeLimit(handleKey, MAX_FAILS_PER_HANDLE, WINDOW_MS)) {
     return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
   }
-  const fail = (body: { error: string }, status: number) => { hit(ipKey); hit(handleKey); return NextResponse.json(body, { status }); };
+  const fail = (body: { error: string }, status: number) => NextResponse.json(body, { status });
 
   const admin = supabaseAdmin();
   const k = createHmac('sha256',process.env.SESSION_SECRET!).update(handleKey).digest('hex');
@@ -45,10 +45,12 @@ export async function POST(request: NextRequest) {
   const { data: authUser, error: getErr } = await admin.auth.admin.getUserById(userRow.auth_user_id as string);
   if (getErr || !authUser.user?.email) return fail({ error: 'invalid_credentials' }, 401);
 
-  const { data, error } = await admin.auth.signInWithPassword({ email: authUser.user.email, password });
+  let auth;
+  try { auth = supabasePasswordAuth(); } catch { return NextResponse.json({error:'server_config'},{status:503}); }
+  const { data, error } = await auth.auth.signInWithPassword({ email: authUser.user.email, password });
   if (error || !data.user || data.user.id !== userRow.auth_user_id) return fail({ error: 'invalid_credentials' }, 401);
 
-  await admin.auth.signOut({scope:"local"});
+  await auth.auth.signOut({scope:"local"});
   await setCurrentUserId(userRow.id);
   return NextResponse.json({ id: userRow.id, name: userRow.name, handle: userRow.handle, avatarUrl: userRow.avatar_url });
 }

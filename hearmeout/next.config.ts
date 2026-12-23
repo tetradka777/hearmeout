@@ -16,6 +16,7 @@ const SECURITY_HEADERS = [
     : []),
 ];
 
+const NO_INDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Spotify's OAuth redirect_uri only allows http:// on the 127.0.0.1
@@ -35,7 +36,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
-      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }, ...NO_INDEX] },
+      // Personal routes remain shareable but are not search landing pages.
+      { source: "/u/:path*", headers: NO_INDEX },
+      { source: "/invite/:path*", headers: NO_INDEX },
+      { source: "/year-in-review", headers: NO_INDEX },
+      { source: "/offline.html", headers: NO_INDEX },
+      // Draft legal pages must not be published to search until reviewed.
+      { source: "/legal/:path*", headers: NO_INDEX },
+      ...["auth", "screen", "code", "state", "error", "invite"].map(key => ({ source: "/", has: [{ type: "query" as const, key }], headers: NO_INDEX })),
       // The service worker must never be served stale from a cache.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];

@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export function sameOriginWrite(origin:string|null, site:string|null, expected:string) {
   return origin===expected && (!site || site==='same-origin');
 }
@@ -10,4 +12,18 @@ export function budget(path:string, method:string) {
   if (path.includes('search')) return 60;
   if (method==='GET' || method==='HEAD') return 360;
   return 45;
+}
+
+// A decimal byte count only. Never let NaN or signed/exponential strings
+// pass a request-size comparison accidentally.
+export function validContentLength(value: string | null, max: number): boolean {
+  if (value === null || !/^\d+$/.test(value)) return false;
+  const length = Number(value);
+  return Number.isSafeInteger(length) && length <= max;
+}
+// Trust only the ingress-appended address; ingress must strip or overwrite
+// untrusted headers as documented in the deployment review.
+export function trustedClientAddress(value: string | null): string {
+  const address = value?.split(',').at(-1)?.trim() ?? '';
+  return isIP(address) ? address : 'unknown';
 }

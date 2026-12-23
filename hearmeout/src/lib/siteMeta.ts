@@ -44,7 +44,6 @@ export function siteMetadata(lang: PreviewLang): Metadata {
     appleWebApp: { capable: true, title: 'HearMeOut', statusBarStyle: 'black-translucent' },
     openGraph: {
       type: 'website',
-      url: SITE_URL,
       siteName: 'HearMeOut',
       title: c.title,
       description: c.description,
@@ -58,4 +57,31 @@ export function siteMetadata(lang: PreviewLang): Metadata {
       images: images.twitter,
     },
   };
+}
+
+// Canonical and OG URL belong only to the route that owns them.
+export function homeMetadata(): Metadata {
+  const base = siteMetadata('en');
+  return { alternates: { canonical: `${SITE_URL}/` }, openGraph: { ...base.openGraph, url: `${SITE_URL}/` } };
+}
+
+// Open profiles remain deliberately shareable, but not indexed as landing pages.
+export function shareMetadata(title: string, description: string, path: string, genericImage = true): Metadata {
+  const images = previewImages('en');
+  return {
+    title, description, robots: { index: false, follow: false },
+    openGraph: { type: 'website', siteName: 'HearMeOut', url: new URL(path, SITE_URL).href, title, description, ...(genericImage ? { images: images.og } : {}) },
+    twitter: { card: 'summary_large_image', title, description, images: images.twitter },
+  };
+}
+
+export function siteSchema() {
+  return { '@context': 'https://schema.org', '@type': 'WebSite', name: 'HearMeOut', url: `${SITE_URL}/` };
+}
+
+// A real anonymous content page is self-canonical and has its own preview.
+export function publicPageMetadata(title: string, description: string, path: string): Metadata {
+  const base = siteMetadata('en');
+  const url = new URL(path, SITE_URL).href;
+  return { title, description, alternates: { canonical: url }, openGraph: { ...base.openGraph, title, description, url }, twitter: { ...base.twitter, title, description } };
 }

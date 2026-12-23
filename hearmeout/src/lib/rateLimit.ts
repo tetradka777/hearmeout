@@ -1,28 +1,48 @@
 import type { NextRequest } from 'next/server';
+import { trustedClientAddress } from './guard';
 
-// Small in-memory rate limits for the auth routes (the server is one
-// long-lived process on Render). Without them a password could be guessed
-// without limit, and since every sign-in reaches Supabase from this one
-// server, a guessing run would also trip Supabase's per-IP limit and block
-// sign-in for everybody.
-const hits = new Map<string, number[]>();
-
-// True while `key` is under `max` hits in the last `windowMs`.
-export function underLimit(key: string, max: number, windowMs: number): boolean {
-  const now = Date.now();
-  const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
-  hits.set(key, recent);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > windowMs) hits.delete(k);
-  return recent.length < max;
+// Per-process fallback/additional limit; the proxy also uses durable DB
+// buckets. Preserve each key's own window; capacity never evicts active limits.
+export function createRateLimiter(capacity = 5000, clock = Date.now) {
+  const buckets = new Map<string,{ hits: number[]; windowMs: number; max: number; seen: number }>();
+  let lastSweep = -Infinity;
+  function bucket(key: string, max: number, windowMs: number) {
+    const now = clock();
+    let entry = buckets.get(key);
+    if (!entry && buckets.size >= capacity && now - lastSweep >= 1000) {
+      lastSweep = now;
+      for (const [k,v] of buckets) if (now - (v.hits.at(-1) ?? v.seen) >= v.windowMs) buckets.delete(k);
+    }
+    if (!entry) {
+      if (buckets.size >= capacity) return null;
+      entry = { hits: [], windowMs, max, seen: now };
+      buckets.set(key, entry);
+    }
+    entry.hits = entry.hits.filter(at => now - at < entry!.windowMs);
+    entry.seen = now;
+    return entry;
+  }
+  function under(key: string, max: number, windowMs: number) {
+    const entry = bucket(key,max,windowMs);
+    return !!entry && entry.hits.length < entry.max;
+  }
+  function hit(key: string) {
+    const entry = buckets.get(key);
+    if (entry && entry.hits.length < entry.max) entry.hits.push(clock());
+  }
+  function take(key: string,max: number,windowMs: number) {
+    if (!under(key,max,windowMs)) return false;
+    hit(key);
+    return true;
+  }
+  return {under,hit,take};
 }
+const limiter = createRateLimiter();
+export const underLimit = limiter.under;
+export const hit = limiter.hit;
+export const takeLimit = limiter.take;
 
-export function hit(key: string): void {
-  const list = hits.get(key) || [];
-  list.push(Date.now());
-  hits.set(key, list);
-}
-
-// The visitor's address: Render puts the client first in X-Forwarded-For.
+// Match the proxy's trusted ingress address rule and fail closed to a common bucket.
 export function clientIp(request: NextRequest): string {
-  return (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+  return trustedClientAddress(request.headers.get('x-forwarded-for'));
 }
