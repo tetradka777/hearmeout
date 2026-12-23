@@ -105,13 +105,14 @@ export function ConnectionRows({ onboarding = false }: { onboarding?: boolean })
     <>
       {rows.map((c) => {
         const on = c.id === 'spotify' && me.connections.spotify;
+        const allowed = c.id === 'spotify' && me.connections.spotifyTester === true;
         return (
           <div className="conn" key={c.id}>
             <span className="lg provider81">{c.letter}</span>
-            <div className="g"><b>{c.name}</b><br /><small className="muted" style={{ fontWeight: 600 }}>{c.soon ? t('settings.comingSoon') : on ? t('settings.connected') : t('settings.notConnected')}</small></div>
+            <div className="g"><b>{c.name}</b><br /><small className="muted" style={{ fontWeight: 600 }}>{c.soon ? t('settings.comingSoon') : on ? (allowed ? t('settings.connected') : t('settings.testersOnly')) : allowed ? t('settings.notConnected') : t('settings.testersOnly')}</small></div>
             {c.soon ? <button className="btn ghost" disabled>{t('settings.soon')}</button>
-              : on ? (onboarding ? null : <div className="acts"><button className="btn ghost" onClick={() => syncSpotify()}>{t('profile.syncNow')}</button><button className="btn ghost" onClick={disconnect}>{t('settings.disconnect')}</button></div>)
-              : <a className="btn" href="/api/auth/spotify" onClick={e=>{if(!window.confirm('Continue to Spotify? HearMeOut will store access tokens and sync recent plays for listening history and music features. Disconnecting stops future sync but does not erase existing imports.'))e.preventDefault()}}>{t('settings.connect')}</a>}
+              : on ? (onboarding ? null : <div className="acts">{allowed && <button className="btn ghost" onClick={() => syncSpotify()}>{t('profile.syncNow')}</button>}<button className="btn ghost" onClick={disconnect}>{t('settings.disconnect')}</button></div>)
+              : allowed ? <a className="btn" href="/api/auth/spotify" onClick={e=>{if(!window.confirm('Continue to Spotify? HearMeOut will store access tokens and sync recent plays for listening history and music features. Disconnecting stops future sync but does not erase existing imports.'))e.preventDefault()}}>{t('settings.connect')}</a> : null}
           </div>
         );
       })}

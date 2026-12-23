@@ -1,3 +1,4 @@
+import { spotifyTesterAllowed } from '@/lib/spotifyTester';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { exchangeCodeForTokens } from '@/lib/spotify';
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest) {
   if (!userId) {
     return NextResponse.redirect(`${origin}/?spotify_error=not_registered`);
   }
+  if (!spotifyTesterAllowed(userId)) return NextResponse.redirect(`${origin}/?spotify_error=testers_only`);
   if (spotifyError) {
     return NextResponse.redirect(`${origin}/?spotify_error=cancelled`);
   }

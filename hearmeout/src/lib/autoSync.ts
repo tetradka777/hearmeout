@@ -1,13 +1,14 @@
+import { spotifyTesterAllowed } from './spotifyTester';
 import { supabaseAdmin } from './supabaseAdmin';
 import { syncSpotifyForUser } from './spotifySync';
 import { enrichListeningHistoryCovers } from './enrichListeningHistory';
 import { logServerError } from './errorLog';
 import { inBackground } from './spotifyPriority';
 
-// Background Spotify sync for everyone who connected it. Spotify's
+// Background Spotify sync is restricted to the approved closed tester group. Spotify's
 // recently-played list only holds the last 50 tracks, so without this the
-// plays between two "Sync now" presses beyond those 50 were lost, though
-// Settings promises "we sync automatically". The server is a long-lived
+// plays between manual syncs beyond those 50 can be lost.
+// The server is a long-lived
 // Node process on Render that the keep-alive ping hits every 5 minutes;
 // that ping calls this, and it runs at most every INTERVAL_MS, one user at
 // a time, then fills in covers/genres for that user's history.
@@ -30,6 +31,7 @@ async function runAutoSync(): Promise<void> {
   const { data } = await admin.from('connections').select('user_id').eq('provider', 'spotify');
   for (const row of data || []) {
     const userId = row.user_id as string;
+    if (!spotifyTesterAllowed(userId)) continue;
     try {
       await syncSpotifyForUser(admin, userId);
     } catch (err) {
