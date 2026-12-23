@@ -27,16 +27,20 @@ test('rate an album and put the rating back', async ({ page }) => {
   test.skip(!before, 'the test account has no catalog rating to change');
 
   await page.goto(`/?screen=rate&id=${before!.albumId}`);
-  const slider = screen(page).getByRole('slider').first();
+  await page.getByRole('button', { name: tr(lang, 'album.rateAria'), exact: true }).click();
+  await expect(page).toHaveURL(new RegExp('screen=albumRating'));
+  const editor = page.locator('.rating15page');
+  const slider = editor.getByRole('slider');
   await expect(slider).toBeVisible();
   // The saved score has to be on the slider first: on a slow server the
   // keys used to land before it loaded and were then overwritten by it.
-  await expect(screen(page).locator('.ratebox .bub .num')).toHaveText(before!.stars.toFixed(1));
+  await expect(slider).toHaveAttribute('aria-valuenow', String(before!.stars));
   await slider.focus();
   // A different score than now: down by 0.3 (or up if near the bottom).
   const key = before!.stars > 1 ? 'ArrowLeft' : 'ArrowRight';
   for (let i = 0; i < 3; i++) await slider.press(key);
-  await screen(page).getByRole('button', { name: new RegExp(`^(${tr(lang, 'rate.save')}|${tr(lang, 'rate.publish')})`) }).click();
+  await editor.getByRole('button', { name: before!.isPrivate ? tr(lang, 'rate.savePrivate') : tr(lang, 'rate.save'), exact: true }).click();
+  await expect(page).toHaveURL(new RegExp('screen=rate'));
   await expect.poll(async () => {
     const now: typeof mine = await (await page.request.get('/api/ratings/mine')).json();
     return now.find((r) => r.albumId === before!.albumId)?.stars;

@@ -56,7 +56,7 @@ type AuthStatus = 'pending' | 'loading' | 'anonymous' | 'ready' | 'error';
 // history entry and URL, so the browser's own back/forward buttons work
 // everywhere on the site, not just on "content" pages.
 const ALL_SCREENS = new Set<ScreenName>([
-  'notifications', 'catalog', 'rate', 'history', 'recap', 'profile', 'editProfile', 'profileSettings', 'artist', 'friend', 'match', 'stats', 'groups', 'group', 'fanclub', 'concerts', 'discover', 'settings', 'later', 'diary', 'swap',
+  'notifications', 'catalog', 'rate', 'albumRating', 'history', 'recap', 'profile', 'editProfile', 'profileSettings', 'artist', 'friend', 'match', 'stats', 'groups', 'group', 'fanclub', 'concerts', 'discover', 'settings', 'later', 'diary', 'swap',
 ]);
 
 // What's stored as `history.state` for one entry — enough to restore that
@@ -94,7 +94,7 @@ function currentHistoryDepth(): number {
 function urlForSnapshot(snap: Omit<ScreenSnapshot, 'hmoDepth'>): string {
   switch (snap.activeScreen) {
     case 'catalog': return '/';
-    case 'rate': return `/?screen=rate&id=${encodeURIComponent(snap.currentAlbumId || '')}`;
+    case 'rate': case 'albumRating': return `/?screen=${snap.activeScreen}&id=${encodeURIComponent(snap.currentAlbumId || '')}`;
     case 'diary': return `/?screen=diary${snap.diaryAlbumId ? `&album=${encodeURIComponent(snap.diaryAlbumId)}` : ''}${snap.diaryUserId ? `&user=${encodeURIComponent(snap.diaryUserId)}` : ''}`;
     case 'swap': return `/?screen=swap${snap.swapFriendId ? `&friend=${encodeURIComponent(snap.swapFriendId)}` : ''}${snap.currentSwapId ? `&id=${encodeURIComponent(snap.currentSwapId)}` : ''}`;
     case 'friend': return `/?screen=friend&id=${encodeURIComponent(snap.viewingUserId || '')}`;
@@ -205,6 +205,7 @@ type AppContextValue = {
   viewHistory: (origin?: 'profile' | 'rate' | null) => void;
   goBack: (name: ScreenName) => void;
   openAlbum: (id: string) => void;
+  openAlbumRating: (id: string) => void;
   openDiary: (albumId?: string, userId?: string) => void;
   openSwap: (friendId: string, swapId?: string) => void;
   viewFriend: (id: string) => void;
@@ -798,15 +799,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const previous = stateRef.current;
       const viewingUserId = previous.activeScreen === 'diary' && name === 'friend' ? previous.diaryUserId : undefined;
       patch({ activeScreen: name, navAction: 'pop', ...(viewingUserId ? { viewingUserId } : {}) });
-      replaceScreenHistory({ activeScreen: name, ...(viewingUserId ? { viewingUserId } : {}) });
+      replaceScreenHistory({ activeScreen: name, ...(name === 'rate' ? { currentAlbumId: previous.currentAlbumId } : {}), ...(viewingUserId ? { viewingUserId } : {}) });
     }
   }, [patch]);
-  // The prototype has no separate album-browsing screen — vRate() in
-  // reference/app.js is the one page that shows the cover, tracklist,
-  // friends' ratings and community stats alongside the rating widget
-  // itself, always live (no "open the rating form" click-through). Every
-  // "go look at this album" link in the prototype is the same
-  // data-go="rate" data-a="<id>", so there's just one function here too.
+  // The album detail keeps the historical rate URL for existing links;
+  // opening the full-screen score composer is a separate navigation action.
   const openAlbum = useCallback((id: string) => {
     setState((s) => {
       const existing = myRatings.find((r) => r.albumId === id);
@@ -821,6 +818,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     pushScreenHistory({ activeScreen: 'rate', currentAlbumId: id });
   }, [myRatings]);
+
+  // A full-screen editor has a real history entry, but uses the same album draft.
+  const openAlbumRating = useCallback((id: string) => {
+    if (stateRef.current.activeScreen === 'albumRating' && stateRef.current.currentAlbumId === id) return;
+    patch({ activeScreen: 'albumRating', currentAlbumId: id, navAction: 'push' });
+    pushScreenHistory({ activeScreen: 'albumRating', currentAlbumId: id });
+  }, [patch]);
 
   const openDiary = useCallback((albumId = '', userId = '') => {
     patch({ activeScreen: 'diary', diaryAlbumId: albumId, diaryUserId: userId, currentSwapId: '', swapFriendId: '', navAction: 'push' });
@@ -926,10 +930,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (current()) unavailable(); });
   }, [me]);
 
-  // Posting/saving-privately never navigates away (the prototype's own
-  // post/priv click handlers just re-render the same vRate() page in
-  // place) — the rate screen is a persistent, always-live surface you can
-  // keep revising, not a form that closes on submit.
+  // Publishing leaves navigation to the calling screen; API behavior is unchanged.
   const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], isPrivate: boolean = false) => {
     const account = ownerVersion();
     const isEditing = myRatings.some((r) => r.albumId === albumId);
@@ -940,7 +941,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }).catch(() => null);
     if (account !== ownerVersion()) return false;
     if (!res?.ok) {
-      showToast(t('toast.ratingSaveFailed'));
+      // The full-screen editor already renders the failure beside its save action.
+      if (stateRef.current.activeScreen !== 'albumRating') showToast(t('toast.ratingSaveFailed'));
       return false;
     }
     for (const prefix of ['/api/reviews/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
@@ -1417,7 +1419,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const snap: ScreenSnapshot = {
           activeScreen: screen,
           hmoDepth: 0,
-          currentAlbumId: only('rate'),
+          currentAlbumId: only('rate') ?? only('albumRating'),
           diaryAlbumId: screen === 'diary' ? params.get('album') ?? '' : '',
           diaryUserId: screen === 'diary' ? params.get('user') ?? '' : '',
           currentSwapId: only('swap'),
@@ -1467,7 +1469,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // provider with its children so consumers and descendants update together.
   const actions = useMemo(() => ({
     setFeed, toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater,
-    showScreen, viewHistory, goBack, openAlbum, openDiary, openSwap, viewFriend, viewGroup, openFanClub,
+    showScreen, viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub,
     openConcerts, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
     setRecapPeriod, setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, publishRating,
     ensureRecap, registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout,
@@ -1478,7 +1480,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     openSpotifyArtist, ensureLiveAlbum, showToast,
   }), [
     toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater, showScreen,
-    viewHistory, goBack, openAlbum, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts,
+    viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts,
     openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery, setRecapPeriod,
     setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, publishRating, ensureRecap,
     registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere,

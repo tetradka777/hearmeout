@@ -2,19 +2,19 @@
 import { Loading } from '../ui/Loading';
 import { useScopedState } from '@/lib/useScopedState';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { activateHorizontalTab } from '../ui/horizontalTabs';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AlbumShareSlot } from '../redesign/AlbumShareSlot';
 import { ArtworkBackdrop } from '../ui/ArtworkBackdrop';
 import { ArtistName } from '../ui/ArtistName';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
-import type { Device } from '@/lib/types';
+import type { Album, Device } from '@/lib/types';
 import { CoverArt } from '../ui/CoverArt';
 import { HeartIcon, PlayIcon, BookmarkIcon, ShareIcon, SpotifyLogo } from '../ui/Icons';
 import { ShareAlbumModal } from '../ShareAlbumModal';
-import { RatingControl } from '../RatingControl';
+import { StarSlider } from '../redesign/Stars';
 import { ratingVisibility } from '@/lib/ratingInput';
-import styles from './AlbumRating.module.css';
 import { PreviewButton } from '../redesign/PreviewButton';
 import type { QueueTrack } from '@/lib/PlayerContext';
 import { usePlayer, prefetchQueueTrack, trackKey } from '@/lib/PlayerContext';
@@ -23,7 +23,7 @@ import { AlbumReviews } from '../AlbumReviews';
 import { TrackScoreButton, TrackScoreEditor } from '../TrackScore';
 import { useCachedJson } from '@/lib/cachedJson';
 import type { TrackRatingsResponse } from '@/app/api/track-ratings/route';
-import { PersonCards, Phrase } from '../ui/Visual';
+import { PersonCards } from '../ui/Visual';
 import { REVIEW_TAG_ORDER, REVIEW_TAG_LABEL_KEY, MAX_REVIEW_TAGS } from '@/lib/reviewTags';
 
 type FriendRating = { id: string; name: string; avatarUrl: string | null; stars: number };
@@ -34,14 +34,14 @@ function FriendsWhoRated({ data }: { data: { ratings: { userId: string; stars: n
   const { t, me, viewFriend } = useApp();
   const hasFriends = !!me?.friends.length;
 
-  if (!data && hasFriends) return null;
+  if (!data || !hasFriends || !data.ratings.length) return null;
   const rows: FriendRating[] = !data ? [] : data.ratings.map((r) => {
     const f = me!.friends.find((x) => x.id === r.userId);
     return { id: r.userId, name: f?.name || '?', avatarUrl: f?.avatarUrl ?? null, stars: r.stars };
   });
 
   return (
-    <div className="tile t-soft2">
+    <div className="album15-friendlist">
       <h2>{t('album.friendsWhoRated')}</h2>
       {rows.length ? (
         <PersonCards people={rows.map((r) => ({ id: r.id, name: r.name, avatarUrl: r.avatarUrl, value: `★ ${fmt1(r.stars)}`, onClick: () => viewFriend(r.id) }))} />
@@ -52,26 +52,29 @@ function FriendsWhoRated({ data }: { data: { ratings: { userId: string; stars: n
   );
 }
 
-// The prototype has no separate album-browsing screen: vRate() in
-// reference/app.js is one continuous page that shows the cover, friends'
-// ratings, tracklist, community stats and reviews alongside the rating
-// widget itself — there's no click-through from "browse" to "rate". This
-// screen matches that: it's always live, not a form you submit and leave.
+// Album detail and full-screen editor share the same state and cached album.
 export function RateScreen({ device: _device }: { device: Device }) {
   const panelId = useId();
+  const shareSlot = useContext(AlbumShareSlot);
   const {
     state, t, albums, liveAlbums, failedAlbumIds, albumRatings, myRatings, spotifyCovers,
     reviewsVersion, ensureLiveAlbum, lovedItems, lovePending, toggleLoved, laterItems, toggleLaterAlbum, toggleLaterTrack, me,
-    setRatingValue, publishRating, showToast, viewHistory, openDiary,
+    setRatingValue, setRatingDraftText, publishRating, showToast, viewHistory, openDiary, openAlbumRating, goBack,
   } = useApp();
   const { playQueue, currentTrack, playing } = usePlayer();
 
+  const isEditor = state.activeScreen === 'albumRating';
   const staticMatch = albums.find((x) => x.id === state.currentAlbumId);
   const enriched = liveAlbums[state.currentAlbumId];
-  const a = enriched || staticMatch;
+  const storedRating = myRatings.find(r => r.albumId === state.currentAlbumId);
+  // A saved score remains editable even if the provider cannot supply artwork.
+  const fallback: Album | undefined = isEditor && storedRating && failedAlbumIds[state.currentAlbumId] ? {
+    id: state.currentAlbumId, title: t('album.metadataUnavailable'), artist: '', year: 0, genre: '', genreBucket: '', tracklist: [],
+  } : undefined;
+  const a = enriched || staticMatch || fallback;
 
   useEffect(() => {
-    if (state.activeScreen === 'rate' && !enriched) ensureLiveAlbum(state.currentAlbumId, staticMatch?.spotifyId);
+    if ((state.activeScreen === 'rate' || state.activeScreen === 'albumRating') && !enriched) ensureLiveAlbum(state.currentAlbumId, staticMatch?.spotifyId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activeScreen, state.currentAlbumId, enriched]);
 
@@ -90,36 +93,11 @@ export function RateScreen({ device: _device }: { device: Device }) {
   const trackScores = useCachedJson<TrackRatingsResponse>(state.activeScreen === 'rate' && state.currentAlbumId && me ? `/api/track-ratings?albumId=${encodeURIComponent(state.currentAlbumId)}` : null);
   const [openTrack, setOpenTrack] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
-  // Under the album: the rating form or the tracklist.
-  const [tab, setTab] = useState<'rate' | 'tracks'>('rate');
-  // Keep the beginning of the selected section visible when switching deep in the album.
-  const albumReady = !!a;
-  const switchRef = useRef<HTMLDivElement>(null);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const anchor = anchorRef.current, bar = switchRef.current;
-    if (!anchor || !bar || state.activeScreen !== 'rate') return;
-    const top = parseFloat(getComputedStyle(bar).top) || 0;
-    const observer = new IntersectionObserver(([entry]) => {
-      bar.classList.toggle('pinned47', entry.boundingClientRect.top <= top);
-    }, { rootMargin: '-' + top + 'px 0px 0px 0px' });
-    observer.observe(anchor);
-    return () => observer.disconnect();
-  }, [state.activeScreen, state.currentAlbumId, albumReady]);
-  const pickTab = (next: 'rate' | 'tracks') => {
-    if (tab === next) return;
-    setTab(next);
-    const el = switchRef.current, anchor = anchorRef.current;
-    if (!el || !anchor) return;
-    const stick = parseFloat(getComputedStyle(el).top) || 0;
-    const natural = anchor.getBoundingClientRect().top + window.scrollY;
-    if (window.scrollY > natural - stick) window.scrollTo({ top: natural - stick, behavior: 'instant' });
-  };
-  const [text, setText] = useScopedState(JSON.stringify([me?.id, state.currentAlbumId, state.ratingDraftText]), state.ratingDraftText);
+  const [tracksOpen, setTracksOpen] = useState(false);
+  const text = state.ratingDraftText;
   const [posting, setPosting] = useState(false);
   const postingRef = useRef(false);
-  const ratingRef = useRef<HTMLElement>(null);
-  const existing = myRatings.find((r) => r.albumId === state.currentAlbumId);
+  const existing = storedRating;
   const existingTagsKey = (existing?.tags ?? []).join(',');
   const ratingScope = JSON.stringify([me?.id, state.currentAlbumId, existing?.isPrivate]);
   const [privateRating, setPrivateRating] = useScopedState(ratingScope, ratingVisibility(existing));
@@ -149,8 +127,8 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   if (!a) {
     const failed = !!failedAlbumIds[state.currentAlbumId];
-    if (!failed) return <>{chips}<Loading shape="detail" /></>;
-    return <>{chips}<div className="tile empty"><p>{failed ? t('album.loadError') : t('album.loading')}</p>{failed && <button className="btn" onClick={() => ensureLiveAlbum(state.currentAlbumId)}>{t('crash.retry')}</button>}</div></>;
+    if (!failed) return <>{isEditor ? <button className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')}><i className="rating15-arrow" /></button> : chips}<Loading shape="detail" /></>;
+    return <>{isEditor ? <button className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')}><i className="rating15-arrow" /></button> : chips}<div className="recovery14-inline" role="status"><span className="recovery14-inline-mark" aria-hidden="true" /><h2>{t('album.metadataUnavailable')}</h2><p>{t('album.loadError')}</p><button className="btn" onClick={() => ensureLiveAlbum(state.currentAlbumId)}>{t('crash.retry')}</button></div></>;
   }
 
   const ratingInfo = albumRatings[a.id];
@@ -203,123 +181,110 @@ export function RateScreen({ device: _device }: { device: Device }) {
     <p className="muted">{t('album.tracklistEmpty')}</p>
   );
 
-  // "open in" Spotify, at the very end of both tabs.
-  const spotifyLink = openSpotifyUrl ? (
-    <a className="osp24" href={openSpotifyUrl} target="_blank" rel="noreferrer" aria-label={t('album.openInSpotify')}><span>{t('album.openIn')}</span><SpotifyLogo /><b>Spotify</b></a>
-  ) : null;
+  const durationKnown = a.trackDurations?.length === a.tracklist.length && a.trackDurations?.every(ms => typeof ms === 'number' && ms > 0);
+  const duration = durationKnown ? Math.round((a.trackDurations || []).reduce<number>((sum, ms) => sum + (ms || 0), 0) / 60000) : 0;
   const shareModal = sharing && state.activeScreen === 'rate' ? <ShareAlbumModal album={{ id: a.id, title: a.title, artist: a.artist, cover: cover || null }} onClose={() => setSharing(false)} /> : null;
+  const backdrop = (state.activeScreen === 'rate' || isEditor) && <ArtworkBackdrop image={cover} />;
+
+  if (isEditor) return <>
+    {backdrop}
+    <article className="rating15page">
+      <header className="rating15header">
+        <button type="button" className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')} disabled={posting}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+        <span>{isEditing ? t('rate.changeRating') : t('album.tabRate')}</span>
+        <span className="rating15spacer" aria-hidden="true" />
+      </header>
+      <div className="rating15body">
+        <div className="rating15record">
+          <CoverArt url={cover} fallbackLetter={a.artist[0] || '?'} className="cov" px={88} />
+          <div><h1>{a.title}</h1>{a.artist && <p>{a.artist}{a.year ? ' · ' + a.year : ''}</p>}</div>
+        </div>
+        <section className="rating15score" aria-label={t('rate.yourRating')}>
+          <p className="rating15eyebrow">{t('rate.yourRating')}</p>
+          <div className="rating15number"><output aria-hidden="true">{val > 0 ? fmt1(val) : '–'}</output><span> / 5</span></div>
+          <StarSlider value={val} onChange={setRatingValue} size={42} onDark disabled={posting} />
+
+        </section>
+        <section className="rating15review">
+          <label htmlFor={panelId + '-review'}>{t('rate.reviewShort')} <span>{t('rate.optional')}</span></label>
+          <textarea id={panelId + '-review'} maxLength={2000} placeholder={t('rate.reviewPrompt')} value={text} disabled={posting} onChange={e => setRatingDraftText(e.target.value)} />
+          {text.length > 0 && <small>{text.length} / 2000</small>}
+        </section>
+        <details className="rating15tags">
+          <summary>{t('rate.tagsLabel')} <span>{tags.length > 0 ? t('rate.tagsSelected', { n: tags.length }) : t('rate.addTags')}</span><i className="ic ic-chev" aria-hidden="true" /></summary>
+          <div className="tagrow">
+            {REVIEW_TAG_ORDER.map(id => <button type="button" key={id} className={'chip' + (tags.includes(id) ? ' on' : '')} aria-pressed={tags.includes(id)} disabled={posting} onClick={() => toggleTag(id)}>{t(REVIEW_TAG_LABEL_KEY[id])}</button>)}
+          </div>
+        </details>
+        <label className="rating15private">
+          <span>{t('rate.keepPrivate')}</span>
+          <input type="checkbox" checked={privateRating} disabled={posting} onChange={e => setPrivateRating(e.target.checked)} />
+          <span className="rating15switch" aria-hidden="true" />
+        </label>
+      </div>
+      <footer className="rating15footer">
+        {saveError && <p role="alert">{t('rate.saveFailed')}</p>}
+        <button type="button" disabled={posting || val <= 0} aria-busy={posting} className="rating15save" onClick={async () => {
+          if (postingRef.current || val <= 0) return;
+          postingRef.current = true;
+          setPosting(true); setSaveError(false);
+          try {
+            if (!await publishRating(a.id, val, text.trim(), tags, privateRating)) { setSaveError(true); return; }
+            const query = new URLSearchParams(location.search);
+            if (query.get('screen') === 'albumRating' && query.get('id') === a.id) goBack('rate');
+          } catch { setSaveError(true); }
+          finally { postingRef.current = false; setPosting(false); }
+        }}>{posting ? t('rate.saving') : privateRating ? t('rate.savePrivate') : isEditing ? t('rate.save') : t('rate.saveRating')}</button>
+      </footer>
+    </article>
+  </>;
 
   return (
-    <div className="alp17">
-      {state.activeScreen === 'rate' && <ArtworkBackdrop image={cover} />}
+    <article className="album15 alp17">
+      {backdrop}
       {shareModal}
-      {chips}
-      {/* The album in the middle: cover, artist and title centred, then the
-          play button with the icon-only actions beside it. */}
-      <div className="ah23">
-        <CoverArt url={cover} fallbackLetter={a.artist[0] || '?'} className="cov" />
-        <p className="ahr"><ArtistName name={a.artist} id={a.artistId} size={22} /></p>
-        <h1 className="big" title={a.title}>{a.title}</h1>
-        <p className="muted ahm">
-          {[a.genre, a.year || null, a.tracklist.length ? `${a.tracklist.length} ${t('album.tracksCount')}` : null].filter(Boolean).join(' · ')}
-        </p>
-        <div className="aha">
-          <button className={`ib love later${savedForLater ? ' on' : ''}`} aria-pressed={savedForLater} aria-label={savedForLater ? t('album.savedForLater') : t('album.listenLater')} title={savedForLater ? t('album.savedForLater') : t('album.listenLater')} onClick={() => toggleLaterAlbum(a.id, a.title, a.artist, cover || null)}>
-            <BookmarkIcon />
-          </button>
-          <button className={`ib love${albumLoved ? ' on' : ''}`} aria-pressed={albumLoved} aria-label={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} title={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} aria-busy={lovePending('album', a.title, a.artist)} onClick={() => toggleLoved('album', a.title, a.artist, a.spotifyId ?? null, spotifyCovers[a.id] || a.cover || null)}>
-            <HeartIcon />
-          </button>
-          {a.tracklist.length > 0 && <PreviewButton tracks={trackQueue} index={curIdx >= 0 ? curIdx : 0} size={72} />}
-          <button className="ib love" aria-label={t('share.button')} title={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>
+      {shareSlot && state.activeScreen === 'rate' && createPortal(<button type="button" className="album15-sharetop" aria-label={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>, shareSlot)}
+      <header className="album15-hero">
+        <div className="album15-cover">
+          <CoverArt url={cover} fallbackLetter={a.artist[0] || '?'} className="cov" px={300} />
+          {a.tracklist.length > 0 && <div className="album15-play"><PreviewButton tracks={trackQueue} index={curIdx >= 0 ? curIdx : 0} size={48} /></div>}
         </div>
-        <div className="albumMeta101">
-          {me && <button className="btn ghost music36-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}</button>}
-          {/* Only the numbers there are (no row of dashes on an album nobody rated). */}
-          {(circleAvg || ratingInfo?.count) ? (
-            <Phrase parts={[
-              ...(circleAvg ? [[`★ ${fmt1(circleAvg.avg)}`, t('album.yourCircle')]] as [string, string][] : []),
-              ...(ratingInfo?.count ? [[`★ ${fmt1(ratingInfo.avg)}`, t('album.everyoneCount', { n: ratingInfo.count })]] as [string, string][] : []),
-            ]} />
-          ) : null}
-        </div>
-        <button type="button" className={styles.heroRating} onClick={() => {
-          pickTab('rate');
-          requestAnimationFrame(() => { ratingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); ratingRef.current?.focus({ preventScroll: true }); });
-        }}>
-          <span><i className="ic ic-star" aria-hidden="true" /> {t('rate.yourTake')}</span>
-          <strong>{mineStars == null ? t('album.tabRate') : `${fmt1(mineStars)} / 5`}</strong>
-        </button>
-      </div>
-
-      <div style={{ height: 1 }} ref={anchorRef} aria-hidden="true" />
-      <div className="atp23" ref={switchRef}>
-        <div className="btab14" role="tablist" aria-label={a.title} onKeyDown={event => activateHorizontalTab(event, true)}>
-          <button id={`${panelId}-rate`} role="tab" aria-controls={panelId} tabIndex={tab === 'rate' ? 0 : -1} aria-selected={tab === 'rate'} className={tab === 'rate' ? 'on' : ''} onClick={() => pickTab('rate')}>{t('album.tabRate')}</button>
-          <button id={`${panelId}-tracks`} role="tab" aria-controls={panelId} tabIndex={tab === 'tracks' ? 0 : -1} aria-selected={tab === 'tracks'} className={tab === 'tracks' ? 'on' : ''} onClick={() => pickTab('tracks')}>{t('album.tracklist')}</button>
-        </div>
-      </div>
-
-      <div key={tab} className="asc23" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${tab}`}>
-
-        {tab === 'tracks' ? (
-          <div className="tile t-material58 material60dark">
-            {a.tracklist.length > 0 && <p className="muted" style={{ fontWeight: 600, margin: '0 0 8px' }}>{t('album.tracklistHint')}</p>}
-            <div>{tracklist}</div>
-            {spotifyLink}
+        <div className="album15-identity">
+          <h1 title={a.title}>{a.title}</h1>
+          <p className="album15-artist"><ArtistName name={a.artist} id={a.artistId} noAvatar /></p>
+          <p className="album15-meta">{[t('album.albumType'), a.year || null, a.genre || null].filter(Boolean).join(' · ')}</p>
+          <div className="album15-actions">
+            <button type="button" className={'album15-icon' + (savedForLater ? ' on' : '')} aria-pressed={savedForLater} aria-label={savedForLater ? t('album.savedForLater') : t('album.listenLater')} onClick={() => toggleLaterAlbum(a.id, a.title, a.artist, cover || null)}><BookmarkIcon /></button>
+            <button type="button" className={'album15-icon' + (albumLoved ? ' on' : '')} aria-pressed={albumLoved} aria-label={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} aria-busy={lovePending('album', a.title, a.artist)} onClick={() => toggleLoved('album', a.title, a.artist, a.spotifyId ?? null, cover || null)}><HeartIcon /></button>
+            <button type="button" className="album15-icon album15-shareinline" aria-label={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>
+            {me && <button type="button" className="album15-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}</button>}
           </div>
-        ) : (
-        <div className="stack">
-          <section className={styles.composer} ref={ratingRef} tabIndex={-1} aria-label={t('rate.rateAnAlbum')}>
-            <header className={styles.heading}>
-              <div><h2>{isEditing ? t('rate.changeRating') : t('rate.rateAnAlbum')}</h2><p>{mineStars != null ? `Saved · ${fmt1(mineStars)} / 5` : 'How did this album feel?'}</p></div>
-            </header>
-            <RatingControl value={val} onChange={setRatingValue} disabled={posting} />
-            <details className={styles.review}>
-              <summary>{t('rate.reviewLabel')} <span>{text.length ? `${text.length} / 2000` : 'optional'}</span></summary>
-              <label className="sr" htmlFor={`${panelId}-review`}>{t('rate.reviewLabel')}</label>
-              <textarea id={`${panelId}-review`} maxLength={2000} placeholder={t('rate.reviewPlaceholder')} value={text} disabled={posting} onChange={(e) => setText(e.target.value)} />
-              <small>{text.length} / 2000</small>
-            </details>
-            <details className={styles.tags}>
-              <summary>{t('rate.tagsLabel')} <span>{t('rate.tagsCount', { n: tags.length, max: MAX_REVIEW_TAGS })}</span></summary>
-              <div className="tagrow">
-                {REVIEW_TAG_ORDER.map((id) => (
-                  <button type="button" key={id} className={`chip${tags.includes(id) ? ' on' : ''}`} aria-pressed={tags.includes(id)} disabled={posting} onClick={() => toggleTag(id)}>{t(REVIEW_TAG_LABEL_KEY[id])}</button>
-                ))}
-              </div>
-            </details>
-            <fieldset className={styles.visibility} disabled={posting}>
-              <legend>Visibility</legend>
-              <label><input type="radio" name={`${panelId}-visibility`} checked={!privateRating} onChange={() => setPrivateRating(false)} /> Public</label>
-              <label><input type="radio" name={`${panelId}-visibility`} checked={privateRating} onChange={() => setPrivateRating(true)} /> Private</label>
-            </fieldset>
-            {saveError && <p role="alert" className={styles.error}>Couldn’t save your rating. Please try again.</p>}
-            <button type="button" className={`btn ${styles.save}`} disabled={posting || val <= 0} aria-busy={posting} onClick={async () => {
-              if (postingRef.current || val <= 0) return;
-              postingRef.current = true;
-              setPosting(true);
-              setSaveError(false);
-              try { if (!await publishRating(a.id, val, text.trim(), tags, privateRating)) setSaveError(true); }
-              catch { setSaveError(true); }
-              finally { postingRef.current = false; setPosting(false); }
-            }}>{posting ? 'Saving…' : privateRating ? 'save private rating' : isEditing ? t('rate.save') : t('rate.publish')}</button>
-            {val <= 0 && <small className={styles.helper}>{t('rate.pickToPost')}</small>}
-          </section>
-          {spotifyLink}
         </div>
-        )}
-
-      <div className="sec">
-        {/* Friends who rated: after the album itself. */}
-        <FriendsWhoRated data={friendScores} />
+      </header>
+      <div className="album15-info">
+        <button className="album15-trackbutton" type="button" aria-expanded={tracksOpen} aria-controls={panelId + '-tracks'} onClick={() => setTracksOpen(v => !v)}>
+          <span>{a.tracklist.length ? a.tracklist.length + ' ' + t('album.tracksCount') : t('album.tracklist')}{duration ? ' · ' + duration + ' min' : ''}</span><i className="ic ic-chev" aria-hidden="true" />
+        </button>
+        {openSpotifyUrl && <a className="album15-spotify" href={openSpotifyUrl} target="_blank" rel="noreferrer" aria-label={t('album.openInSpotify')}><SpotifyLogo /></a>}
       </div>
-
-      <div className="sec">
-        <h2>{t('album.reviews')}</h2>
+      {tracksOpen && <section id={panelId + '-tracks'} className="album15-tracklist" aria-label={t('album.tracklist')}>
+        {tracklist}
+      </section>}
+      <section className="album15-reviews">
+        <div className="album15-reviewhead">
+          <div>
+            <h2>{t('album.reviews')}</h2>
+            <p>{ratingInfo?.count ? <><b>★ {fmt1(ratingInfo.avg)}</b> · {ratingInfo.count} {t('profile.tabRatings')}</> : t('album.noRatings')}</p>
+          </div>
+          <button type="button" className="album15-rate" aria-label={t('album.rateAria')} onClick={() => openAlbumRating(a.id)}><span aria-hidden="true">+</span> {t('album.tabRate')}</button>
+        </div>
+        {(mineStars != null || circleAvg) && <div className="album15-mine">{mineStars != null && <span>{t('rate.yourRating')} <b>★ {fmt1(mineStars)}</b>{existing?.isPrivate ? ' · ' + t('rate.privateLabel') : ''}</span>}{circleAvg && <span>{t('album.yourCircle')} <b>★ {fmt1(circleAvg.avg)}</b></span>}</div>}
         <AlbumReviews albumId={a.id} refreshToken={reviewsVersion} />
-      </div>
-      </div>
-    </div>
+      </section>
+      <section className="album15-friends">
+        <FriendsWhoRated data={friendScores} />
+      </section>
+      <button className="album15-history" type="button" onClick={() => viewHistory('rate')}>{t('rate.historyChip')} <i className="ic ic-chev" aria-hidden="true" /></button>
+    </article>
   );
 }

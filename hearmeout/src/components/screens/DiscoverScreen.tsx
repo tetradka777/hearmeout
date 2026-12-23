@@ -311,14 +311,14 @@ export function DiscoverScreen(_props: { device: Device }) {
     ...(records ? albumResults.flatMap(a => [a.title, a.artist]) : []),
   ], 3, rankName);
   const selectSuggestion = (name: string) => { change(name); inputRef.current?.focus(); };
+  const alternatives = !hasLocal && filter !== 'people' ? alternativeMusicQueries(query) : [];
   const empty = !hasLocal && (!users || currentPeople?.results != null) && <div className="notice47" role="status">
-    <MascotIcon /><h3>{t('discover.nothingFoundTitle')}</h3>
-    <p>{filter === 'all' ? t('discover.nothingFoundDesc', { query: query.trim() }) : query.trim()}</p>
+    <span className="search15-empty-icon" aria-hidden="true"><CompassSearchIcon /></span><h3>{t('discover.nothingFoundTitle')}</h3>
+    <p>{t('discover.nothingFoundDesc', { query: query.trim() })}</p>
     {filter !== 'people' && <>
-      <p>{t('discover.trySearchAgain')}</p>
       <div className="search14-alternatives">
-        {alternativeMusicQueries(query).map(term => <button className="btn" key={term} onClick={() => selectSuggestion(term)}>try: {term}</button>)}
-        <button className="btn" onClick={close}>browse music</button>
+        {!!alternatives.length && <><span className="search15-try">{t('discover.tryShorter')}</span><div className="search15-options">{alternatives.map(term => <button className="search15-query" key={term} onClick={() => selectSuggestion(term)}>{term}</button>)}</div></>}
+        <button className="search15-browse" onClick={close}>{t('discover.browseMusic')}</button>
       </div>
     </>}
   </div>;

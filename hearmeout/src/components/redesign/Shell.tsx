@@ -10,6 +10,7 @@ import { ConcertRequest, CreateSheet } from './CreateSheet';
 import { HomeIcon, CompassSearchIcon } from '../ui/Icons';
 import { GroupsIcon } from './icons';
 import { ProfileSlots } from './ProfileMast';
+import { AlbumShareSlot } from './AlbumShareSlot';
 import { TopButtons } from './TopButtons';
 import { GlobalPlayer } from '../DockedPlayer';
 import { trackKey, usePlayer } from '@/lib/PlayerContext';
@@ -43,10 +44,11 @@ function focusNavButton(event: MouseEvent<HTMLElement>) {
 }
 
 export function RedesignShell({ children }: { children: ReactNode }) {
-  const { me, t, state, showScreen, goBack, openAlbum, friendRequests } = useApp();
+  const { me, t, state, showScreen, goBack, openAlbum, openAlbumRating, friendRequests } = useApp();
   const screen = state.activeScreen;
   const profile = screen === 'profile' || screen === 'friend';
   const [mobileSlot, setMobileSlot] = useState<HTMLDivElement | null>(null);
+  const [albumShareSlot, setAlbumShareSlot] = useState<HTMLDivElement | null>(null);
   const [wideSlot, setWideSlot] = useState<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState<ScreenName | null>(null);
@@ -61,7 +63,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const add = canCreate && <button className="add65" aria-label={t('nav.create')} aria-haspopup="dialog" onClick={() => setCreating(screen)}>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path stroke="currentColor" strokeLinecap="round" strokeWidth="2.6" d="M4 12h16M12 4v16" /></svg>
   </button>;
-  const immersive = screen === 'recap' || state.justRegistered;
+  const immersive = screen === 'recap' || screen === 'albumRating' || state.justRegistered;
   const fallback: Partial<Record<ScreenName, ScreenName>> = {
     diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
     swap: 'match', artist: club ? 'groups' : 'catalog', concerts: 'catalog',
@@ -151,7 +153,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
           {navigation(false)}
         </nav>}
         <div className="topr">
-          {!inbox && screen !== 'editProfile' && <button className="rate65" onClick={() => openAlbum(state.currentAlbumId)}>{t('nav.rate')}</button>}
+          {!inbox && screen !== 'editProfile' && <button className="rate65" onClick={() => screen === "rate" ? openAlbumRating(state.currentAlbumId) : openAlbum(state.currentAlbumId)}>{t('nav.rate')}</button>}
           {add}
           <TopButtons />
         </div>
@@ -162,14 +164,14 @@ export function RedesignShell({ children }: { children: ReactNode }) {
         {screen !== 'profile' && brand}
         {profile && <div className="slot70" ref={setMobileSlot} />}
         {title && <span className="title65">{t(title)}</span>}
-        <div className="topr"><TopButtons /></div>
+        <div className="topr" ref={screen === 'rate' ? setAlbumShareSlot : undefined}>{screen !== 'rate' && <TopButtons />}</div>
       </header>}
       {creating && canCreate && <CreateSheet close={() => setCreating(null)} concert={() => { setConcert(true); showScreen('catalog'); }} />}
       </>}
 
       <main id="main" tabIndex={-1}>
         <ConcertRequest.Provider value={concert && screen === 'catalog' ? consumed : null}>
-          <ProfileSlots.Provider value={[mobileSlot, wideSlot].filter((slot): slot is HTMLDivElement => !!slot)}>{children}</ProfileSlots.Provider>
+          <ProfileSlots.Provider value={[mobileSlot, wideSlot].filter((slot): slot is HTMLDivElement => !!slot)}><AlbumShareSlot.Provider value={albumShareSlot}>{children}</AlbumShareSlot.Provider></ProfileSlots.Provider>
         </ConcertRequest.Provider>
       </main>
       </div>

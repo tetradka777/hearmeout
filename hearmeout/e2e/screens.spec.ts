@@ -7,6 +7,7 @@ import { TEST_USER_ID } from './global-setup';
 const SCREENS: [string, string][] = [
   ['home', '/'],
   ['album', '/?screen=rate&id=ok-computer'],
+  ['rating editor', '/?screen=albumRating&id=ok-computer'],
   ['history', '/?screen=history'],
   ['recap', `/?screen=recap&id=${TEST_USER_ID}`],
   ['profile', '/?screen=profile'],
@@ -26,7 +27,7 @@ for (const [name, url] of SCREENS) {
     const view = screen(page);
     await expect(view.locator('h1').first()).toBeAttached();
     // A card, or a shelf of them (Discover is shelves only).
-    await expect(view.locator('.tile, .hrow').first()).toBeVisible();
+    await expect(name === 'album' ? page.locator('.album15-info') : name === 'rating editor' ? page.locator('.rating15record') : view.locator('.tile, .hrow').first()).toBeVisible();
     await expect(view).not.toHaveText(/^\s*$/);
     await page.waitForTimeout(1500); // late requests
     await expectNoHorizontalScroll(page);

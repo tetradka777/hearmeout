@@ -1,0 +1,69 @@
+/* HMO-15. Editorial interruptions: one message, one action, no diagnostic chrome.
+   Black is the negative space; the original mark and warm type supply identity. */
+.rd.recovery14.recovery15{background:#000;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));align-items:center;text-align:center}
+.recovery15 .recovery14-inner{width:min(100%,400px);display:flex;flex-direction:column;align-items:center;margin:auto}
+.recovery15 .recovery14-mark{width:58px;height:58px;margin:0 0 24px}
+.rd.recovery15 h1{font:760 clamp(32px,8.5vw,47px)/1.07 var(--font-display),system-ui;letter-spacing:-.05em;max-width:15ch;margin:0 auto 10px;text-wrap:balance;color:#f6efe0}
+.recovery15 .recovery14-description{font:500 15px/1.5 var(--font-body),system-ui;color:#b9b3a5;margin:0 auto;max-width:30ch;text-wrap:balance}
+.recovery15 .recovery14-actions{display:flex;flex-direction:column;align-items:center;width:auto;gap:8px;margin:26px 0 0}
+.rd.recovery15 .recovery14-actions :is(a,button){min-height:44px;min-width:132px;width:auto;display:inline-flex;justify-content:center;padding:11px 22px;gap:0;border-radius:999px;font-weight:650}
+.rd.recovery14.recovery15 .recovery14-primary{background:#f6efe0;color:#14110f;border:0}
+.rd.recovery14.recovery15 .recovery14-secondary{color:#d4cfc0;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}
+@media(max-height:500px){.rd.recovery15{justify-content:center}.recovery15 .recovery14-mark{width:44px;height:44px;margin-bottom:16px}.recovery15 .recovery14-actions{margin-top:16px}}
+
+/* Reserve the complete lockup's intrinsic width; its mark alone starts centered.
+   Keep the existing transform/opacity animation and reduced-motion behavior. */
+.launch14-lockup{--mark:clamp(58px,16vw,72px);--half-mark:clamp(29px,8vw,36px);gap:10px}
+.launch14-word{font-size:clamp(29px,7vw,37px);letter-spacing:-.055em;font-weight:800}
+
+/* Inline notices are quiet editorial space, not bordered cards stacked inside cards. */
+.rd .connection14{background:transparent;border:0;border-radius:0;padding:9px 0;margin:6px 0 12px;color:#c9c2b4;font-weight:500;gap:8px}
+.rd .connection14 i{width:6px;height:6px;margin-top:6px;background:#d78c81}
+.rd .recovery14-inline{display:flex;flex-direction:column;align-items:center;text-align:center;width:min(100%,400px);margin:clamp(24px,5vw,48px) auto;padding:10px 0;gap:8px;border:0;background:transparent;border-radius:0}
+.rd .recovery14-inline-mark{width:40px;height:40px;align-self:center;margin-bottom:4px}
+.rd .recovery14-inline h2{font:750 clamp(22px,6vw,29px)/1.15 var(--font-display),system-ui;letter-spacing:-.03em}
+.rd .recovery14-inline p{color:#b9b3a5;margin:0;text-wrap:balance}
+.rd .recovery14-inline .btn{min-height:44px;border-radius:999px;margin-top:10px;padding-inline:20px}
+.rd[data-view=diary] .diary36-list .diary36-empty:has(>p[role=alert]){border:0;background:transparent;justify-items:center;text-align:center;gap:10px;margin:20px auto;padding:16px 0}
+.rd[data-view=diary] .diary36-list .diary36-empty:has(>p[role=alert]) .btn{border-radius:999px;padding-inline:20px}
+.rd[data-view=groups] .social68>section>div[role=status]:has(>button){border:0;background:transparent;border-radius:0;padding:4px 0;min-height:44px}
+
+/* Search suggestions are real names: offer them as quiet text actions rather
+   than pills, arrows or technical correction banners. */
+.rd .results69>.search14suggestions{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:0 0 6px;margin:0;border:0;min-width:0}
+.rd .results69>.search14suggestions h2{margin:0;color:#b9b3a5;font:500 14px/1.4 var(--font-body),system-ui;letter-spacing:0;white-space:normal}
+.rd .search14suggestions>div{display:flex;flex-wrap:wrap;gap:0 18px;min-width:0}
+.rd .search14suggestions button{min-height:44px;border:0;background:transparent;border-radius:0;padding:0;color:#f6efe0;max-width:100%;font:700 16px/1.35 var(--font-body),system-ui;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#79766b}
+.rd .search14suggestions button span{display:none}
+.rd .results69 .failure69{display:flex;align-items:center;justify-content:space-between;border:0;border-radius:0;padding:4px 0;gap:10px;background:transparent}
+.rd .results69 .failure69 p{font-size:14px;color:#b9b3a5}
+.rd .results69 .failure69 .btn{border-radius:999px;padding-inline:16px}
+.rd .results69 .notice47,.rd .results69 .notice47:has(.search14-alternatives){border:0;border-radius:0;background:transparent;padding:16px 0;min-height:0;margin:clamp(24px,6vw,48px) auto;width:min(100%,400px);max-width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.rd .results69 .notice47 h3,.rd .results69 .notice47:has(.search14-alternatives) h3{margin:0;text-align:center;font:750 clamp(24px,6.6vw,32px)/1.12 var(--font-display),system-ui;letter-spacing:-.035em;color:#f6efe0;text-wrap:balance}
+.rd .results69 .notice47 p,.rd .results69 .notice47:has(.search14-alternatives) p{max-width:100%;text-align:center;overflow-wrap:anywhere;color:#b9b3a5;font:500 14px/1.45 var(--font-body),system-ui;margin:0}
+.rd .results69 .notice47>svg{width:34px;height:34px;margin:0 0 4px;color:#d4cfc0}
+.rd .results69 .search14-alternatives{justify-content:center;gap:0 16px;margin-top:4px}
+.rd .results69 .search14-alternatives .btn,.rd .results69 .search14-alternatives .btn:last-child:not(:first-child){color:#f6efe0;border:0;background:transparent;border-radius:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;box-shadow:none}
+
+/* A record-inspired, static interruption motif. The brand mark stays exact;
+   its surrounding grooves are CSS decoration, never a fake loading spinner. */
+.rd.recovery15 .recovery14-mark{position:relative;isolation:isolate;width:132px;height:132px;border-radius:50%;background-size:58px 58px;margin:0 0 28px}
+.rd.recovery15 .recovery14-mark::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 7px,rgba(246,239,224,.08) 8px 9px,transparent 10px 12px),radial-gradient(circle,#241411 0,#100a09 62%,#080706 100%);box-shadow:0 0 50px #df422118,inset 0 0 0 1px #76504645}
+.rd.recovery15 .recovery14-inner{padding:10px 0}
+@media(max-height:500px){.rd.recovery15 .recovery14-mark{width:82px;height:82px;background-size:42px 42px;margin-bottom:14px}}
+
+/* Search interruptions have a hierarchy: specific alternative queries first,
+   exploration is an independent secondary action. */
+.rd .results69 .notice47 .search15-empty-icon{width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#151412;color:var(--cream);margin:0 0 5px}
+.rd .results69 .notice47 .search15-empty-icon svg{width:28px;height:28px}
+.rd .results69 .notice47 .search14-alternatives{display:grid;justify-items:center;gap:6px;margin-top:8px;width:100%}
+.rd .results69 .search15-try{font:500 13px/1.35 var(--font-body);color:#b9b3a5}
+.rd .results69 .search15-options{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:100%}
+.rd .results69 .search15-query{display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:44px;border:1px solid rgb(246 239 224/.21);background:rgb(246 239 224/.07);border-radius:999px;color:var(--cream);padding:9px 14px;font:650 15px/1.3 var(--font-body);overflow-wrap:anywhere;cursor:pointer}
+.rd .results69 .search15-browse{background:none;border:0;color:var(--cream);font:650 14px/1.35 var(--font-body);min-height:44px;padding:8px 14px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+/* Background layers rather than an overlapping pseudo-element: the original
+   red mark always sits in front of the quiet grooves. */
+.rd.recovery15 .recovery14-mark{background-image:url('/hmo-loop.png'),repeating-radial-gradient(circle,transparent 0 7px,rgba(246,239,224,.10) 8px 9px,transparent 10px 12px),radial-gradient(circle,#331914 0,#160d0a 62%,#080706 100%);background-size:58px 58px,100% 100%,100% 100%;background-position:center;background-repeat:no-repeat;box-shadow:0 0 50px #df422118,inset 0 0 0 1px #76504645}
+.rd.recovery15 .recovery14-mark::before{content:none}
+@media(max-height:500px){.rd.recovery15 .recovery14-mark{background-size:42px 42px,100% 100%,100% 100%}}

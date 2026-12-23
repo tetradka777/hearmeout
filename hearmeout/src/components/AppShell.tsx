@@ -91,8 +91,10 @@ export function AppShell() {
   // all fourteen at start-up made every one of them load its data at once
   // (dozens of requests) while only one screen was visible. The shared
   // feed above serves the activity strip without mounting a hidden Home.
-  const [visited, setVisited] = useState<Set<ScreenName>>(() => new Set<ScreenName>([state.activeScreen]));
-  if (!visited.has(state.activeScreen)) setVisited(new Set(visited).add(state.activeScreen));
+  // Album and score editor share one mounted instance; each has its own URL and scroll key.
+  const renderedScreen = state.activeScreen === 'albumRating' ? 'rate' : state.activeScreen;
+  const [visited, setVisited] = useState<Set<ScreenName>>(() => new Set<ScreenName>([renderedScreen]));
+  if (!visited.has(renderedScreen)) setVisited(new Set(visited).add(renderedScreen));
   useEffect(() => {
     markNav();
   }, [state.activeScreen]);
@@ -102,7 +104,7 @@ export function AppShell() {
   // before (another album, another friend) opens at the top. An in-screen
   // filter/setting change doesn't change the page, so it never scrolls.
   const pageKey = state.justRegistered ? 'onboarding'
-    : state.activeScreen === 'rate' ? `rate:${state.currentAlbumId ?? ''}`
+    : (state.activeScreen === 'rate' || state.activeScreen === 'albumRating') ? `${state.activeScreen}:${state.currentAlbumId ?? ''}`
     : state.activeScreen === 'friend' ? `friend:${state.viewingUserId ?? ''}`
     : state.activeScreen === 'diary' ? `diary:${state.diaryUserId}:${state.diaryAlbumId}`
     : state.activeScreen === 'swap' ? `swap:${state.swapFriendId}:${state.currentSwapId}`
@@ -119,11 +121,11 @@ export function AppShell() {
       <LaterReminderHost />
       {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>You’re offline. Previously loaded content may still be available.</span></div>}
       {SCREENS.map(({ name, Component }) => (
-        <div key={name} className="shell59screen" hidden={state.activeScreen !== name || state.justRegistered}>
+        <div key={name} className="shell59screen" hidden={renderedScreen !== name || state.justRegistered}>
           {/* Each screen waits for its code on its own: without a boundary a
               screen whose chunk hadn't arrived yet (opened, or mounted in the
               background) froze the whole app until it did. */}
-          {(visited.has(name) || state.activeScreen === name) && (
+          {(visited.has(name) || renderedScreen === name) && (
             <Suspense fallback={<ScreenLoading screen={name} />}>
               <Component key={name === 'rate' ? state.currentAlbumId : name === 'artist' ? state.currentArtist?.source + ':' + state.currentArtist?.id : name} device={state.view} />
             </Suspense>

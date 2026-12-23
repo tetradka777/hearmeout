@@ -1,0 +1,147 @@
+/* HMO-15. An album is a record sleeve and a conversation — not a form.
+   Keep the existing artwork backdrop and app typography. No new artwork. */
+.rd[data-view=rate] .album15{--album-ink:var(--cream,#f6efe0);--album-muted:#d9d0c3;display:block;width:min(100%,780px);margin:0 auto;padding:10px 0 24px;color:var(--album-ink);min-width:0}
+.rd .album15-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:15px;margin:0 0 20px;min-width:0}
+.rd .album15-cover{position:relative;width:clamp(174px,56vw,224px);aspect-ratio:1;flex:none;border-radius:22px;isolation:isolate}
+.rd .album15-cover>.cov{width:100%;height:100%;aspect-ratio:1;border:0;border-radius:inherit;box-shadow:0 12px 38px #0004}
+.rd .album15-play{position:absolute;right:9px;bottom:9px;display:grid;place-items:center}
+.rd .album15-play .pvbtn{background:var(--cream);color:#171410;border-radius:50%;box-shadow:0 2px 10px #0003}
+.rd .album15-play .pvbtn .pvi{background:#151412;color:var(--cream)}
+.rd .album15-play .pvbtn .trk{stroke:transparent}
+.rd .album15-identity{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:5px}
+.rd .album15-identity h1{font:800 clamp(27px,7vw,39px)/1.07 var(--font-display);letter-spacing:-.043em;margin:0;color:inherit;overflow-wrap:anywhere;max-width:100%;text-wrap:balance}
+.rd .album15-artist{font:550 clamp(19px,5vw,25px)/1.28 var(--font-body);letter-spacing:-.025em;margin:0;max-width:100%;overflow-wrap:anywhere}
+.rd .album15-artist .arname{font:inherit;color:inherit}
+.rd .album15-meta{font:500 14px/1.35 var(--font-body);margin:2px 0 0;color:var(--album-muted);max-width:100%;overflow-wrap:anywhere}
+.rd .album15-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin:10px 0 0;max-width:100%}
+.rd .album15-actions button{height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:rgb(255 247 232/.12);color:var(--album-ink);font:650 13px/1.2 var(--font-body);border-radius:999px;cursor:pointer;transition:background .18s ease,transform .18s ease}
+.rd .album15-actions button:active,.rd .album15-rate:active{transform:scale(.97)}
+.rd .album15-actions .album15-icon{padding:0;width:44px}
+.rd .album15-actions .album15-icon svg{width:22px;height:22px}
+.rd .album15-actions .album15-icon.on{color:var(--pick);background:#100f0e}
+.rd .album15-actions .album15-diary{padding-inline:13px;white-space:normal;height:auto;min-height:44px}
+.rd .album15-info{height:auto;min-height:52px;display:flex;align-items:center;gap:0;overflow:hidden;border:1px solid rgb(255 247 232/.22);background:rgb(255 247 232/.09);border-radius:999px;margin:0 0 24px}
+.rd .album15-trackbutton{display:flex;align-items:center;gap:9px;min-height:52px;flex:1;min-width:0;padding:9px 16px;text-align:left;background:none;border:0;color:inherit;font:710 16px/1.3 var(--font-body);letter-spacing:-.015em;cursor:pointer}
+.rd .album15-trackbutton span{min-width:0;overflow-wrap:anywhere}.rd .album15-trackbutton i{flex:none;transition:transform .2s ease}
+.rd .album15-trackbutton[aria-expanded=true] i{transform:rotate(90deg)}
+.rd .album15-spotify{display:grid;place-items:center;min-height:44px;width:62px;flex:none;position:relative}
+.rd .album15-spotify:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:1px;background:rgb(255 247 232/.18)}
+.rd .album15-spotify svg{width:25px;height:25px}
+.rd .album15-tracklist{margin:-12px 0 26px;min-width:0;padding:0}
+.rd .album15-tracklist .row.trk{background:rgb(0 0 0/.22);border:0;min-width:0;border-radius:13px;padding:4px 7px}
+.rd .album15-tracklist .rowlink{min-width:0}
+.rd .album15-reviewhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}
+.rd .album15-reviewhead>div{min-width:0}
+.rd .album15-reviewhead h2,.rd .album15-friendlist h2{color:inherit;font:780 28px/1.02 var(--font-display);letter-spacing:-.038em;margin:0}
+.rd .album15-reviewhead p{font:580 16px/1.35 var(--font-body);color:var(--album-muted);margin:7px 0 0;overflow-wrap:anywhere}
+.rd .album15-reviewhead p b{font-weight:750;color:var(--cream)}
+.rd .album15-rate{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:47px;min-width:108px;padding:9px 20px;flex:none;background:var(--cream);border:0;border-radius:999px;color:#191510;font:750 18px/1.1 var(--font-body);cursor:pointer;transition:transform .18s ease}
+.rd .album15-rate span{font-size:23px;line-height:1;font-weight:450}
+.rd .album15-mine{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:500 13px/1.3 var(--font-body);color:var(--album-muted);border-top:1px solid rgb(255 247 232/.13);padding:11px 0;margin:-3px 0 12px}
+.rd .album15-mine b{font-weight:750;color:var(--album-ink);white-space:nowrap;margin-left:4px}
+.rd .album15-reviews .stack{gap:10px}
+.rd .album15-reviews .rvc15{isolation:isolate;--tbg:color-mix(in srgb,var(--art54-chrome,#12110f) 62%,#11100e);--fg:var(--album-ink);background:var(--tbg);border:0;border-radius:19px;padding:16px;box-shadow:none}
+.rd .album15-reviews .rvc15:before,.rd .album15-reviews .rvc15:after{content:none}
+.rd .album15-reviews .rvc15 .q13{font:500 17px/1.42 var(--font-body);letter-spacing:-.008em;padding:0;margin:13px 0;overflow-wrap:anywhere}
+.rd .album15-reviews .rvc15 .sc13{font:750 18px/1.1 var(--font-display);color:var(--cream)}
+.rd .album15-reviews .rvc15 .ft{border-top:1px solid rgb(255 247 232/.12);padding-top:8px}
+.rd .album15-reviews>p.muted{background:rgb(255 247 232/.065);border-radius:17px;font:500 15px/1.5 var(--font-body);color:var(--album-muted);padding:17px;margin:0}
+.rd .album15-friends{margin:28px 0 0}.rd .album15-friends:empty{display:none}
+.rd .album15-friendlist h2{font-size:23px;margin-bottom:12px}
+.rd .album15-history{display:flex;align-items:center;justify-content:space-between;min-height:44px;width:100%;margin:16px 0 0;padding:6px 0;background:none;color:var(--album-muted);font:620 15px/1.3 var(--font-body);border:0;border-top:1px solid rgb(255 247 232/.12);cursor:pointer}
+.rd .album15 :is(button,a,[role=link]):focus-visible,.rd .rating15page :is(button,summary,textarea,[role=slider]):focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+@media(min-width:800px){
+ .rd .album15-hero{display:grid;grid-template-columns:clamp(210px,32vw,270px) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,48px);text-align:left;margin-bottom:24px;padding-top:8px}
+ .rd .album15-cover{width:100%}.rd .album15-identity{align-items:flex-start}.rd .album15-identity h1{text-wrap:initial;font-size:clamp(32px,4vw,48px)}
+ .rd .album15-actions{justify-content:flex-start}.rd .album15-info{max-width:100%}
+}
+@media(max-width:350px){.rd .album15-actions{gap:5px}.rd .album15-actions .album15-diary{font-size:12px;padding-inline:9px}.rd .album15-rate{min-width:92px;padding-inline:15px}.rd .album15-hero{gap:12px}.rd .album15-reviewhead h2{font-size:26px}}
+
+/* Dedicated rating route. One surface and an editorial composition, rather
+   than a bordered box-within-a-box. The original 0.1–5.0 score is preserved. */
+.rd[data-view=albumRating]{--art53base:#000;--shell-top:var(--art54-chrome,#000);--bg:#000;--fg:var(--cream);--focus:var(--cream);color:var(--cream);min-height:100dvh}
+.rd[data-view=albumRating] .abg17.artwork53::before{filter:blur(24px) brightness(.30);mask-image:linear-gradient(to bottom,rgb(0 0 0/.35),black 26%,rgb(0 0 0/.65) 65%,transparent)}
+.rd[data-view=albumRating] .artwork53::after{content:none}
+.rd[data-view=albumRating] .wrap{padding-top:0}
+.rd[data-view=albumRating] main{padding-block:0;min-height:100dvh}
+.rd .rating15page{width:min(100%,480px);margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;min-width:0;padding:calc(10px + env(safe-area-inset-top,0px)) 0 0;color:var(--cream)}
+.rd .rating15header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;font:700 19px/1.15 var(--font-display);letter-spacing:-.025em;text-align:center;padding:0 0 16px}
+.rd .rating15back{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgb(255 247 232/.13);color:var(--cream);cursor:pointer}
+.rd .rating15back .arr47{display:block;width:11px;height:11px;border:solid currentColor;border-width:0 0 3px 3px;transform:rotate(45deg);margin:0 0 0 3px}
+.rd .rating15body{flex:1;display:flex;flex-direction:column;min-width:0}
+.rd .rating15record{display:flex;align-items:center;gap:15px;padding:6px 0 15px;min-width:0}
+.rd .rating15record>.cov{width:76px;height:76px;aspect-ratio:1;flex:none;border-radius:13px;border:0}
+.rd .rating15record>div:not(.cov){min-width:0}
+.rd .rating15record h1{color:inherit;font:780 clamp(23px,6vw,29px)/1.06 var(--font-display);letter-spacing:-.038em;margin:0 0 5px;overflow-wrap:anywhere}
+.rd .rating15record p{font:520 15px/1.32 var(--font-body);margin:0;color:#d9d0c3;overflow-wrap:anywhere}
+.rd .rating15score{text-align:center;padding:18px 0 25px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.rd .rating15eyebrow{font:600 16px/1.3 var(--font-body);margin:0;color:#e3dacd}
+.rd .rating15number{display:flex;align-items:baseline;gap:5px;color:var(--cream);font-variant-numeric:tabular-nums;letter-spacing:-.055em;line-height:1}
+.rd .rating15number output{font:800 clamp(58px,18vw,82px)/.95 var(--font-display);letter-spacing:-.065em}
+.rd .rating15number>span{font:600 22px/1 var(--font-body);color:#c3b9ab;letter-spacing:-.03em}
+.rd .rating15score .stars.rs{display:flex;align-items:center;justify-content:space-between;width:min(100%,280px);height:54px;gap:4px;touch-action:pan-y;cursor:ew-resize}
+.rd .rating15score .stars.rs .st{flex:none}
+.rd .rating15score .stars.rs .s0 polygon{stroke:#f6efe0;fill:none;stroke-width:1.35;opacity:.65}
+.rd .rating15score .stars.rs .sf polygon{fill:var(--cream);stroke:var(--cream)}
+.rd .rating15scale{display:flex;justify-content:space-between;width:min(100%,280px);font:500 12px/1.1 var(--font-body);color:#bcb2a3;letter-spacing:0;padding:0 17px}
+.rd .rating15review{display:flex;flex-direction:column;gap:9px;margin:0 0 11px}
+.rd .rating15review label{font:730 20px/1.1 var(--font-display);letter-spacing:-.025em;color:inherit;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rd .rating15review label span{font:500 13px/1.25 var(--font-body);letter-spacing:0;color:#bcb2a3}
+.rd .rating15review textarea{width:100%;min-height:112px;resize:vertical;box-sizing:border-box;border:0;border-radius:17px;padding:16px;background:rgb(255 247 232/.09);color:var(--cream);font:500 16px/1.45 var(--font-body)}
+.rd .rating15review textarea::placeholder{color:#c3b9ab;opacity:1}.rd .rating15review small{margin-left:auto;color:#bcb2a3;font-size:12px}
+.rd .rating15tags{border-bottom:1px solid rgb(255 247 232/.14)}
+.rd .rating15tags summary{display:flex;align-items:center;gap:9px;min-height:48px;cursor:pointer;list-style:none;padding:7px 0;font:630 16px/1.3 var(--font-body);color:var(--cream)}
+.rd .rating15tags summary::-webkit-details-marker{display:none}
+.rd .rating15tags summary span{margin-left:auto;font:500 13px/1.3 var(--font-body);color:#bcb2a3}
+.rd .rating15tags[open] summary .ic{transform:rotate(90deg)}
+.rd .rating15tags .tagrow{display:flex;flex-wrap:wrap;gap:7px;padding:0 0 12px}
+.rd .rating15tags .tagrow .chip{min-height:44px;border:0;margin:0;background:rgb(255 247 232/.12);color:var(--cream);border-radius:30px}
+.rd .rating15tags .tagrow .chip.on{background:var(--cream);color:#161310}
+.rd .rating15private{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;position:relative;font:600 16px/1.3 var(--font-body);cursor:pointer}
+.rd .rating15private input{position:absolute;right:0;width:48px;height:32px;opacity:0;cursor:pointer}
+.rd .rating15switch{flex:none;width:45px;height:26px;border-radius:999px;background:rgb(255 247 232/.19);padding:3px;display:flex;transition:background .2s ease}
+.rd .rating15switch:after{content:"";width:20px;height:20px;border-radius:50%;background:var(--cream);transform:translateX(0);transition:transform .2s ease}
+.rd .rating15private input:checked+.rating15switch{background:var(--pick)}.rd .rating15private input:checked+.rating15switch:after{transform:translateX(19px);background:#151910}
+.rd .rating15private input:focus-visible+.rating15switch{outline:2px solid var(--cream);outline-offset:4px}
+.rd .rating15footer{position:sticky;bottom:0;padding:13px 0 max(13px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,color-mix(in srgb,var(--art54-chrome,#000) 40%,#000) 35%);z-index:3}
+.rd .rating15footer p{font:550 14px/1.35 var(--font-body);color:#ffb5ab;margin:0 0 9px}
+.rd .rating15save{width:100%;min-height:55px;display:grid;place-items:center;background:var(--cream);color:#181510;border:0;border-radius:999px;font:750 18px/1.2 var(--font-body);letter-spacing:-.018em;cursor:pointer;transition:transform .18s ease,opacity .18s}
+.rd .rating15save:disabled{opacity:.42;cursor:default}
+.rd .rating15save:active:enabled{transform:scale(.985)}
+.rd[data-view=albumRating] .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+@media(max-height:700px){.rd .rating15score{padding-block:13px 17px}.rd .rating15number output{font-size:60px}.rd .rating15review textarea{min-height:94px}}
+@media(prefers-reduced-motion:reduce){.rd :is(.album15,.rating15page) *{transition:none!important}}
+
+/* Optical polish from inspecting the rendered 390px album. */
+.rd[data-view=rate] .album15-actions .album15-icon svg,
+.rd[data-view=rate] .album15-sharetop svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
+.rd[data-view=rate] .album15-actions .album15-icon.on svg{fill:currentColor;stroke:currentColor}
+.rd[data-view=rate] .album15-sharetop{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgb(255 247 232/.2);background:rgb(255 247 232/.1);color:var(--cream)}
+@media(max-width:899px){.rd[data-view=rate] .album15-actions .album15-shareinline{display:none}.rd[data-view=rate] .mobtop .topr{margin-left:auto}}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15.t-material58{--tbg:color-mix(in srgb,var(--art54-chrome,#12110f) 62%,#24211e);background:var(--tbg);border:0;box-shadow:none;padding:16px}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15.t-material58::before,.rd[data-view=rate] .album15-reviews .dkc13.rvc15.t-material58::after{content:none}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15 .q13{font:500 17px/1.45 var(--font-body);letter-spacing:-.01em;margin:10px 0 13px}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15 .ft{margin-inline:0;padding:8px 0 0}
+.rd[data-view=albumRating] .abg17.artwork53{background:linear-gradient(150deg,color-mix(in srgb,var(--art54-chrome,#10100f) 75%,#060605),#050505 86%);height:100dvh}
+.rd[data-view=albumRating] .abg17.artwork53::before{content:none}
+.rd .rating15score{padding:24px 0 34px}
+.rd .rating15review textarea{min-height:124px;resize:none;background:rgb(255 247 232/.09)}
+.rd .rating15footer{position:static;background:none;margin-top:auto;padding-top:22px}
+.rd .rating15-arrow{display:block;width:11px;height:11px;border:solid currentColor;border-width:0 0 3px 3px;transform:rotate(45deg);margin-left:3px}
+@media(max-height:700px){.rd .rating15score{padding:16px 0 20px}.rd .rating15review textarea{min-height:96px}}
+
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15.t-material58{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:8px}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15 .bd{flex:0 1 auto;padding:0;margin:0}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15 .q13{margin:4px 0 7px}
+.rd[data-view=rate] .album15-reviews .dkc13.rvc15 .ft:not(:has(button,a)){display:none}
+.rd[data-view=rate] .album15-tracklist .row.trk{background:transparent}
+.rd .album15-review-error{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;color:var(--album-muted)}
+.rd .album15-review-error p{margin:0;min-width:0;font:500 15px/1.35 var(--font-body)}
+.rd .album15-review-error button{border-radius:999px;min-height:44px;flex:none}
+
+/* Keep the editor tint on the viewport itself, including the bottom safe area.
+   The backdrop component still supplies its sampled colour, not another layer. */
+.rd[data-view=albumRating]{background:linear-gradient(150deg,color-mix(in srgb,var(--art54-chrome,#10100f) 75%,#060605),#050505 86%);background-attachment:fixed}
+.rd[data-view=albumRating] .abg17.artwork53{display:none}
+@keyframes rating15-enter{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd[data-view=albumRating] .rating15page{animation:rating15-enter 260ms cubic-bezier(.22,1,.36,1) both}}

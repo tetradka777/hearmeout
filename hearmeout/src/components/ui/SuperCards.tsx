@@ -51,12 +51,12 @@ export function DarkCard({ cover, head, right, children, onOpen, footLeft, class
       <div className="bd">{children}</div>
       {aside && <div className="asd">{aside}</div>}
       {extra && <div className="ex">{extra}</div>}
-      {onOpen && (
+      {(onOpen || footLeft) && (
         <div className="ft">
           <span className="fl">{footLeft}</span>
-          {openText
+          {onOpen && (openText
             ? <button className="op txt" onClick={onOpen}>{t('recap.friendOpen')} →</button>
-            : <button className="op" onClick={onOpen} aria-label={t('recap.friendOpen')}><i className="ic ic-chev" aria-hidden="true" /></button>}
+            : <button className="op" onClick={onOpen} aria-label={t('recap.friendOpen')}><i className="ic ic-chev" aria-hidden="true" /></button>)}
         </div>
       )}
     </article>
@@ -93,10 +93,11 @@ export function ReviewCard({ user, createdAt, stars, review, tags, albumId, show
   const shownTags = (tags || []).filter(isReviewTagId).slice(0, 3);
   return (
     <DarkCard
-      cover={cover}
+      cover={showAlbum ? cover : null}
+      solid={!showAlbum}
       head={<CardWho user={user} when={formatRelative(createdAt, language)} onClick={openWho} />}
       right={<b className="sc13">★ {fmt1(stars)}</b>}
-      onOpen={() => openAlbum(albumId)}
+      onOpen={showAlbum ? () => openAlbum(albumId) : undefined}
       openText
       className={clamp ? 'rvc15' : 'rvc15 full'}
       footLeft={user.id ? <SocialBar target={socialKey.review(user.id, albumId)} title={a?.title} /> : null}

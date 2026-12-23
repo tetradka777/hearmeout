@@ -1,0 +1,39 @@
+/* HMO-15 – one genuine glass surface for the mobile menu and its mini-player.
+   Never blur the icons themselves or add an opaque tabbar atop the glass. */
+@media(max-width:899px){
+  [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar){
+    background:rgb(8 8 9/.94);
+    background-image:none;
+    color:#fffaf3;
+    outline:1px solid rgb(255 255 255/.24);
+    outline-offset:-1px;
+    box-shadow:inset 0 1px 0 rgb(255 255 255/.12),0 6px 22px rgb(0 0 0/.24);
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar){
+      /* The tint is deliberately translucent; bright content is muted just
+         enough for the unselected white icons, not hidden under black. */
+      background:rgb(0 0 0/.42);
+      -webkit-backdrop-filter:blur(22px) saturate(1.12) brightness(.74);
+      backdrop-filter:blur(22px) saturate(1.12) brightness(.74);
+    }
+    [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar)>.tabbar,
+    [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar) #plhost .mplay{
+      background:transparent;
+      border:0;
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+  }
+  [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar)>.tabbar>button:not(.on){
+    color:#fffaf3;
+  }
+  [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar)>.tabbar>button:not(.on)>svg{opacity:1}
+  @media(prefers-reduced-transparency:reduce){
+    [data-mode=dark] .rd[data-root-nav][data-view] .dock24:has(>.tabbar){
+      background:#080809;
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+  }
+}

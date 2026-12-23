@@ -210,6 +210,7 @@ export type ScreenName =
   | 'notifications'
   | 'catalog'
   | 'rate'
+  | 'albumRating'
   | 'history'
   | 'recap'
   | 'profile'

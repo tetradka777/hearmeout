@@ -15,7 +15,7 @@ export function useAlbumJson<T>(url: string | null, refreshToken = 0): T | null 
 
 // The same with whether the last load failed (so a block can stop saying
 // "loading…" when the request didn't work).
-export function useAlbumJsonState<T>(url: string | null, refreshToken = 0): { data: T | null; failed: boolean } {
+export function useAlbumJsonState<T>(url: string | null, refreshToken = 0): { data: T | null; failed: boolean; reload: () => Promise<T | null> } {
   const { data, failed, reload } = useCachedJson<T>(url);
   const first = useRef(refreshToken);
   useEffect(() => {
@@ -23,7 +23,7 @@ export function useAlbumJsonState<T>(url: string | null, refreshToken = 0): { da
     first.current = refreshToken;
     void reload();
   }, [refreshToken, reload]);
-  return { data, failed };
+  return { data, failed, reload };
 }
 
 export const albumStatsUrl = (albumId: string) => `/api/albums/${encodeURIComponent(albumId)}/stats`;
