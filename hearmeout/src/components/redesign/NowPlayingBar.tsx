@@ -31,7 +31,7 @@ export function NowPlayingBar() {
     setDraft({ albumId, stars: v });
     if (timers.current[albumId]) clearTimeout(timers.current[albumId]);
     timers.current[albumId] = setTimeout(
-      () => publishRating(albumId, v, existing?.review ?? '', existing?.tags ?? [], existing?.isPrivate ?? false),
+      () => publishRating(albumId, v, existing?.review ?? '', existing?.tags ?? [], existing?.reviewVisibility ?? (existing && !me?.publicReviews ? 'friends' : 'public')),
       400
     );
   };
@@ -47,8 +47,8 @@ export function NowPlayingBar() {
       </div>
       {np.albumId && (
         <div className="mid">
-          <StarSlider value={displayedStars} onChange={(v) => rate(np.albumId!, v)} size={20} onDark />
-          <span className="pl-hint">{t('player.dragToRate')}</span>
+          <StarSlider value={displayedStars} onChange={(v) => rate(np.albumId!, v)} disabled={existing?.isPrivate} size={20} onDark />
+          <span className="pl-hint">{existing?.isPrivate ? t('rate.privateLabel') : t('player.dragToRate')}</span>
         </div>
       )}
       {np.albumId && (

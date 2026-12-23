@@ -9,8 +9,7 @@ import { useApp } from '@/lib/AppContext';
 import type { Device, StatsCalendarDay, StatsData, StatsPeriodType, StatsSeasonKey } from '@/lib/types';
 import { PreviewButton } from '../redesign/PreviewButton';
 import { CoverArt } from '../ui/CoverArt';
-import { BookmarkIcon, HeartIcon } from '../ui/Icons';
-import type { AlbumDetail } from '@/lib/spotifyCatalog';
+import { HeartIcon } from '../ui/Icons';
 import { toLocale, quoted, type Language } from '@/lib/i18n';
 import type { WeekStart } from '@/lib/palettes';
 import { formatHour, formatRelative } from '@/lib/format';
@@ -125,34 +124,9 @@ function ListeningCalendar({ data, periodLabel, t, language, weekStart }: { data
 }
 
 export function StatsScreen(_props: { device: Device }) {
-  const { t, language, me, lovedItems, lovePending, toggleLoved, openRecap, ensureRecap, recapCache, laterItems, toggleLaterTrack, showToast, myRatings, openAlbum } = useApp();
+  const { t, language, me, lovedItems, lovePending, toggleLoved, openRecap, ensureRecap, recapCache, myRatings, openAlbum } = useApp();
   const openArtist = useOpenArtist();
   const [showAllRecent, setShowAllRecent] = useState(false);
-  const [savingRow, setSavingRow] = useState<number | null>(null);
-
-  // Listen later from Recently played (spec 13.20): a track bookmark needs
-  // its album and its position in that album. Synced plays carry the
-  // Spotify album id; imported history may only have the album title, which
-  // is resolved to an id first. The position comes from the album's
-  // tracklist (matched by track id, else title).
-  const toggleRecentLater = async (p: StatsData['recentPlays'][number], row: number) => {
-    const saved = laterItems.find((li) => li.type === 'track' && li.title === p.title && li.artist === p.artist);
-    if (saved) { await toggleLaterTrack(saved.albumId, saved.trackIndex ?? 0, p.title, p.artist, p.cover); return; }
-    setSavingRow(row);
-    try {
-      let albumId = p.albumId;
-      if (!albumId && p.album) {
-        const r = await fetch(`/api/spotify/resolve-album?title=${encodeURIComponent(p.album)}&artist=${encodeURIComponent(p.artist)}`);
-        albumId = r.ok ? (await r.json()).id : null;
-      }
-      const detail: AlbumDetail | null = albumId ? await fetch(`/api/spotify/album/${albumId}`).then((r) => (r.ok ? r.json() : null)) : null;
-      const index = detail ? detail.tracklist.findIndex((tr) => (p.trackId && tr.id === p.trackId) || tr.title.toLowerCase() === p.title.toLowerCase()) : -1;
-      if (!albumId || index < 0) { showToast(t('stats.laterNoAlbum')); return; }
-      await toggleLaterTrack(albumId, index, p.title, p.artist, p.cover);
-    } finally {
-      setSavingRow(null);
-    }
-  };
   const [periodType, setPeriodType] = useState<StatsPeriodType>('week');
   const [offset, setOffset] = useState(0);
   const [pickedSeason, setSeasonKey] = useState<StatsSeasonKey | null>(null);
@@ -364,7 +338,6 @@ export function StatsScreen(_props: { device: Device }) {
                 <div className="recent25list">
                   {data.recentPlays.slice(0, showAllRecent ? 8 : 3).map((p, i) => {
                     const loved = lovedItems.some((li) => li.type === 'track' && li.title === p.title && li.artist === p.artist);
-                    const later = laterItems.some((li) => li.type === 'track' && li.title === p.title && li.artist === p.artist);
                     return (
                       <div className="recent25row" key={i}>
                         <CoverArt url={p.cover ?? undefined} fallbackLetter={p.artist[0] || '?'} className="cov" px={56} style={{ width: 42, height: 42 }} />
@@ -377,9 +350,6 @@ export function StatsScreen(_props: { device: Device }) {
                           <PreviewButton tracks={[{ title: p.title, artist: p.artist, cover: p.cover, albumId: p.albumId }]} size={44} />
                           <button className={`ib love${loved ? ' on' : ''}`} aria-pressed={loved} aria-busy={lovePending('track', p.title, p.artist)} onClick={() => toggleLoved('track', p.title, p.artist, p.trackId, p.cover)} aria-label={loved ? t('album.removeFromLoved') : t('album.addToLoved')}>
                             <HeartIcon />
-                          </button>
-                          <button className={`ib love later${later ? ' on' : ''}`} aria-pressed={later} disabled={savingRow === i} onClick={() => toggleRecentLater(p, i)} aria-label={later ? t('track.removeLater') : t('track.saveLater')}>
-                            <BookmarkIcon />
                           </button>
                         </span>
                       </div>

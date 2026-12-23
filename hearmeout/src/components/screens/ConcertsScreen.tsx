@@ -9,6 +9,9 @@ import { useImageMaterial } from '@/lib/imageColor';
 import type { Device } from '@/lib/types';
 import type { ConcertFeedItem } from '@/app/api/concerts/route';
 import { ArtistAvatar } from '../ui/ArtistName';
+import { FestivalCard } from '../ConcertsFeed';
+import { eventCopy } from '@/lib/eventCopy';
+import { isFestivalName } from '@/lib/musicEvents';
 import { concertDetailState } from '@/lib/concertDetailState';
 
 // One artist's upcoming shows (Discover → concerts → a card): the artist on
@@ -25,7 +28,8 @@ export function ConcertsScreen(_props: { device: Device }) {
   const photo = known || looked;
   const material = useImageMaterial(photo);
   if (!who) return null;
-  const shows = (feed.data?.items || []).filter((c) => c.artist === who.name).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const shows = (feed.data?.items || []).filter((c) => c.artist === who.name && c.kind!=='festival' && !isFestivalName(c.name)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const festivals=(feed.data?.items||[]).filter(c=>(c.kind==='festival'||isFestivalName(c.name))&&(c.artist===who.name||c.lineup?.includes(who.name)));
   const id = who.id ?? shows[0]?.artistId ?? null;
   const loc = toLocale(language);
   const thisYear = new Date().getFullYear();
@@ -76,6 +80,7 @@ export function ConcertsScreen(_props: { device: Device }) {
           })}
         </div>
       )}
+      {!!festivals.length&&<section className="sec"><h2>{eventCopy(language).festivals}</h2><div className="stack">{festivals.map(event=><FestivalCard key={event.id} event={event}/>)}</div></section>}
     </>
   );
 }

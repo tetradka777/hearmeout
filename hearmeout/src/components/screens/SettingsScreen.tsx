@@ -256,9 +256,8 @@ function PrivacyTab() {
         <a href="/privacy" target="_blank" rel="noreferrer">{t('landing.whatWeStore')}</a>
       </div>
       <Sw title={t('settings.privateProfile')} hint={t('settings.privateProfileHint')} on={isPrivate} onToggle={() => {if(!isPrivate || window.confirm('Make your profile visible outside your friends?')) updateOpenProfile(isPrivate)}} />
-      <Sw title={t('settings.ratingsVisible')} hint={t('settings.ratingsVisibleHint')} on={!!me.ratingsVisible} onToggle={() => updatePrivacy({ ratingsVisible: !me.ratingsVisible })} />
+      <p className="muted" style={{fontWeight:600}}>{t('settings.ratingPrivacyHint21')}</p>
       <Sw title={t('settings.shareLive')} hint={t('settings.shareLiveHint')} on={!!me.shareLive} onToggle={() => updatePrivacy({ shareLive: !me.shareLive })} />
-      <Sw title={t('settings.publicReviews')} hint={t('settings.publicReviewsHint')} on={!!me.publicReviews} onToggle={() => updatePrivacy({ publicReviews: !me.publicReviews })} />
       <Sw title={t('settings.discoverable')} hint={t('settings.discoverableHint')} on={!!me.discoverable} onToggle={() => updatePrivacy({ discoverable: !me.discoverable })} />
       </section>
       <TrustCenter ratingsExport={<>

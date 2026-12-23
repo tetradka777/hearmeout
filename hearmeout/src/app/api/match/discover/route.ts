@@ -17,7 +17,7 @@ export async function GET() {
   const [{ data: mine }, { data: others }, { data: friendRows }] = await Promise.all([
     admin.from('ratings').select('album_id, stars').eq('user_id', userId),
     // Other people's private ratings never feed someone else's match.
-    admin.from('ratings').select('user_id, album_id, stars').neq('user_id', userId).not('is_private', 'is', true),
+    admin.from('ratings').select('user_id, album_id, stars').neq('user_id', userId).eq('is_private', false),
     admin.from('friendships').select('friend_id').eq('user_id', userId),
   ]);
 

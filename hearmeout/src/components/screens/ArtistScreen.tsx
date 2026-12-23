@@ -16,11 +16,14 @@ import { usePlayer, type QueueTrack } from '@/lib/PlayerContext';
 import type { ApiUser, Device, SpotifyArtistAlbum } from '@/lib/types';
 import type { ArtistTopTrack } from '@/lib/spotifyCatalog';
 import type { Concert } from '@/lib/concerts';
+import { FestivalCard } from '../ConcertsFeed';
+import { eventCopy } from '@/lib/eventCopy';
+import { isFestivalName } from '@/lib/musicEvents';
 import { coverArtUrl } from '@/lib/musicbrainz';
 import { regionDisplayName, toLocale } from '@/lib/i18n';
 import { CoverArt } from '../ui/CoverArt';
 import { AlbumShelfCard, ReviewCard } from '../ui/SuperCards';
-import { BookmarkIcon, HeartIcon, PlayIcon } from '../ui/Icons';
+import { HeartIcon, PlayIcon } from '../ui/Icons';
 import { Initial } from '../ui/Initial';
 import { userAvatarStyle } from '@/lib/format';
 import { ArtistAvatar } from '../ui/ArtistName';
@@ -56,7 +59,7 @@ function formatDuration(ms: number): string {
 // love and Follow, genre / community / top-fan chips, "You and …" and
 // Community tiles, then the Popular / Albums / Reviews / Concerts tabs.
 export function ArtistScreen({ device: _device }: { device: Device }) {
-  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showScreen, showToast, lovedItems, lovePending, toggleLoved, viewFriend, laterItems, toggleLaterTrack } = useApp();
+  const { t, language, state, me, albumRatings, myRatings, openArtist, openAlbum, openSpotifyArtist, showScreen, showToast, lovedItems, lovePending, toggleLoved, viewFriend } = useApp();
   const { playQueue, currentTrack, playing } = usePlayer();
   const art = state.currentArtist;
   const [resolvingGroup, setResolvingGroup] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   }, [art, isSpotify, tab, concerts, me?.region, setConcerts]);
 
   const albumIdsKey = (art?.releasedAlbums || []).map((al) => al.id).join(',');
-  const reviewRequest = useCachedJson<{ reviews: FriendReview[] }>(art && isSpotify && tab === 'reviews' && albumIdsKey ? `/api/artist/${art.id}/reviews?albums=${encodeURIComponent(albumIdsKey)}` : null);
+  const reviewRequest = useCachedJson<{ reviews: FriendReview[] }>(art && isSpotify && tab === 'reviews' && albumIdsKey ? `/api/artist/${art.id}/reviews?albums=${encodeURIComponent(albumIdsKey)}` : null, {sensitive:true});
   const reviews = albumIdsKey ? reviewRequest.data?.reviews ?? null : [];
 
   const openMbGroup = async (title: string, artistName: string, groupId: string) => {
@@ -205,8 +208,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
             : !tracks.length ? <p className="muted">{t('artist.popularEmpty')}</p>
             : tracks.map((tr, i) => {
               const score = myScoreByAlbum.get(tr.albumId);
-              const trackIndex = tr.trackNumber - 1;
-              const saved = laterItems.some((li) => li.type === 'track' && li.albumId === tr.albumId && li.trackIndex === trackIndex);
               const isCur = currentTrack?.albumId === tr.albumId && currentTrack?.title === tr.title;
               return (
                 <div className="row poprow ptr16 t-material58 material60dark" key={tr.id}>
@@ -228,14 +229,6 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
                   >
                     <HeartIcon />
                   </button>
-                  {tr.albumId && <button
-                    className={`ib love later${saved ? ' on' : ''}`}
-                    aria-pressed={saved}
-                    aria-label={saved ? t('track.removeLater') : t('track.saveLater')}
-                    onClick={() => toggleLaterTrack(tr.albumId, trackIndex, tr.title, art.name, tr.albumCover)}
-                  >
-                    <BookmarkIcon />
-                  </button>}
                   <button className="ib" onClick={() => playQueue(queue, i)} aria-label={t('album.playPreviewOf', { title: tr.title })}>
                     {isCur && playing ? <span className="eq"><b /><b /><b /></span> : <PlayIcon size={14} />}
                   </button>
@@ -307,7 +300,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
             <Loading shape="concert" />
           ) : list && list.length ? (
             <div className="cdc15">
-              {list.map((c) => {
+              {list.filter(c=>c.kind!=='festival'&&!isFestivalName(c.name)).map((c) => {
                 const d = new Date(`${c.date}T00:00:00Z`);
                 const inner = (
                   <>
@@ -322,6 +315,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
                   ? <a className="cd" key={c.id} href={c.url} target="_blank" rel="noreferrer">{inner}</a>
                   : <div className="cd" key={c.id}>{inner}</div>;
               })}
+              {list.some(c=>c.kind==='festival'||isFestivalName(c.name))&&<section className="sec"><h2>{eventCopy(language).festivals}</h2><div className="stack">{list.filter(c=>c.kind==='festival'||isFestivalName(c.name)).map(event=><FestivalCard key={event.id} event={event}/>)}</div></section>}
             </div>
           ) : (
             <div className="row">

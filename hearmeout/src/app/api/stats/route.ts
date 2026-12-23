@@ -195,7 +195,7 @@ export async function GET(request: NextRequest) {
         .range(from, to),
       6
     ),
-    fetchCompleteRows<{ stars: number; is_private: boolean }>((f, t) => admin.from('ratings').select('stars, is_private').eq('user_id', targetUserId).order('id').range(f, t), 3),
+    fetchCompleteRows<{ stars: number; is_private: boolean; review_visibility?: unknown }>((f, t) => admin.from('ratings').select('stars, is_private, review_visibility').eq('user_id', targetUserId).order('id').range(f, t), 3),
     firstSeenFor(admin, targetUserId).catch(() => null),
     // "Recently played" is the latest plays whatever the period (on a
     // Monday the new week is still empty).
@@ -217,7 +217,7 @@ export async function GET(request: NextRequest) {
   const newArtistCount = [...artists].filter((k) => (firstSeen.get(k) ?? Infinity) >= range.start.getTime()).length;
 
   const flags = targetUserId === viewerId ? DEFAULT_PRIVACY : (await fetchPrivacy(admin, [targetUserId])).get(targetUserId) ?? DEFAULT_PRIVACY;
-  const ratingsList = ratingsResult.rows.filter(r => ratingVisibleTo(viewerId, targetUserId, r.is_private, flags));
+  const ratingsList = ratingsResult.rows.filter(r => ratingVisibleTo(viewerId, targetUserId, r.is_private, flags, r.review_visibility));
   const avgRating = ratingsList.length ? Math.round((ratingsList.reduce((s, r) => s + Number(r.stars), 0) / ratingsList.length) * 10) / 10 : 0;
 
   const peakHour = inRange.length ? hourCounts.indexOf(Math.max(...hourCounts)) : null;

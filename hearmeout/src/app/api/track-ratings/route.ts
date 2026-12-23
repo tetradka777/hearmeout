@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserId } from '@/lib/identity';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { trackRatingWrite } from '@/lib/securityInput';
+import { reviewRelationships, trackScoreVisible } from '@/lib/privacyBoundary';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 
 // Track ratings (migration 031). A track is "<album id>:<track number>".
@@ -27,13 +28,13 @@ export async function GET(request: NextRequest) {
   const admin = supabaseAdmin();
 
   const [{ data: rows, error }, { data: friendRows }] = await Promise.all([
-    admin.from('track_ratings').select('user_id, track_id, stars').eq('album_id', albumId).limit(5000),
+    admin.from('track_ratings').select('user_id, track_id, stars, is_public').eq('album_id', albumId).limit(5000),
     admin.from('friendships').select('friend_id').eq('user_id', userId),
   ]);
   if (error) return NextResponse.json({ ready: false, mine: {}, friends: {}, best: null } satisfies TrackRatingsResponse);
 
   const friendIds = new Set((friendRows || []).map((f) => f.friend_id as string));
-  const privacy = await fetchPrivacy(admin, [...friendIds]);
+  const [privacy, relations] = await Promise.all([fetchPrivacy(admin, [...friendIds]), reviewRelationships(admin,userId,[...friendIds])]);
   const mine: Record<number, number> = {};
   const sums = new Map<number, { s: number; n: number }>();
   const all = new Map<number, { s: number; n: number }>();
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     const a = all.get(n) || { s: 0, n: 0 };
     all.set(n, { s: a.s + stars, n: a.n + 1 });
     if (r.user_id === userId) mine[n] = stars;
-    else if (friendIds.has(r.user_id as string) && (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible) {
+    else if (!relations.failed && relations.mutual.has(String(r.user_id)) && trackScoreVisible(r.is_public,privacy.get(String(r.user_id)) ?? DEFAULT_PRIVACY)) {
       const f = sums.get(n) || { s: 0, n: 0 };
       sums.set(n, { s: f.s + stars, n: f.n + 1 });
     }
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
     return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });
   }
   const { error } = await admin.from('track_ratings').upsert(
-    { user_id: userId, album_id: albumId, track_id: trackId, track_title: title, stars, updated_at: new Date().toISOString() },
+    { user_id: userId, album_id: albumId, track_id: trackId, track_title: title, stars, is_public: true, updated_at: new Date().toISOString() },
     { onConflict: 'user_id,track_id' },
   );
   return error ? NextResponse.json({ error: 'request_failed' }, { status: 500 }) : NextResponse.json({ ok: true });

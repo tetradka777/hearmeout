@@ -1,4 +1,8 @@
 import { ProfileSoundtrack } from '@/components/ProfileSoundtrack';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { shelfReadAccess, shelfPage } from '@/lib/albumShelf';
+import { CoverArt } from '@/components/ui/CoverArt';
+import shelfStyles from '@/components/Shelf.module.css';
 /* eslint-disable @next/next/no-html-link-for-pages --
    This page lives outside AppProvider; links into the app ("/", "/?auth=…")
    must be full page loads so the app shell boots fresh (RegisterModal reads
@@ -75,6 +79,12 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const first = profile.name.split(' ')[0];
   const bareHandle = profile.handle.replace(/^@/, '');
   const isSelf = viewerId === profile.id;
+  // Public profile has always been its anonymous teaser; display a shelf only
+  // after a fresh open-profile/blocked-pair check, never in link metadata.
+  const shelf = !profile.locked ? await (async () => {
+    try { const db = supabaseAdmin(); return await shelfReadAccess(db, viewerId, profile.id) ? await shelfPage(db, profile.id) : null; }
+    catch { return null; }
+  })() : null;
   const avg = profile.stats.avg ? fmt1(profile.stats.avg, lang) : '—';
   // "Add" goes through the invite page, which already handles every state
   // (signed out → sign up with the request queued, pending, friends…).
@@ -154,6 +164,14 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           </>
         )}
 
+        {!!shelf?.items.length && <section className={shelfStyles.section} aria-label={t('shelf.title')}>
+          <div className={shelfStyles.head}><div><h2>{t('shelf.title')}</h2><p>{t('shelf.count', { n:shelf.total })}</p></div></div>
+          <div className={shelfStyles.grid}>{shelf.items.slice(0,12).map(item => <article className={shelfStyles.record} key={item.albumId}>
+            <div className={shelfStyles.recordLink}><CoverArt url={item.cover ?? undefined} fallbackLetter={item.title[0] || '?'} className={shelfStyles.cover} px={180} /><b className={shelfStyles.recordTitle}>{item.title}</b><small className={shelfStyles.artist}>{item.artist}</small></div>
+            <div className={shelfStyles.recordFoot}><span>{t(item.format === 'vinyl' ? 'shelf.vinyl' : item.format === 'cd' ? 'shelf.cd' : item.format === 'cassette' ? 'shelf.cassette' : 'shelf.other')}</span></div>
+          </article>)}</div>
+          {shelf.total > 12 && <a className="btn ghost" href="/">{t('invite.openApp')}</a>}
+        </section>}
         <div className="sec">
           <p className="eyebrow muted">{t('pub.ogEyebrow')}</p>
           <div className="og tile t-ink glow">

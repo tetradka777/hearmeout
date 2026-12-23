@@ -17,11 +17,11 @@ test('only legal decimal rating numbers are accepted; no string coercion',()=>{
   for(const n of [undefined,null,0,'4.5',false,NaN,Infinity,4.55,5.1]) assert.equal(validRatingValue(n),false);
   for(const n of [.1,2.1,4.6,5]) assert.equal(validRatingValue(n),true);
 });
-test('album rating requires explicit privacy; arbitrary fields are not forwarded',()=>{
-  const body={albumId:'ok-computer',stars:4.6,review:' hello ',tags:[],isPrivate:true,user_id:'forged'};
-  assert.deepEqual(albumRatingWrite(body),{albumId:'ok-computer',stars:4.6,review:'hello',tags:[],isPrivate:true});
-  assert.equal(albumRatingWrite({...body,isPrivate:undefined}),null);
-  assert.equal(albumRatingWrite({...body,isPrivate:'true'}),null);
+test('album rating has public score, explicit review audience, and no arbitrary fields',()=>{
+  const body={albumId:'ok-computer',stars:4.6,review:' hello ',tags:[],reviewVisibility:'friends',user_id:'forged'};
+  assert.deepEqual(albumRatingWrite(body),{albumId:'ok-computer',stars:4.6,review:'hello',tags:[],reviewVisibility:'friends',publishLegacy:false});
+  assert.equal(albumRatingWrite({...body,reviewVisibility:undefined}),null);
+  assert.equal(albumRatingWrite({...body,isPrivate:true}),null);
   assert.equal(albumRatingWrite({...body,albumId:'a'.repeat(65)}),null);
 });
 test('track mutation requires explicit null to remove, strict number and untruncated id',()=>{

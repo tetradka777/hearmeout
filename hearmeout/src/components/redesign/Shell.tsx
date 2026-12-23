@@ -1,12 +1,12 @@
 'use client';
 import { Initial } from '../ui/Initial';
 
-import { useLayoutEffect, useState, useCallback, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useRef, type MouseEvent, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { userAvatarStyle } from '@/lib/format';
 import type { ScreenName } from '@/lib/types';
 import type { TranslationKey } from '@/lib/i18n';
-import { ConcertRequest, CreateSheet } from './CreateSheet';
+import { CreateSheet } from './CreateSheet';
 import { HomeIcon, CompassSearchIcon } from '../ui/Icons';
 import { GroupsIcon } from './icons';
 import { ProfileSlots } from './ProfileMast';
@@ -20,14 +20,14 @@ import { tapFeedback } from '@/lib/tapFeedback';
 import { warmScreen } from '../screenModules';
 
 const destinations: { screen: ScreenName; label: TranslationKey; icon?: ReactNode; details: ScreenName[] }[] = [
-  { screen: 'catalog', label: 'nav.home', icon: <HomeIcon />, details: ['concerts', 'notifications'] },
+  { screen: 'catalog', label: 'nav.home', icon: <HomeIcon />, details: ['concerts', 'concertAdd', 'festival', 'notifications'] },
   { screen: 'groups', label: 'nav.social', icon: <GroupsIcon />, details: ['match', 'friend', 'group', 'fanclub', 'swap'] },
   { screen: 'discover', label: 'discover.searchAria', icon: <CompassSearchIcon />, details: ['artist'] },
-  { screen: 'profile', label: 'nav.profile', details: ['settings', 'editProfile', 'profileSettings', 'diary', 'later', 'stats'] },
+  { screen: 'profile', label: 'nav.profile', details: ['settings', 'editProfile', 'profileSettings', 'stats'] },
 ];
 const titles: Partial<Record<ScreenName, TranslationKey>> = {
   notifications: 'notify.title', settings: 'settings.title', editProfile: 'profile.editBtn', profileSettings: 'sound.profileSettings',
-  history: 'history.title', diary: 'diary.title', swap: 'swap.title', later: 'nav.later',
+  history: 'history.title', swap: 'swap.title',
   concerts: 'concerts.title', stats: 'nav.stats', match: 'nav.match',
 };
 
@@ -52,8 +52,6 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const [wideSlot, setWideSlot] = useState<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState<ScreenName | null>(null);
-  const [concert, setConcert] = useState(false);
-  const consumed = useCallback(() => setConcert(false), []);
   const club = screen === 'artist' && state.viewingFanClub && state.viewingFanClub.id === state.currentArtist?.id;
   const destination = destinations.find(item => club ? item.screen === 'groups' : item.screen === screen || item.details.includes(screen));
   const root = destination?.screen === screen;
@@ -63,9 +61,8 @@ export function RedesignShell({ children }: { children: ReactNode }) {
   const add = canCreate && <button className="add65" aria-label={t('nav.create')} aria-haspopup="dialog" onClick={() => setCreating(screen)}>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path stroke="currentColor" strokeLinecap="round" strokeWidth="2.6" d="M4 12h16M12 4v16" /></svg>
   </button>;
-  const immersive = screen === 'recap' || screen === 'albumRating' || state.justRegistered;
+  const immersive = screen === 'recap' || screen === 'albumRating' || screen === 'concertAdd' || screen === 'festival' || state.justRegistered;
   const fallback: Partial<Record<ScreenName, ScreenName>> = {
-    diary: state.diaryUserId && state.diaryUserId !== me?.id ? 'friend' : 'profile',
     swap: 'match', artist: club ? 'groups' : 'catalog', concerts: 'catalog',
     history: state.historyOrigin === 'rate' ? 'rate' : state.historyOrigin === 'profile' ? 'profile' : 'catalog',
   };
@@ -166,13 +163,11 @@ export function RedesignShell({ children }: { children: ReactNode }) {
         {title && <span className="title65">{t(title)}</span>}
         <div className="topr" ref={screen === 'rate' ? setAlbumShareSlot : undefined}>{screen !== 'rate' && <TopButtons />}</div>
       </header>}
-      {creating && canCreate && <CreateSheet close={() => setCreating(null)} concert={() => { setConcert(true); showScreen('catalog'); }} />}
+      {creating && canCreate && <CreateSheet close={() => setCreating(null)} concert={() => showScreen('concertAdd')} />}
       </>}
 
       <main id="main" tabIndex={-1}>
-        <ConcertRequest.Provider value={concert && screen === 'catalog' ? consumed : null}>
           <ProfileSlots.Provider value={[mobileSlot, wideSlot].filter((slot): slot is HTMLDivElement => !!slot)}><AlbumShareSlot.Provider value={albumShareSlot}>{children}</AlbumShareSlot.Provider></ProfileSlots.Provider>
-        </ConcertRequest.Provider>
       </main>
       </div>
 

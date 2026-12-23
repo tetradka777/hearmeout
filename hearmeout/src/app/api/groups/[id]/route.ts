@@ -7,7 +7,7 @@ import { computeMonthAwards, scoutAward, stuckAward, timeTravelerAward, type Awa
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 import { fetchAllRows } from '@/lib/supabasePaginate';
 import { invalidateGroupDetail } from '@/lib/groupDetailCache';
-import { visibleGroupRatings } from '@/lib/privacyBoundary';
+import { canReadReview, reviewRelationships, visibleGroupRatings } from '@/lib/privacyBoundary';
 import { readGroupCovers, validGroupCover } from '@/lib/groupCover';
 import type { ApiUser, GroupAward, GroupDetail, GroupLeaderboardPeriod, GroupMemberStats, GroupPastAwards, GroupRecord, GroupTastePair, GroupTopAlbum, GroupVoteCandidate } from '@/lib/types';
 
@@ -57,22 +57,22 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const all = <T,>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) =>
     fetchAllRows(build).then((r) => ({ data: r.rows }));
   const [{ data: ratingsRows }, { data: eventsRows }, { data: allRatingsRows }, { data: monthRatingsRows }, { data: pastEventsRows }, { data: pastRatingsRows }] = await Promise.all([
-    admin.from('ratings').select('user_id, album_id, stars, review, created_at, is_private').in('user_id', memberIds).order('created_at', { ascending: false }).limit(60),
+    admin.from('ratings').select('user_id, album_id, stars, review, created_at, is_private, review_visibility').in('user_id', memberIds).order('created_at', { ascending: false }).limit(60),
     all((f, t) => admin.from('listening_events').select('user_id, played_at, duration_ms, genre, track_id, track_title, artist, album_id, release_year').in('user_id', memberIds).gte('played_at', monthAgo).order('id').range(f, t)),
     // Full rating history per member (not just the last 60 across the whole
     // group) — needed for a real longest-streak count, which the capped
     // activity-feed query above isn't enough data for.
-    all((f, t) => admin.from('ratings').select('user_id, created_at, is_private').in('user_id', memberIds).order('created_at', { ascending: true }).order('id').range(f, t)),
+    all((f, t) => admin.from('ratings').select('user_id, created_at, is_private, review_visibility').in('user_id', memberIds).order('created_at', { ascending: true }).order('id').range(f, t)),
     // Scoped to the current calendar month — member records, the Members
     // cards' figures, "Top albums in this group" and the vote candidates
     // all need a real per-member/per-album picture of this month
     // specifically, which the 60-row activity feed can't guarantee for an
     // active group.
-    all((f, t) => admin.from('ratings').select('user_id, album_id, stars, created_at, is_private').in('user_id', memberIds).gte('created_at', monthStart).order('id').range(f, t)),
+    all((f, t) => admin.from('ratings').select('user_id, album_id, stars, created_at, is_private, review_visibility').in('user_id', memberIds).gte('created_at', monthStart).order('id').range(f, t)),
     // Past-months awards: listening_events/ratings for the lookback window,
     // bucketed by calendar month in JS below.
     all((f, t) => admin.from('listening_events').select('user_id, played_at, duration_ms, genre, track_id, track_title, artist, album_id, release_year').in('user_id', memberIds).gte('played_at', pastWindowStart).lt('played_at', monthStart).order('id').range(f, t)),
-    all((f, t) => admin.from('ratings').select('user_id, stars, created_at, is_private').in('user_id', memberIds).gte('created_at', pastWindowStart).lt('created_at', monthStart).order('id').range(f, t)),
+    all((f, t) => admin.from('ratings').select('user_id, stars, created_at, is_private, review_visibility').in('user_id', memberIds).gte('created_at', pastWindowStart).lt('created_at', monthStart).order('id').range(f, t)),
   ]);
 
   // Per-person score figures (activity, member average, harshest critic,
@@ -81,24 +81,27 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   // Album averages for the whole group stay anonymous aggregates.
   const privacy = await fetchPrivacy(admin, memberIds);
   const hiddenScores = new Set(memberIds.filter((id) => id !== userId && !(privacy.get(id) ?? DEFAULT_PRIVACY).ratingsVisible));
-  const personal = <T extends { user_id: unknown; is_private?: unknown }>(rows: T[] | null) =>
-    visibleGroupRatings(rows || [], hiddenScores);
+  const relations = await reviewRelationships(admin,userId,memberIds);
+  const personal = <T extends { user_id: unknown; is_private?: unknown; review_visibility?: unknown }>(rows: T[] | null) =>
+    visibleGroupRatings(rows || [], hiddenScores).filter(r=>r.user_id===userId || (!relations.failed && !relations.blocked.has(String(r.user_id))));
 
   // Activity feed: recent ratings by any member, album title/artist resolved
   // client-side (same convention as everywhere else — ratings.album_id has
   // no FK to the catalog, so the client already knows how to look it up).
   // "Keep private" ratings never show up in a group's shared activity feed.
-  const activity = personal(ratingsRows).slice(0, 20).map((r) => ({
-    type: (r.review ? 'review' : 'rating') as 'review' | 'rating',
+  const activity = personal(ratingsRows).slice(0, 20).map((r) => {
+    const review = canReadReview(r,String(r.user_id),userId,privacy.get(String(r.user_id)) ?? DEFAULT_PRIVACY,relations) ? r.review : null;
+    return ({
+    type: (review ? 'review' : 'rating') as 'review' | 'rating',
     user: userById.get(r.user_id as string) || { id: r.user_id as string, name: '?', handle: '', avatarUrl: null },
     albumId: r.album_id as string,
     albumTitle: '',
     albumArtist: '',
     cover: null,
     stars: Number(r.stars),
-    review: r.review as string | null,
+    review: review as string | null,
     createdAt: r.created_at as string,
-  }));
+  }); });
 
   // Leaderboard ("Who listened most"): hours listened in the selected
   // period, per member — re-ranks when the period chip changes (spec 7.10).

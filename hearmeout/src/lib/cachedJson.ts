@@ -10,6 +10,7 @@ const OWNER_KEY = 'hmo-json-owner';
 type Entry = { at: number; data: unknown; bytes: number; expires: number };
 type ReadOptions = { timeoutMs?: number; force?: boolean; sensitive?: boolean; maxAgeMs?: number };
 const isDiaryUrl = (url: string) => /^\/api\/diary(?:\?|$)/.test(url);
+const isAudienceSensitive = (url: string) => /^\/api\/(?:users|shelf|reviews|feed|recap|groups|match|social)(?:[/?]|$)/.test(url) || /^\/api\/(?:albums|artist)\/[^/?]+\/(?:reviews|friends)(?:[/?]|$)/.test(url);
 
 const mem = new Map<string, Entry>();
 // Budget retained responses, independently of freshness. The live identity
@@ -70,9 +71,9 @@ export function storeJson(url: string, data: unknown): void {
   drop(url);
   const at = Date.now();
   const identity = url === '/api/me';
-  const personal = /^\/api\/(users|stats|recap|diary|loved|later|reviews|rate-queue|friends|notifications|recommendations|album-swaps|concert-attendance|groups|feed|match|social|ratings)(?:[/?]|$)/.test(url);
+  const personal = /^\/api\/(users|stats|recap|diary|shelf|loved|later|reviews|rate-queue|friends|notifications|recommendations|album-swaps|concert-attendance|groups|feed|match|social|ratings)(?:[/?]|$)/.test(url);
   const size = identity ? 0 : 2 * (url.length + (JSON.stringify(data)?.length ?? 0));
-  const expires = identity ? Infinity : at + (personal ? 5 * 60_000 : 3 * 3600_000);
+  const expires = identity ? Infinity : at + (personal || isAudienceSensitive(url) ? 5 * 60_000 : 3 * 3600_000);
   if (size <= MAX_BYTES) {
     mem.set(url, { at, data, bytes: size, expires });
     bytes += size;
@@ -85,13 +86,19 @@ export function storeJson(url: string, data: unknown): void {
 
 // Forget answers whose URL starts with this (after a change on the server).
 export function invalidateJson(prefix: string): void {
-  for (const [url, entry] of mem) {
+  const keys = new Set([...mem.keys(), ...inflight.keys(), ...listeners.keys()]);
+  for (const url of keys) {
     if (!url.startsWith(prefix)) continue;
-    if (url.startsWith('/api/users/') || isDiaryUrl(url) || url.startsWith('/api/recap')) drop(url);
-    else entry.at = 0;
+    cancel(url); // A request started before a visibility change cannot restore old content.
+    if (isAudienceSensitive(url) || isDiaryUrl(url)) {
+      drop(url);
+      listeners.get(url)?.forEach(fn => fn(null));
+      if (listeners.get(url)?.size) void cachedJson(url, { force: true, sensitive: true });
+    } else {
+      const entry = mem.get(url);
+      if (entry) entry.at = 0;
+    }
   }
-  // Reads started before a mutation must not restore stale results.
-  for (const url of inflight.keys()) if (url.startsWith(prefix)) cancel(url);
 }
 
 function evictDenied(url: string): void {

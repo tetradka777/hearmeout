@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
+import { ratingVisibleTo, reviewRelationships } from '@/lib/privacyBoundary';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 
 // Your friends' scores for one album ("Friends who rated", "your circle"
@@ -16,12 +17,13 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
   const friendIds = (fr || []).map((r) => r.friend_id as string);
   if (!friendIds.length) return NextResponse.json({ ratings: [] });
   const [{ data, error }, privacy] = await Promise.all([
-    admin.from('ratings').select('user_id, stars, is_private').eq('album_id', id).in('user_id', friendIds),
+    admin.from('ratings').select('user_id, stars, is_private, review_visibility').eq('album_id', id).in('user_id', friendIds),
     fetchPrivacy(admin, friendIds),
   ]);
   if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
+  const relations = await reviewRelationships(admin,userId,friendIds);
   const ratings = (data || [])
-    .filter((r) => !r.is_private && (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible)
+    .filter((r) => !relations.failed && relations.mutual.has(String(r.user_id)) && ratingVisibleTo(userId,String(r.user_id),r.is_private,privacy.get(String(r.user_id)) ?? DEFAULT_PRIVACY,r.review_visibility))
     .map((r) => ({ userId: r.user_id as string, stars: Number(r.stars) }));
   return NextResponse.json({ ratings });
 }

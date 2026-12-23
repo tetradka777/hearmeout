@@ -11,7 +11,6 @@ import { loadRateScreen, loadMatchScreen, loadGroupsScreen, loadDiscoverScreen, 
 const RateScreen = dynamic(loadRateScreen);
 // The welcome tour is shown once per account: its own chunk too.
 const OnboardingScreen = dynamic(() => import('./OnboardingScreen').then((m) => m.OnboardingScreen));
-import { LaterReminderHost } from './LaterReminder';
 import { markNav } from '@/lib/navQuiet';
 import { ScrollMemory } from '@/lib/scrollMemory';
 import { ScreenLoading } from './ui/Loading';
@@ -30,8 +29,8 @@ const loadGroupScreen = () => import('./screens/GroupScreen').then((m) => m.Grou
 const loadSettingsScreen = () => import('./screens/SettingsScreen').then((m) => m.SettingsScreen);
 const loadStatesScreen = () => import('./screens/StatesScreen').then((m) => m.StatesScreen);
 const loadConcertsScreen = () => import('./screens/ConcertsScreen').then((m) => m.ConcertsScreen);
-const loadLaterScreen = () => import('./screens/LaterScreen').then((m) => m.LaterScreen);
-const loadDiaryScreen = () => import('./screens/DiaryScreen').then((m) => m.DiaryScreen);
+const loadConcertAddScreen = () => import('./screens/ConcertAddScreen').then((m) => m.ConcertAddScreen);
+const loadFestivalScreen = () => import('./screens/ConcertAddScreen').then((m) => m.FestivalScreen);
 const loadAlbumSwapScreen = () => import('./screens/AlbumSwapScreen').then((m) => m.AlbumSwapScreen);
 const HistoryScreen = dynamic(loadHistoryScreen);
 const RecapScreen = dynamic(loadRecapScreen);
@@ -48,9 +47,9 @@ const ProfileSettingsScreen = dynamic(() => import("./screens/ProfileSettingsScr
 const NotificationsScreen = dynamic<{ device: Device }>(() => import("./screens/NotificationsScreen").then(m => m.NotificationsScreen));
 const SettingsScreen = dynamic(loadSettingsScreen);
 const StatesScreen = dynamic(loadStatesScreen);
-const LaterScreen = dynamic(loadLaterScreen);
+const ConcertAddScreen = dynamic(loadConcertAddScreen);
 const ConcertsScreen = dynamic(loadConcertsScreen);
-const DiaryScreen = dynamic(loadDiaryScreen);
+const FestivalScreen = dynamic(loadFestivalScreen);
 const AlbumSwapScreen = dynamic(loadAlbumSwapScreen);
 
 // Every screen mounts the first time it is opened and stays mounted after
@@ -75,8 +74,8 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'settings', Component: SettingsScreen },
   { name: 'notifications', Component: NotificationsScreen },
   ...(process.env.NODE_ENV === 'development' ? [{ name: 'states' as const, Component: StatesScreen }] : []),
-  { name: 'later', Component: LaterScreen },
-  { name: 'diary', Component: DiaryScreen },
+  { name: 'concertAdd', Component: ConcertAddScreen },
+  { name: 'festival', Component: FestivalScreen },
   { name: 'swap', Component: AlbumSwapScreen },
 ];
 
@@ -106,7 +105,7 @@ export function AppShell() {
   const pageKey = state.justRegistered ? 'onboarding'
     : (state.activeScreen === 'rate' || state.activeScreen === 'albumRating') ? `${state.activeScreen}:${state.currentAlbumId ?? ''}`
     : state.activeScreen === 'friend' ? `friend:${state.viewingUserId ?? ''}`
-    : state.activeScreen === 'diary' ? `diary:${state.diaryUserId}:${state.diaryAlbumId}`
+    : state.activeScreen === 'festival' ? `festival:${state.viewingFestival ?? ''}`
     : state.activeScreen === 'swap' ? `swap:${state.swapFriendId}:${state.currentSwapId}`
     : state.activeScreen === 'group' ? `group:${state.viewingGroupId ?? ''}`
     : state.activeScreen === 'concerts' ? `concerts:${state.viewingConcerts?.name ?? ''}`
@@ -118,7 +117,6 @@ export function AppShell() {
       {/* Onboarding is a page in the main column (vOnboarding), shown in
           place of the active screen while the welcome tour is open. */}
       {state.justRegistered && <OnboardingScreen />}
-      <LaterReminderHost />
       {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>{t('app.offlineLoaded')}</span></div>}
       {SCREENS.map(({ name, Component }) => (
         <div key={name} className="shell59screen" hidden={renderedScreen !== name || state.justRegistered}>
@@ -127,7 +125,7 @@ export function AppShell() {
               background) froze the whole app until it did. */}
           {(visited.has(name) || renderedScreen === name) && (
             <Suspense fallback={<ScreenLoading screen={name} />}>
-              <Component key={name === 'rate' ? state.currentAlbumId : name === 'artist' ? state.currentArtist?.source + ':' + state.currentArtist?.id : name} device={state.view} />
+              <Component key={name === 'rate' ? state.currentAlbumId : name === 'artist' ? state.currentArtist?.source + ':' + state.currentArtist?.id : name === 'festival' ? state.viewingFestival : name} device={state.view} />
             </Suspense>
           )}
         </div>

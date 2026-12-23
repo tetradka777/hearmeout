@@ -173,7 +173,7 @@ type Filter = keyof typeof filters;
 
 function Discovery() {
   const { t, me } = useApp();
-  const recent = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0');
+  const recent = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0', {sensitive:true});
   const picks = (recent.data?.reviews ?? []).filter(r => r.review?.trim()).slice(0, 3);
   const loaded = useAlbums(picks.map(r => r.albumId));
   const readable = picks.filter(r => loaded.some(a => a.id === r.albumId));

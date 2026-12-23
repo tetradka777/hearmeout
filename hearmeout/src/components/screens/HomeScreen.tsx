@@ -1,7 +1,5 @@
 'use client';
 import { Loading } from '../ui/Loading';
-import { useContext } from 'react';
-import { ConcertRequest } from '../redesign/CreateSheet';
 import dynamic from 'next/dynamic';
 import { Ticker } from '../redesign/Ticker';
 import { tapFeedback } from '@/lib/tapFeedback';
@@ -426,7 +424,7 @@ function QueueAction() {
 
 function HomeReviews() {
   const { t, feed } = useApp();
-  const response = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0');
+  const response = useCachedJson<{ reviews: Parameters<typeof ReviewCard>[0][] }>('/api/reviews/recent?from=0', {sensitive:true});
   // Use only reviews already visible in the viewer's feed. Public results are
   // a separate sample and cannot establish a friendship.
   const fallback = useCachedJson<FeedResponse>(feed ? null : '/api/feed?tz=' + new Date().getTimezoneOffset(), { sensitive: true });
@@ -478,14 +476,6 @@ export function HomeScreen({ device }: { device: Device }) {
   const tabsRef = useTabRail<HTMLElement>(section, !!me && state.activeScreen === 'catalog');
   const sectionScroll = useRef(new Map<HomeSection, number>());
   const changingSection = useRef(false);
-  const concertRequest = useContext(ConcertRequest);
-  useLayoutEffect(() => {
-    if (concertRequest && section !== 'concerts') {
-      sectionScroll.current.set(section, window.scrollY);
-      const frame = requestAnimationFrame(() => setSection('concerts'));
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [concertRequest, section]);
   useLayoutEffect(() => {
     if (!changingSection.current) return;
     changingSection.current = false;

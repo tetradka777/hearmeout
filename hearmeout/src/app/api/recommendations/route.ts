@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getCurrentUserId } from '@/lib/identity';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { fetchAllRows } from '@/lib/supabasePaginate';
+import { ratingVisibleTo } from '@/lib/privacyBoundary';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 import type { ApiUser } from '@/lib/types';
 
@@ -43,13 +44,13 @@ async function build(userId: string): Promise<Recommendation[]> {
   if (!friends.length) return [];
   const ids = friends.map((f) => f.id);
   const [{ rows: loved }, privacy] = await Promise.all([
-    fetchAllRows<{ user_id: string; album_id: string; stars: number; is_private: boolean | null }>((f, t) => admin.from('ratings').select('user_id, album_id, stars, is_private').in('user_id', ids).gte('stars', LOVED).order('id').range(f, t), 20000, 4),
+    fetchAllRows<{ user_id: string; album_id: string; stars: number; is_private: boolean | null; review_visibility?: unknown }>((f, t) => admin.from('ratings').select('user_id, album_id, stars, is_private, review_visibility').in('user_id', ids).gte('stars', LOVED).order('id').range(f, t), 20000, 4),
     fetchPrivacy(admin, ids),
   ]);
   const rated = new Set((mine || []).map((r) => r.album_id as string));
   const byAlbum = new Map<string, { sum: number; fans: Set<string> }>();
   for (const r of loved || []) {
-    if (r.is_private || rated.has(r.album_id) || !(privacy.get(r.user_id) ?? DEFAULT_PRIVACY).ratingsVisible) continue;
+    if (rated.has(r.album_id) || !ratingVisibleTo(userId,r.user_id,r.is_private,privacy.get(r.user_id)??DEFAULT_PRIVACY,r.review_visibility)) continue;
     const cur = byAlbum.get(r.album_id) || { sum: 0, fans: new Set<string>() };
     cur.sum += Number(r.stars);
     cur.fans.add(r.user_id);

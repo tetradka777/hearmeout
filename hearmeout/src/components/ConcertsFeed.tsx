@@ -8,6 +8,9 @@ import { SETTINGS_SECTION_EVENT } from '@/lib/uiEvents';
 import { useApp } from '@/lib/AppContext';
 import { toLocale, regionDisplayName } from '@/lib/i18n';
 import type { Concert } from '@/lib/concerts';
+import { isFestivalName } from '@/lib/musicEvents';
+import { eventCopy } from '@/lib/eventCopy';
+import styles from './screens/ConcertAddScreen.module.css';
 import type { ConcertFeedItem } from '@/app/api/concerts/route';
 
 // Discover → "Concerts": your most-listened artists first, then the most
@@ -35,11 +38,13 @@ export function ConcertsFeed({ showEmpty = false }: { showEmpty?: boolean } = {}
   ) : null;
   const groups: ['yours' | 'popular', string][] = [['yours', t(showEmpty ? 'concerts.forYou' : 'concerts.yours')], ['popular', t('concerts.popular')]];
 
-  const firstGroup = data.items.some(item => item.group === 'yours') ? 'yours' : 'popular';
+  const concerts=data.items.filter(item=>item.kind!=='festival'&&!isFestivalName(item.name));
+  const festivals=[...new Map(data.items.filter(item=>item.kind==='festival'||isFestivalName(item.name)).map(item=>[item.id,item])).values()];
+  const firstGroup = concerts.some(item => item.group === 'yours') ? 'yours' : 'popular';
   return (
     <>
       {groups.map(([g, label]) => {
-        const rows = data.items.filter((c) => c.group === g);
+        const rows = concerts.filter((c) => c.group === g);
         if (!rows.length) return null;
         return (
           <Shelf
@@ -53,6 +58,7 @@ export function ConcertsFeed({ showEmpty = false }: { showEmpty?: boolean } = {}
           </Shelf>
         );
       })}
+      {!!festivals.length&&<Shelf title={eventCopy(language).festivals} right={concerts.length?null:location}>{festivals.slice(0,20).map(event=><FestivalCard key={event.id} event={event}/>)}</Shelf>}
     </>
   );
 }
@@ -85,4 +91,17 @@ function ConcertCard({ artist, id, known, count, next }: { artist: string; id: s
       </button>
     </DarkCard>
   );
+}
+
+export function FestivalCard({event}:{event:Concert}){
+  const {language,openFestival}=useApp();
+  const copy=eventCopy(language);
+  const date=new Date(event.date+'T00:00:00Z').toLocaleDateString(toLocale(language),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  const where=[event.city,event.country?regionDisplayName(event.country,language):null].filter(Boolean).join(', ')||event.venue;
+  return <button type="button" className={styles.festivalCard} onClick={()=>openFestival(event.id)}>
+    {event.image&&<span className={styles.cover} style={{backgroundImage:'url('+JSON.stringify(event.image)+')'}}/>}
+    <span className={styles.festivalLabel}>{copy.festival}</span>
+    <span className={styles.festivalName}>{event.name}</span>
+    <span className={styles.festivalMeta}>{date}{where?' · '+where:''}</span>
+  </button>;
 }

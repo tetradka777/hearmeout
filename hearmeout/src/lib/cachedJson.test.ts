@@ -168,3 +168,16 @@ test('catalog readers honor a longer freshness window without changing default o
   assert.deepEqual(await cachedJson('/api/catalog-age'),{version:2});
   invalidateJson('/api/catalog-age');assert.deepEqual(await cachedJson('/api/catalog-age',{maxAgeMs:900000}),{version:3});
 });
+
+test('friendship loss evicts private review, shelf, group and feed snapshots even during an older request',async t=>{
+  const urls=['/api/albums/a/reviews','/api/artist/a/reviews','/api/reviews/recent','/api/shelf?userId=friend','/api/groups/g','/api/feed?tz=0'];
+  setJsonCacheOwner('friend-visibility');t.after(()=>setJsonCacheOwner(null));
+  for(const url of urls)storeJson(url,{restricted:true});
+  const pending=pendingResponse();t.mock.method(globalThis,'fetch',()=>pending.promise);
+  const old=cachedJson(urls[0],{force:true,sensitive:true});
+  for(const prefix of ['/api/albums/a/reviews','/api/artist/a/reviews','/api/reviews','/api/shelf','/api/groups','/api/feed'])invalidateJson(prefix);
+  for(const url of urls)assert.equal(peekJson(url),null,url);
+  pending.resolve(Response.json({restricted:true}));
+  assert.equal(await old,null);
+  assert.equal(peekJson(urls[0]),null);
+});

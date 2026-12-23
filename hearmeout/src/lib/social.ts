@@ -48,15 +48,17 @@ export async function allowedTargets(admin: SupabaseClient, viewerId: string, ke
   const reviewTargets = parsed.flatMap(([, t]) => t.type === 'review' ? [t] : []);
   const ratingOwners = [...new Set(reviewTargets.map(t => t.ownerId))];
   const albumIds = [...new Set(reviewTargets.map(t => t.albumId))];
-  const [{ data: friendRows }, privacy, { data: memberRows }, ratings, blockedOut, blockedIn] = await Promise.all([
-    owners.length ? admin.from('friendships').select('friend_id').eq('user_id', viewerId).in('friend_id', owners) : Promise.resolve({ data: [] as { friend_id: string }[] }),
+  const [outgoing, privacy, { data: memberRows }, ratings, blockedOut, blockedIn, incoming] = await Promise.all([
+    owners.length ? admin.from('friendships').select('friend_id').eq('user_id', viewerId).in('friend_id', owners) : Promise.resolve({ data: [] as { friend_id: string }[], error: null }),
     owners.length ? fetchPrivacy(admin, owners) : Promise.resolve(new Map()),
     groups.length ? admin.from('group_members').select('group_id').eq('user_id', viewerId).in('group_id', groups) : Promise.resolve({ data: [] as { group_id: string }[] }),
-    ratingOwners.length ? admin.from('ratings').select('user_id,album_id,is_private,review').in('user_id', ratingOwners).in('album_id', albumIds) : Promise.resolve({ data: [], error: null }),
+    ratingOwners.length ? admin.from('ratings').select('user_id,album_id,is_private,review,review_visibility').in('user_id', ratingOwners).in('album_id', albumIds) : Promise.resolve({ data: [], error: null }),
     owners.length ? admin.from('user_blocks').select('blocked_id').eq('user_id', viewerId).in('blocked_id', owners) : Promise.resolve({ data: [], error: null }),
     owners.length ? admin.from('user_blocks').select('user_id').eq('blocked_id', viewerId).in('user_id', owners) : Promise.resolve({ data: [], error: null }),
+    owners.length ? admin.from('friendships').select('user_id').eq('friend_id',viewerId).in('user_id',owners) : Promise.resolve({data:[],error:null}),
   ]);
-  const friends = new Set((friendRows || []).map((r) => r.friend_id as string));
+  const friends = new Set((outgoing.data || []).map((r) => r.friend_id as string));
+  const mutual = new Set((incoming.data || []).map(r=>String(r.user_id)).filter(id=>friends.has(id)));
   const inGroups = new Set((memberRows || []).map((r) => r.group_id as string));
   const blocked = new Set([...(blockedOut.data || []).map(r => r.blocked_id), ...(blockedIn.data || []).map(r => r.user_id)]);
   const ratingByTarget = new Map((ratings.data || []).map(r => ['review:' + r.user_id + ':' + r.album_id, r]));
@@ -66,7 +68,7 @@ export async function allowedTargets(admin: SupabaseClient, viewerId: string, ke
     if (t.ownerId !== viewerId && (blockedOut.error || blockedIn.error || blocked.has(t.ownerId))) continue;
     const flags = privacy.get(t.ownerId) ?? DEFAULT_PRIVACY;
     if (t.type === 'review') {
-      if (!ratings.error && reviewTargetVisible(ratingByTarget.get(key), t.ownerId === viewerId, friends.has(t.ownerId), flags)) out.set(key, t);
+      if (!ratings.error && (t.ownerId === viewerId || (!outgoing.error && !incoming.error)) && reviewTargetVisible(ratingByTarget.get(key), t.ownerId === viewerId, mutual.has(t.ownerId), flags)) out.set(key, t);
       continue;
     }
     if (t.ownerId === viewerId || (friends.has(t.ownerId) && (t.type !== 'play' || flags.shareLive))) out.set(key, t);

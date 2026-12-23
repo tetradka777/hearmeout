@@ -4,7 +4,7 @@ import { useScopedState } from '@/lib/useScopedState';
 import { TrustCenter } from '../TrustCenter';
 import { ProfileSoundtrack } from '../ProfileSoundtrack';
 import { usePlayer } from '@/lib/PlayerContext';
-import { MusicDiaryCard } from '../MusicDiaryCard';
+import { ShelfView } from '../Shelf';
 import { Initial } from '../ui/Initial';
 
 import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
@@ -274,7 +274,7 @@ export function FriendScreen({ device: _device }: { device: Device }) {
         </div>
       </PairHero>
       {f.id !== me?.id && <ProfileSoundtrack key={f.id} userId={f.id} active={state.activeScreen === 'friend' && state.viewingUserId === f.id} occupied={previewPlaying} label={t('sound.soundtrack')} play={t('player.play')} pause={t('player.pause')} />}
-      {isFriend && <MusicDiaryCard userId={f.id} />}
+      <ShelfView key={f.id} ownerId={f.id} active={state.activeScreen === 'friend' && state.viewingUserId === f.id} />
 
       {/* What they play now (or last), over its blurred cover. */}
       {lp && (() => {

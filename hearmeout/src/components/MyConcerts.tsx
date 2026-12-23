@@ -1,29 +1,16 @@
 'use client';
 
-import { ConcertRequest } from './redesign/CreateSheet';
-import { useContext, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+
+import { useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
 import { CONCERT_ATTENDANCE_URL, type ConcertAttendance, type ConcertStatus } from '@/lib/concertAttendance';
 import { toLocale } from '@/lib/i18n';
 
 export function MyConcerts() {
-  const { t, me, language } = useApp();
+  const { t, me, language, showScreen } = useApp();
   const { data, failed, reload } = useCachedJson<ConcertAttendance[]>(me ? CONCERT_ATTENDANCE_URL : null, { sensitive: true });
   const [filter, setFilter] = useState<ConcertStatus>('going');
-  const requested = useContext(ConcertRequest);
-  const form = useRef<HTMLFormElement>(null);
-  const [formOpen, setFormOpen] = useState(!!requested);
-  useLayoutEffect(() => {
-    if (!requested) return;
-    if (!formOpen) {
-      const frame = requestAnimationFrame(() => setFormOpen(true));
-      return () => cancelAnimationFrame(frame);
-    }
-    form.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    form.current?.querySelector('input')?.focus({ preventScroll: true });
-    requested();
-  }, [requested, formOpen]);
   const [pending, setPending] = useState(false);
   const [failedSave, setFailedSave] = useState(false);
 
@@ -41,7 +28,7 @@ export function MyConcerts() {
       await reload();
       if (saved) {
         setFilter(saved.status);
-        setFormOpen(false);
+
       }
     } catch {
       setFailedSave(true);
@@ -50,17 +37,6 @@ export function MyConcerts() {
     }
   }
 
-  function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    void change('PUT', {
-      artist: String(fields.get('artist')),
-      venue: String(fields.get('venue')),
-      city: String(fields.get('city')),
-      show_date: String(fields.get('date')),
-      status: fields.get('status') === 'attended' ? 'attended' : 'going',
-    });
-  }
 
   const rows = (data ?? []).filter(entry => entry.status === filter).sort((a, b) =>
     filter === 'going' ? a.show_date.localeCompare(b.show_date) : b.show_date.localeCompare(a.show_date));
@@ -69,21 +45,8 @@ export function MyConcerts() {
   return <section className="concert53 sec">
     <div className="concert53head">
       <h2>{t('concertLog.title')}</h2>
-      <button className="btn ghost" aria-expanded={formOpen} disabled={pending} onClick={() => setFormOpen(!formOpen)}>
-        {t(formOpen ? 'diary.cancel' : 'concertLog.add')}
-      </button>
+      <button className="btn ghost" type="button" disabled={pending} onClick={()=>showScreen('concertAdd')}>{t('concertLog.add')}</button>
     </div>
-    {formOpen && <form ref={form} className="concert53form tile" onSubmit={add}>
-      <label>{t('concertLog.artist')}<input className="field" name="artist" required maxLength={120} /></label>
-      <label>{t('concertLog.date')}<input className="field" name="date" type="date" required min="1900-01-01" max="9999-12-31" /></label>
-      <label>{t('concertLog.city')}<input className="field" name="city" maxLength={120} /></label>
-      <label>{t('concertLog.venue')}<input className="field" name="venue" maxLength={120} /></label>
-      <label>{t('concertLog.status')}<select className="field" name="status" defaultValue={filter}>
-        <option value="going">{t('concertLog.going')}</option>
-        <option value="attended">{t('concertLog.attended')}</option>
-      </select></label>
-      <button className="btn" type="submit" disabled={pending}>{t('top4.save')}</button>
-    </form>}
     {failedSave && <p role="alert">{t('concertLog.saveError')}</p>}
     <div className="chips" role="group" aria-label={t('concertLog.status')}>
       {(['going', 'attended'] as const).map(status => <button key={status} className={'chip' + (filter === status ? ' on' : '')}

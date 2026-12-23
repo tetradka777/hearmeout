@@ -201,6 +201,7 @@ export type RatingRecord = {
   tags: string[];
   createdAt: string;
   isPrivate: boolean;
+  reviewVisibility?: 'public' | 'friends' | null;
   previousStars: number | null;
 };
 
@@ -224,6 +225,8 @@ export type ScreenName =
   | 'group'
   | 'fanclub'
   | 'concerts'
+  | 'concertAdd'
+  | 'festival'
   | 'discover'
   | 'settings'
   | 'states'

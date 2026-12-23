@@ -57,7 +57,7 @@ type AuthStatus = 'pending' | 'loading' | 'anonymous' | 'ready' | 'error';
 // history entry and URL, so the browser's own back/forward buttons work
 // everywhere on the site, not just on "content" pages.
 const ALL_SCREENS = new Set<ScreenName>([
-  'notifications', 'catalog', 'rate', 'albumRating', 'history', 'recap', 'profile', 'editProfile', 'profileSettings', 'artist', 'friend', 'match', 'stats', 'groups', 'group', 'fanclub', 'concerts', 'discover', 'settings', 'later', 'diary', 'swap',
+  'notifications', 'catalog', 'rate', 'albumRating', 'history', 'recap', 'profile', 'editProfile', 'profileSettings', 'artist', 'friend', 'match', 'stats', 'groups', 'group', 'fanclub', 'concerts', 'concertAdd', 'festival', 'discover', 'settings', 'swap',
 ]);
 
 // What's stored as `history.state` for one entry — enough to restore that
@@ -79,6 +79,7 @@ type ScreenSnapshot = {
   fanClubName?: string;
   concertsName?: string;
   concertsArtistId?: string;
+  festivalId?: string;
   recapViewUserId?: string;
   recapOrigin?: ScreenName;
   recapPeriod?: RecapPeriod;
@@ -101,6 +102,7 @@ function urlForSnapshot(snap: Omit<ScreenSnapshot, 'hmoDepth'>): string {
     case 'friend': return `/?screen=friend&id=${encodeURIComponent(snap.viewingUserId || '')}`;
     case 'group': return `/?screen=group&id=${encodeURIComponent(snap.viewingGroupId || '')}`;
     case 'fanclub': return `/?screen=fanclub&id=${encodeURIComponent(snap.fanClubId || '')}&name=${encodeURIComponent(snap.fanClubName || '')}`;
+    case 'festival': return `/?screen=festival&id=${encodeURIComponent(snap.festivalId || '')}`;
     case 'concerts': return `/?screen=concerts&name=${encodeURIComponent(snap.concertsName || '')}${snap.concertsArtistId ? `&id=${encodeURIComponent(snap.concertsArtistId)}` : ''}`;
     case 'recap': return `/?screen=recap&id=${encodeURIComponent(snap.recapViewUserId || '')}${snap.recapPeriod ? '&period=' + snap.recapPeriod : ''}`;
     case 'artist': return `/?screen=artist&id=${encodeURIComponent(snap.artistId || '')}&source=${snap.artistSource}&name=${encodeURIComponent(snap.artistName || '')}${snap.fanClubId ? '&tab=club' : ''}`;
@@ -147,6 +149,7 @@ type AppState = {
   viewingFanClub: { id: string; name: string } | null;
   // One artist's concerts page (from Discover → concerts).
   viewingConcerts: { name: string; id: string | null } | null;
+  viewingFestival: string | null;
   recapPeriod: RecapPeriod;
   recapSeasonKey: string | null;
   recapOffset: number;
@@ -213,6 +216,7 @@ type AppContextValue = {
   viewGroup: (id: string) => void;
   openFanClub: (id: string, name: string) => void;
   openConcerts: (name: string, id: string | null) => void;
+  openFestival: (eventId: string) => void;
   // `period` switches the recap to that period's latest window (the Home
   // and Stats recap tiles open the weekly recap, spec 6.12); omitted, the
   // screen keeps whatever period it was last on.
@@ -228,7 +232,7 @@ type AppContextValue = {
   setRatingValue: (v: number) => void;
   setRatingDraftText: (t: string) => void;
   retryRatings: () => void;
-  publishRating: (albumId: string, stars: number, review: string, tags?: string[], isPrivate?: boolean) => Promise<boolean>;
+  publishRating: (albumId: string, stars: number, review: string, tags?: string[], reviewVisibility?: 'public' | 'friends', publishLegacy?: boolean) => Promise<boolean>;
   ensureRecap: (userId: string, period: RecapPeriod, seasonKey?: string | null, offset?: number) => void;
   registerWithPassword: (name: string, password: string, choices: Confirmations) => Promise<void>;
   dismissOnboarding: (silent?: boolean) => void;
@@ -289,6 +293,7 @@ const initialState: AppState = {
   viewingGroupId: '',
   viewingFanClub: null,
   viewingConcerts: null,
+  viewingFestival: null,
   recapPeriod: 'week',
   recapSeasonKey: null,
   recapOffset: 0,
@@ -604,7 +609,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     void refreshMyRatings(() => active);
     load<{ items?: LovedItem[] }>('/api/loved', value => setLovedItems(value.items ?? []));
-    load<{ items?: LaterItem[] }>('/api/later', value => setLaterItems(value.items ?? []));
     load<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary', rows => {
       if (Array.isArray(rows)) setAlbumRatings(Object.fromEntries(rows.map(row => [row.album_id, { avg: Number(row.avg_stars), count: Number(row.ratings_count) }])));
     });
@@ -785,12 +789,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return true;
   }, [patch]);
 
-  const showScreen = useCallback((name: ScreenName) => {
-    patch({ activeScreen: name, navAction: 'push', ...(name === 'diary' || name === 'swap' ? { diaryAlbumId: '', diaryUserId: '', currentSwapId: '', swapFriendId: '' } : {}) });
+  const showScreen = useCallback((requested: ScreenName) => {
+    const name = requested === 'diary' || requested === 'later' ? 'profile' : requested;
+    patch({ activeScreen: name, navAction: 'push', ...(name === 'swap' ? { diaryAlbumId: '', diaryUserId: '', currentSwapId: '', swapFriendId: '' } : {}) });
     // Re-clicking the tab you're already on doesn't push a duplicate stop.
     const previous = stateRef.current;
-    const clearsEntity = (name === 'diary' && Boolean(previous.diaryAlbumId || previous.diaryUserId))
-      || (name === 'swap' && Boolean(previous.currentSwapId || previous.swapFriendId));
+    const clearsEntity = name === 'swap' && Boolean(previous.currentSwapId || previous.swapFriendId);
     if (previous.activeScreen !== name || clearsEntity) pushScreenHistory({ activeScreen: name });
   }, [patch]);
   // History doubles as both a top-level nav destination and a screen
@@ -839,10 +843,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     pushScreenHistory({ activeScreen: 'albumRating', currentAlbumId: id });
   }, [patch]);
 
-  const openDiary = useCallback((albumId = '', userId = '') => {
-    patch({ activeScreen: 'diary', diaryAlbumId: albumId, diaryUserId: userId, currentSwapId: '', swapFriendId: '', navAction: 'push' });
-    pushScreenHistory({ activeScreen: 'diary', diaryAlbumId: albumId, diaryUserId: userId });
-  }, [patch]);
+  const openDiary = useCallback(() => showScreen('profile'), [showScreen]);
 
   const openSwap = useCallback((friendId: string, swapId = '') => {
     patch({ activeScreen: 'swap', swapFriendId: friendId, currentSwapId: swapId, diaryAlbumId: '', diaryUserId: '', navAction: 'push' });
@@ -856,6 +857,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const openConcerts = useCallback((name: string, id: string | null) => {
     patch({ viewingConcerts: { name, id }, activeScreen: 'concerts', navAction: 'push' });
     pushScreenHistory({ activeScreen: 'concerts', concertsName: name, concertsArtistId: id ?? undefined });
+  }, [patch]);
+  const openFestival = useCallback((eventId: string) => {
+    if (!eventId || eventId.length > 200) return;
+    if (stateRef.current.activeScreen === 'festival' && stateRef.current.viewingFestival === eventId) return;
+    patch({ viewingFestival: eventId, activeScreen: 'festival', navAction: 'push' });
+    pushScreenHistory({ activeScreen: 'festival', festivalId: eventId });
   }, [patch]);
   const viewGroup = useCallback((id: string) => {
     patch({ viewingGroupId: id, activeScreen: 'group', navAction: 'push' });
@@ -943,8 +950,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (current()) unavailable(); });
   }, [me]);
 
-  // Publishing leaves navigation to the calling screen; API behavior is unchanged.
-  const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], isPrivate: boolean = false) => {
+  // Publishing leaves navigation to the calling screen. Score and review visibility are separate.
+  const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], reviewVisibility: 'public' | 'friends' = 'public', publishLegacy = false) => {
     const account = ownerVersion();
     if (ratingsStatus !== 'ready') return false;
     const isEditing = myRatings.some((r) => r.albumId === albumId);
@@ -952,7 +959,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ albumId, stars, review, tags, isPrivate }),
+      body: JSON.stringify({ albumId, stars, review, tags, reviewVisibility, publishLegacy }),
     }).catch(() => null);
     if (account !== ownerVersion()) return false;
     if (!res?.ok) {
@@ -960,21 +967,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (stateRef.current.activeScreen !== 'albumRating') showToast(t('toast.ratingSaveFailed'));
       return false;
     }
-    for (const prefix of ['/api/reviews/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
+    for (const prefix of ['/api/reviews/', '/api/albums/', '/api/artist/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
     await Promise.all([refreshMyRatings(), refreshAlbumRatings(), refreshMe()]);
     if (account !== ownerVersion()) return false;
     setReviewsVersion((v) => v + 1);
-    // Rating an album removes it from Listen later (spec 13.20 rule 2) —
-    // tracks stay, so this only ever matches the album-level entry.
-    const laterMatch = laterItems.find((i) => i.type === 'album' && i.albumId === albumId);
-    const removedFromLater = laterMatch ? await removeLaterItem(laterMatch.id).catch(() => false) : false;
-    if (removedFromLater) {
-      showToast(isPrivate ? t('toast.savedPrivatelyRemovedLater') : t('toast.publishedRemovedLater'));
-    } else {
-      showToast(isPrivate ? t('toast.savedPrivately') : isEditing ? t('toast.ratingUpdated') : t('toast.published'));
-    }
+    showToast(isEditing ? t('toast.ratingUpdated') : t('toast.published'));
     return true;
-  }, [ratingsStatus, myRatings, refreshMyRatings, refreshAlbumRatings, refreshMe, showToast, t, laterItems, removeLaterItem]);
+  }, [ratingsStatus, myRatings, refreshMyRatings, refreshAlbumRatings, refreshMe, showToast, t]);
 
   // Redesign fix (item 20): the sign-up modal already enforces name length
   // (2-24) and surfaces server errors — the profile screen's own inline
@@ -1082,6 +1081,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return !!res?.ok;
   }, []);
 
+  const refreshAudienceViews = useCallback(() => {
+    for (const prefix of ['/api/reviews','/api/albums/','/api/artist/','/api/shelf','/api/users/','/api/groups','/api/feed','/api/match','/api/recap','/api/social']) invalidateJson(prefix);
+    setFeed(null);
+    setReviewsVersion(v => v + 1);
+    recapVersion.current++;
+    requestedRecapKeys.current.clear();
+    setRecapCache({});
+    setRecapLocked({});
+    window.dispatchEvent(new Event('hmo:retry-feed'));
+  }, []);
   const addFriend = useCallback(async (handle: string) => {
     const res = await fetch('/api/friends', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) });
     const data = await res.json().catch(() => ({}));
@@ -1092,13 +1101,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (data.status === 'accepted') {
+      refreshAudienceViews();
       await refreshMe();
       showToast(t('toast.friendAdded'));
     } else {
       await refreshFriendRequests();
       showToast(t('toast.friendRequestSent'));
     }
-  }, [refreshMe, refreshFriendRequests, showToast, t]);
+  }, [refreshMe, refreshFriendRequests, showToast, t, refreshAudienceViews]);
 
   const respondToFriendRequest = useCallback(async (requestId: number, action: 'accept' | 'decline' | 'cancel') => {
     const res = await fetch('/api/friends/respond', {
@@ -1110,9 +1120,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast(t('toast.friendRequestFailed'));
       return;
     }
+    if (action === 'accept') refreshAudienceViews();
     await Promise.all([refreshFriendRequests(), action === 'accept' ? refreshMe() : Promise.resolve()]);
     showToast(action === 'accept' ? t('toast.friendAdded') : action === 'cancel' ? t('toast.friendRequestCancelled') : t('toast.friendRequestDeclined'));
-  }, [refreshFriendRequests, refreshMe, showToast, t]);
+  }, [refreshFriendRequests, refreshMe, showToast, t, refreshAudienceViews]);
 
   // Returns whether it worked so the caller can keep its confirm UI open on
   // failure; toasts either way.
@@ -1140,10 +1151,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const removeFriend = useCallback(async (friendId: string) => {
     const res = await fetch('/api/friends', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ friendId }) });
     if (!res.ok) { showToast(t('toast.friendRemoveFailed')); return false; }
+    refreshAudienceViews();
     await Promise.all([refreshMe(), refreshFriendRequests()]);
     showToast(t('toast.friendRemoved'));
     return true;
-  }, [refreshFriendRequests, refreshMe, showToast, t]);
+  }, [refreshFriendRequests, refreshMe, showToast, t, refreshAudienceViews]);
 
   const syncSpotify = useCallback(async () => {
     const res = await fetch('/api/sync', { method: 'POST' });
@@ -1383,6 +1395,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // data, and the very first entry (from before this app ever touched
       // history) only has that, not a ScreenSnapshot.
       if (!snap?.activeScreen) { setState((s) => ({ ...s, activeScreen: 'catalog', diaryAlbumId: '', diaryUserId: '', currentSwapId: '', swapFriendId: '', navAction: 'pop' })); return; }
+      if (snap.activeScreen === 'diary' || snap.activeScreen === 'later') {
+        replaceScreenHistory({ activeScreen: 'profile' });
+        setState(s => ({ ...s, activeScreen: 'profile', diaryAlbumId: '', diaryUserId: '', navAction: 'pop' }));
+        return;
+      }
       if (snap.activeScreen === 'fanclub' && snap.fanClubId) {
         replaceScreenHistory({ activeScreen: 'artist', artistId: snap.fanClubId, artistName: snap.fanClubName, artistSource: 'spotify', fanClubId: snap.fanClubId });
         openSpotifyArtist(snap.fanClubId, snap.fanClubName, true, true);
@@ -1396,14 +1413,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((s) => ({
         ...s,
         activeScreen: snap.activeScreen,
-        diaryAlbumId: snap.activeScreen === 'diary' ? snap.diaryAlbumId ?? '' : '',
-        diaryUserId: snap.activeScreen === 'diary' ? snap.diaryUserId ?? '' : '',
+        diaryAlbumId: '',
+        diaryUserId: '',
         currentSwapId: snap.activeScreen === 'swap' ? snap.currentSwapId ?? '' : '',
         swapFriendId: snap.activeScreen === 'swap' ? snap.swapFriendId ?? '' : '',
         currentAlbumId: snap.currentAlbumId ?? s.currentAlbumId,
         viewingUserId: snap.viewingUserId ?? s.viewingUserId,
         viewingGroupId: snap.viewingGroupId ?? s.viewingGroupId,
         viewingFanClub: snap.fanClubId ? { id: snap.fanClubId, name: snap.fanClubName || '' } : s.viewingFanClub,
+        viewingFestival: snap.activeScreen === 'festival' ? snap.festivalId ?? null : s.viewingFestival,
         viewingConcerts: snap.concertsName ? { name: snap.concertsName, id: snap.concertsArtistId ?? null } : s.viewingConcerts,
         recapViewUserId: snap.recapViewUserId ?? s.recapViewUserId,
         ...(snap.recapPeriod ? recapWindow(snap.recapPeriod) : {}),
@@ -1423,7 +1441,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // never actually triggers — check for the absence of *our* field.
     if (!(window.history.state as ScreenSnapshot | null)?.activeScreen) {
       const params = new URLSearchParams(window.location.search);
-      const screen = params.get('screen') as ScreenName | null;
+      const requested = params.get('screen') as ScreenName | null;
+      const screen = requested === 'diary' || requested === 'later' ? 'profile' : requested;
       if (screen && ALL_SCREENS.has(screen)) {
         const id = params.get('id') ?? undefined;
         // The id belongs to the linked screen only: every screen stays
@@ -1435,8 +1454,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           activeScreen: screen,
           hmoDepth: 0,
           currentAlbumId: only('rate') ?? only('albumRating'),
-          diaryAlbumId: screen === 'diary' ? params.get('album') ?? '' : '',
-          diaryUserId: screen === 'diary' ? params.get('user') ?? '' : '',
+          diaryAlbumId: '',
+          diaryUserId: '',
           currentSwapId: only('swap'),
           swapFriendId: screen === 'swap' ? params.get('friend') ?? '' : '',
           viewingUserId: only('friend'),
@@ -1445,6 +1464,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           fanClubName: screen === 'fanclub' ? params.get('name') ?? undefined : undefined,
           concertsName: screen === 'concerts' ? params.get('name') ?? undefined : undefined,
           concertsArtistId: only('concerts'),
+          festivalId: only('festival'),
           recapViewUserId: only('recap'),
           artistId: only('artist'),
           artistName: params.get('name') ?? undefined,
@@ -1456,7 +1476,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         // On the first effect the router can still be installing its history
         // wrappers. Keep its entry state so Back can restore without a reload.
-        window.history.replaceState({ ...window.history.state, ...snap }, '', window.location.href);
+        window.history.replaceState({ ...window.history.state, ...snap }, '', requested !== screen ? urlForSnapshot(snap) : window.location.href);
         restore(snap);
       } else {
         // No deep link — seed this very first entry with a real snapshot
@@ -1485,7 +1505,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const actions = useMemo(() => ({
     setFeed, toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater,
     showScreen, viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub,
-    openConcerts, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
+    openConcerts, openFestival, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
     setRecapPeriod, setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, retryRatings, publishRating,
     ensureRecap, registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout,
     logoutEverywhere, deleteAccount, updateProfileName, updateProfileHandle, updateAvatar, updateBanner,
@@ -1495,7 +1515,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     openSpotifyArtist, ensureLiveAlbum, showToast,
   }), [
     toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater, showScreen,
-    viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts,
+    viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts, openFestival,
     openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery, setRecapPeriod,
     setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, retryRatings, publishRating, ensureRecap,
     registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere,

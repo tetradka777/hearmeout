@@ -170,8 +170,8 @@ export async function GET(request: NextRequest) {
           return prior.order('id').range(from, to);
         }, page => { for (const row of page) if (row.artist_id) heardBefore.add(row.artist_id); }, 6)
       : Promise.resolve(null),
-    fetchCompleteRows<{ stars: number; is_private: boolean }>((from, to) => {
-      let q = admin.from('ratings').select('stars, is_private').eq('user_id', targetUserId).gte('created_at', since);
+    fetchCompleteRows<{ stars: number; is_private: boolean; review_visibility?: unknown }>((from, to) => {
+      let q = admin.from('ratings').select('stars, is_private, review_visibility').eq('user_id', targetUserId).gte('created_at', since);
       if (until) q = q.lt('created_at', until);
       return q.order('id').range(from, to);
     }, 3),
@@ -180,7 +180,7 @@ export async function GET(request: NextRequest) {
   if (priorError || periodRatings.error || !awards) return NextResponse.json({ error: 'recap_unavailable' }, { status: 503 });
   const newArtists = artistIds.filter((id) => !heardBefore.has(id)).length;
   const flags = targetUserId === viewerId ? DEFAULT_PRIVACY : (await fetchPrivacy(admin, [targetUserId])).get(targetUserId) ?? DEFAULT_PRIVACY;
-  const visibleRatings = periodRatings.rows.filter(r => ratingVisibleTo(viewerId, targetUserId, r.is_private, flags));
+  const visibleRatings = periodRatings.rows.filter(r => ratingVisibleTo(viewerId, targetUserId, r.is_private, flags, r.review_visibility));
   const avgScore = visibleRatings.length ? Math.round((visibleRatings.reduce((s, r) => s + Number(r.stars), 0) / visibleRatings.length) * 10) / 10 : null;
 
   const annual = period === 'year' ? yearHighlights(rows, Number(labelRange.start.slice(0, 4)), shiftMs) : undefined;
@@ -228,7 +228,7 @@ async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: str
     return until ? q.lt('played_at', until) : q;
   };
   const rt = () => {
-    const q = admin.from('ratings').select('user_id, stars, is_private').in('user_id', ids).gte('created_at', since);
+    const q = admin.from('ratings').select('user_id, stars, is_private, review_visibility').in('user_id', ids).gte('created_at', since);
     return until ? q.lt('created_at', until) : q;
   };
   const [plays, scores] = await Promise.all([
@@ -238,7 +238,7 @@ async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: str
   if (plays.error || scores.error) return null;
   const events = plays.rows;
   const privacy = await fetchPrivacy(admin, ids);
-  const ratings = scores.rows.filter(r => ratingVisibleTo(requestingUser, r.user_id as string, r.is_private as boolean | null, privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY));
+  const ratings = scores.rows.filter(r => ratingVisibleTo(requestingUser, r.user_id as string, r.is_private as boolean | null, privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY, r.review_visibility));
   return computeMonthAwards(
     (events || []) as AwardEvent[],
     (ratings || []) as { user_id: string; stars: number }[],

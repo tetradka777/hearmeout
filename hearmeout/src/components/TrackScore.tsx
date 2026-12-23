@@ -91,6 +91,7 @@ export function TrackScoreEditor({ albumId, trackNumber, title, mine, onSaved }:
       <StarSlider value={displayed} onChange={change} size={26} />
       <b className="num">{displayed ? fmt1(displayed) : '–'}</b>
       {(mine != null || displayed > 0) && <button className="btn ghost" onClick={() => change(null, true)}>{t('track.clear')}</button>}
+      <small className="track16-feedback">{t('rate.scorePublic')}</small>
       {status !== 'idle' && <div className="track16-feedback" role={status === 'error' ? 'alert' : 'status'}>
         <span>{status === 'saving' ? t(slow ? 'track.stillSaving' : 'rate.saving') : status === 'saved' ? t(draft ? 'track.saved' : 'track.cleared') : t('track.saveFailed')}</span>
         {status === 'error' && <button className="btn ghost" onClick={() => change(draft || null, true)}>{t('crash.retry')}</button>}

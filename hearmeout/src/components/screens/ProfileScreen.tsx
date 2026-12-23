@@ -1,7 +1,7 @@
 'use client';
 import { QuickScore } from '../QuickScore';
 import { Loading } from '../ui/Loading';
-import { MusicDiaryCard } from '../MusicDiaryCard';
+import { ShelfView } from '../Shelf';
 import { AvatarViewer } from '../ui/AvatarViewer';
 import { qualifyingRepeats } from '@/lib/repeatSelection';
 
@@ -28,7 +28,6 @@ import { CoverArt } from '../ui/CoverArt';
 import { AlbumShelfCard, ReviewCard, Shelf } from '../ui/SuperCards';
 import { MascotIcon } from '../redesign/icons';
 import type { TranslationKey } from '@/lib/i18n';
-import { useLaterPlay } from './LaterScreen';
 import { Initial } from '../ui/Initial';
 import { AddFriendCard, FriendPlayerCard } from '../FriendPlayerCard';
 import { cachedJson, peekJson, useCachedJson } from '@/lib/cachedJson';
@@ -41,11 +40,11 @@ function pinRail(rail: HTMLElement) {
   if (mast) window.scrollBy({ top: mast.getBoundingClientRect().bottom - parseFloat(getComputedStyle(rail).top), behavior: 'instant' });
 }
 
-type ProfileTab = 'overview' | 'ratings' | 'reviews' | 'loved' | 'later' | 'taste' | 'awards' | 'listening' | 'friends';
-const TAB_ORDER: ProfileTab[] = ['overview', 'ratings', 'reviews', 'loved', 'later', 'taste', 'awards', 'listening', 'friends'];
+type ProfileTab = 'overview' | 'ratings' | 'reviews' | 'loved' | 'shelf' | 'taste' | 'awards' | 'listening' | 'friends';
+const TAB_ORDER: ProfileTab[] = ['overview', 'ratings', 'reviews', 'loved', 'shelf', 'taste', 'awards', 'listening', 'friends'];
 const TAB_KEY: Record<ProfileTab, TranslationKey> = {
   overview: 'profile.overview',
-  ratings: 'profile.tabRatings', reviews: 'profile.tabReviews', loved: 'profile.tabLoved', later: 'profile.tabLater',
+  ratings: 'profile.tabRatings', reviews: 'profile.tabReviews', loved: 'profile.tabLoved', shelf: 'shelf.title',
   taste: 'profile.tabTaste', awards: 'profile.tabAwards', listening: 'profile.tabListening', friends: 'profile.tabFriends',
 };
 
@@ -128,23 +127,6 @@ function LovedTab() {
       </div>
       <div className="sec"><h2>{t('profile.lovedAlbumsTitle')}</h2><LovedAlbumsColumn /></div>
       <div className="sec"><h2>{t('profile.lovedArtistsTitle')}</h2><LovedArtistsColumn /></div>
-    </>
-  );
-}
-
-function LaterTab() {
-  const { t, laterItems, showScreen } = useApp();
-  const play = useLaterPlay();
-  const sorted = [...laterItems].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  if (!sorted.length) return <EmptyTile title={t('later.emptyTitle')} body={t('profile.laterEmptyBody')} />;
-  // Covers to tap and play; everything else is on the Listen later page.
-  return (
-    <>
-      <CoverWall items={sorted.slice(0, 12).map((item) => ({
-        key: String(item.id), cover: item.cover, title: item.title, artist: item.artist,
-        sub: item.type === 'album' ? t('later.tagAlbum') : t('later.tagTrack'), onClick: () => play(item),
-      }))} />
-      <div className="acts"><button className="btn ghost" onClick={() => showScreen('later')}>{t('later.openLater')} <i className="ic ic-chev" aria-hidden="true" /></button></div>
     </>
   );
 }
@@ -439,7 +421,7 @@ function FriendsTab() {
 export function ProfileScreen(_props: { device: Device }) {
   const { t, language, me, myRatings, showScreen, friendRequests, state, viewHistory } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
-  const [tab, setTab] = useState<ProfileTab>(() => recentEvent<ProfileTab>(PROFILE_TAB_EVENT) ?? 'overview');
+  const [tab, setTab] = useState<ProfileTab>(() => { const event = recentEvent<ProfileTab>(PROFILE_TAB_EVENT); return event && TAB_ORDER.includes(event) ? event : 'overview'; });
   const [viewingAvatar, setViewingAvatar] = useState(false);
   const closeAvatar = useCallback(() => setViewingAvatar(false), []);
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'profile' && !!me);
@@ -461,11 +443,17 @@ export function ProfileScreen(_props: { device: Device }) {
   const portraitColor = useImageColor(me?.avatarUrl);
   const incomingRequests = friendRequests.incoming.length;
   // The avatar menu's "Friend requests" item lands here on the friends tab.
-  useEffect(() => {
-    const onTab = (e: Event) => setTab((e as CustomEvent<ProfileTab>).detail);
-    // A jump that opened this screen for the first time fired before it mounted.
-    takeRecentEvent(PROFILE_TAB_EVENT);
+  useLayoutEffect(() => {
+    const onTab = (e: Event) => {
+      takeRecentEvent(PROFILE_TAB_EVENT);
+      const next = (e as CustomEvent<ProfileTab>).detail;
+      if (TAB_ORDER.includes(next)) setTab(next);
+    };
+    // Subscribe before consuming. If an event landed between first render and
+    // commit, synchronize it before paint instead of silently discarding it.
     window.addEventListener(PROFILE_TAB_EVENT, onTab);
+    const pending = takeRecentEvent<ProfileTab>(PROFILE_TAB_EVENT);
+    if (pending && TAB_ORDER.includes(pending)) onTab(new CustomEvent(PROFILE_TAB_EVENT, { detail: pending }));
     return () => window.removeEventListener(PROFILE_TAB_EVENT, onTab);
   }, []);
   const list = useMemo(() => [...myRatings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), [myRatings]);
@@ -523,7 +511,7 @@ export function ProfileScreen(_props: { device: Device }) {
         <i className="ic ic-chev" aria-hidden="true" />
       </button>
 
-      <MusicDiaryCard />
+      <button className="sst14" onClick={() => selectTab('shelf', true)}><i className="ic ic-plus" aria-hidden="true" /><span className="g"><b>{t('shelf.title')}</b><small>{t('shelf.emptyBody')}</small></span><i className="ic ic-chev" aria-hidden="true" /></button>
       </div>
       </div>}
 
@@ -537,7 +525,7 @@ export function ProfileScreen(_props: { device: Device }) {
           <ReviewsTab list={list} />
         </section>}
         {tab === 'loved' && <LovedTab />}
-        {tab === 'later' && <LaterTab />}
+        {tab === 'shelf' && <ShelfView key={me.id} active={state.activeScreen === 'profile'} />}
         {tab === 'taste' && <TasteTab list={list} />}
         {tab === 'awards' && <AwardsTab onGoToFriends={() => selectTab('friends', true)} />}
         {tab === 'listening' && <ListeningTab />}

@@ -35,6 +35,7 @@ function fakeDatabase(mixed = false) {
     ratings: Array.from({ length: 501 }, (_, i) => ({ user_id: a, review: 'review ' + i })),
     connections: [{ user_id: a, provider: 'spotify', access_token: 'secret', refresh_token: 'secret' }],
     diary_entries: [{ user_id: a, note: 'my diary' }, { user_id: b, note: 'other diary' }],
+    album_shelf: [{ user_id: a, album_id: 'my vinyl', format: 'vinyl' }, { user_id: b, album_id: 'other CD', format: 'cd' }],
     album_swaps: [{ user_a: a, user_b: b, note_a: 'my gift', note_b: 'other gift' }],
   };
   return {
@@ -64,6 +65,9 @@ test('export isolates both sides of swaps and private diary, paginates, excludes
   assert.equal(first.data.ratings.length, 501);
   assert.equal(second.data.ratings.length, 0);
   assert.equal(first.data.diary_entries[0].note, 'my diary');
+  assert.equal(first.data.album_shelf[0].album_id, 'my vinyl');
+  assert.equal(second.data.album_shelf[0].album_id, 'other CD');
+  assert.doesNotMatch(JSON.stringify(first), /other CD/);
   assert.equal(second.data.diary_entries[0].note, 'other diary');
   assert.equal(first.data.album_swaps[0].note_a, 'my gift');
   assert.equal(second.data.album_swaps[0].note_b, 'other gift');

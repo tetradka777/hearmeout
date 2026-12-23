@@ -18,7 +18,7 @@ function csvField(s: string): string {
 // still exports with its raw id instead of being silently dropped
 // (redesign fix, item 19).
 export function exportRatingsCsv(ratings: RatingRecord[], albumOf: (albumId: string) => Album | undefined) {
-  const rows = [['date', 'title', 'artist', 'score', 'previous_score', 'review', 'private', 'tags']];
+  const rows = [['date', 'title', 'artist', 'score', 'previous_score', 'review', 'private', 'review_audience', 'tags']];
   for (const r of ratings) {
     const a = albumOf(r.albumId);
     rows.push([
@@ -29,6 +29,7 @@ export function exportRatingsCsv(ratings: RatingRecord[], albumOf: (albumId: str
       r.previousStars != null ? r.previousStars.toFixed(1) : '',
       csvField(r.review || ''),
       r.isPrivate ? 'true' : 'false',
+      r.isPrivate ? 'legacy-private' : (r.reviewVisibility ?? 'legacy-settings'),
       csvField(r.tags.join(', ')),
     ]);
   }

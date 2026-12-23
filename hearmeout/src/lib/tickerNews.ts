@@ -4,6 +4,7 @@ import { fetchAllRows } from './supabasePaginate';
 import { deezerArtistIdForName, deezerReleasesById } from './deezerServer';
 import { RateLimitError } from './upstreamError';
 import { cachedArtistConcerts, concertsConfigured, regionFirst } from './concerts';
+import { ratingVisibleTo } from './privacyBoundary';
 import { DEFAULT_PRIVACY, fetchPrivacy } from './privacy';
 import { normalizeArtistName, rankListeningArtists, type ArtistIdentity, type ListeningArtistRow } from './artistIdentity';
 import { peekSpotifyCacheMany } from './spotifyCache';
@@ -104,7 +105,7 @@ export async function concertsFor(artists: (string | ArtistIdentity)[], mine: bo
   for (const item of artists) {
     const artist = typeof item === 'string' ? item : item.name;
     try {
-      const list = regionFirst((await cachedArtistConcerts(artist, typeof item === 'string' ? null : item.id)).filter((c) => c.date >= today && c.date <= until), country);
+      const list = regionFirst((await cachedArtistConcerts(artist, typeof item === 'string' ? null : item.id)).filter((c) => c.kind !== 'festival' && c.date >= today && c.date <= until), country);
       const c = list[0];
       if (c) items.push({ kind: 'concert', id: `con-${c.id}`, artist, date: c.date, city: c.city, country: c.country, mine });
     } catch {
@@ -148,19 +149,21 @@ export async function recordsFor(admin: SupabaseClient, userId: string, friendId
   // Milestones: count ratings before and after the week started; a friend's
   // only counts when their ratings are visible to friends.
   const privacy = await fetchPrivacy(admin, friendIds);
-  const people = [userId, ...friendIds.filter((id) => (privacy.get(id) ?? DEFAULT_PRIVACY).ratingsVisible)];
-  const { rows: weekRatings } = await fetchAllRows((f, t) => admin.from('ratings').select('user_id').in('user_id', people).gte('created_at', weekAgo).order('id').range(f, t));
+  const people = [userId, ...friendIds];
+  const { rows: weekRatings } = await fetchAllRows((f, t) => admin.from('ratings').select('user_id,is_private,review_visibility').in('user_id', people).gte('created_at', weekAgo).order('id').range(f, t));
   const newThisWeek = new Map<string, number>();
-  for (const r of weekRatings || []) newThisWeek.set(r.user_id as string, (newThisWeek.get(r.user_id as string) || 0) + 1);
+  for (const r of (weekRatings || []).filter(r=>ratingVisibleTo(userId,String(r.user_id),r.is_private,privacy.get(String(r.user_id))??DEFAULT_PRIVACY,r.review_visibility))) newThisWeek.set(r.user_id as string, (newThisWeek.get(r.user_id as string) || 0) + 1);
   for (const [id, added] of newThisWeek) {
-    const { count } = await admin.from('ratings').select('user_id', { count: 'exact', head: true }).eq('user_id', id);
+    const q = admin.from('ratings').select('user_id', { count:'exact',head:true }).eq('user_id',id);
+    if(id!==userId){q.eq('is_private',false);if(!(privacy.get(id)??DEFAULT_PRIVACY).ratingsVisible) q.not('review_visibility','is',null);}
+    const {count}=await q;
     const total = count || 0;
     const reached = MILESTONES.filter((m) => total >= m && total - added < m).pop();
     if (reached) items.push({ kind: 'milestone', id: `ms-${id}-${reached}`, userId: id, name: id === userId ? null : names.get(id) ?? null, count: reached });
   }
 
   // Album of the week: public ratings only, at least three of them.
-  const { rows: all } = await fetchAllRows((f, t) => admin.from('ratings').select('album_id').not('is_private', 'is', true).gte('created_at', weekAgo).order('id').range(f, t));
+  const { rows: all } = await fetchAllRows((f, t) => admin.from('ratings').select('album_id').eq('is_private', false).gte('created_at', weekAgo).order('id').range(f, t));
   const perAlbum = new Map<string, number>();
   for (const r of all || []) perAlbum.set(r.album_id as string, (perAlbum.get(r.album_id as string) || 0) + 1);
   const top = [...perAlbum.entries()].sort((a, b) => b[1] - a[1])[0];

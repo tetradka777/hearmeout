@@ -3,7 +3,7 @@ import type { ApiUser, NowPlaying, PublicProfile } from './types';
 import { isDemoAccountId } from './demoAccounts';
 import { computeMonthAwards, type AwardEvent } from './monthAwards';
 import { DEFAULT_PRIVACY, fetchPrivacy } from './privacy';
-import { ratingVisibleTo } from './privacyBoundary';
+import { canReadReview, ratingVisibleTo, reviewRelationships } from './privacyBoundary';
 import { fetchAllRows } from './supabasePaginate';
 
 // The sync job polls Spotify's recently-played list periodically rather
@@ -55,13 +55,13 @@ async function computeCircleAwards(admin: SupabaseClient, userId: string, viewer
   monthStart.setHours(0, 0, 0, 0);
   const [{ data: events }, { data: monthRatings }] = await Promise.all([
     fetchAllRows((f, t) => admin.from('listening_events').select('user_id, played_at, duration_ms, genre, track_id, track_title, artist, album_id, release_year').in('user_id', ids).gte('played_at', monthStart.toISOString()).order('id').range(f, t)).then((r) => ({ data: r.rows })),
-    fetchAllRows((f, t) => admin.from('ratings').select('user_id, stars, is_private').in('user_id', ids).gte('created_at', monthStart.toISOString()).order('id').range(f, t)).then((r) => ({ data: r.rows })),
+    fetchAllRows((f, t) => admin.from('ratings').select('user_id, stars, is_private, review_visibility').in('user_id', ids).gte('created_at', monthStart.toISOString()).order('id').range(f, t)).then((r) => ({ data: r.rows })),
   ]);
   const privacy = await fetchPrivacy(admin, ids);
   const userById = new Map(circle.map((u) => [u.id, u] as const));
   return computeMonthAwards(
     (events || []) as AwardEvent[],
-    (monthRatings || []).filter(r => ratingVisibleTo(viewerId, r.user_id as string, r.is_private as boolean | null, privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY)) as { user_id: string; stars: number }[],
+    (monthRatings || []).filter(r => ratingVisibleTo(viewerId, r.user_id as string, r.is_private as boolean | null, privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY, r.review_visibility)) as { user_id: string; stars: number }[],
     userById,
   )
     .filter((a) => a.winner?.id === userId)
@@ -117,7 +117,7 @@ export async function getUserProfile(
   const shared = isSelf ? selfRows : undefined;
   const [{ data: user, error: userErr }, { data: ratings }, { data: genreRows }, { data: todayRows }, lastPlay, isOpenProfile, isMutualFriend, privacyMap, { data: pinnedRow }] = await Promise.all([
     shared?.user ?? admin.from('users').select('id, name, handle, avatar_url, created_at').eq('id', userId).maybeSingle(),
-    admin.from('ratings').select('album_id, stars, review, tags, created_at, is_private').eq('user_id', userId).order('created_at', { ascending: false }),
+    admin.from('ratings').select('album_id, stars, review, tags, created_at, is_private, review_visibility').eq('user_id', userId).order('created_at', { ascending: false }),
     // Genre shares (taste fingerprint, match %) from the 5000 most recent
     // plays, paged: one request returns at most 1000 rows.
     recentGenres(admin, userId).then((rows) => ({ data: rows })),
@@ -179,13 +179,16 @@ export async function getUserProfile(
   // visible to friends" off hides scores (list, top 4, average);
   // "Show what I'm playing" off hides now playing and last played.
   const privacy = isSelf ? DEFAULT_PRIVACY : (privacyMap?.get(userId) ?? DEFAULT_PRIVACY);
-  const showScores = isSelf || privacy.ratingsVisible;
+  const relation = await reviewRelationships(admin, viewerId, [userId]);
+  const scoreAllowed = isSelf || (!relation.failed && !relation.blocked.has(userId));
   const showListening = isSelf || privacy.shareLive;
 
   // Totals on another profile must not reveal a private rating by subtraction.
-  const visibleRatingsList = isSelf ? ratings || [] : showScores ? (ratings || []).filter(r=>r.is_private === false) : [];
+  const visibleRatingsList = scoreAllowed ? (ratings || []).filter(r=>ratingVisibleTo(viewerId ?? '',userId,r.is_private,privacy,r.review_visibility)) : [];
+  const showScores = isSelf || visibleRatingsList.length > 0;
+  const readReview = (r: typeof visibleRatingsList[number]) => canReadReview(r,userId,viewerId,privacy,relation);
   const avg = visibleRatingsList.length ? visibleRatingsList.reduce((s,r)=>s+Number(r.stars),0)/visibleRatingsList.length : 0;
-  const reviewsCount = visibleRatingsList.filter(r=>r.review).length;
+  const reviewsCount = visibleRatingsList.filter(r=>r.review && readReview(r)).length;
   // Their own pick when they made one (it's a choice, not scores), else
   // their four best scores.
   const pinned = ((pinnedRow as { pinned_albums?: string[] | null } | null)?.pinned_albums ?? []).slice(0, 4);
@@ -223,10 +226,11 @@ export async function getUserProfile(
     profile.recentRatings = (showScores ? visibleRatingsList : []).slice(0, 20).map((r) => ({
       albumId: r.album_id as string,
       stars: Number(r.stars),
-      review: r.review as string | null,
-      tags: (r.tags as string[] | null) || [],
+      review: readReview(r) ? r.review as string | null : null,
+      tags: readReview(r) ? (r.tags as string[] | null) || [] : [],
       createdAt: r.created_at as string,
-      isPrivate: !!r.is_private,
+      isPrivate: r.is_private !== false,
+      reviewVisibility: r.review_visibility ?? null,
       previousStars: null,
     }));
     const [friends, since] = await Promise.all([

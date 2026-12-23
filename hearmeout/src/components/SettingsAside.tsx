@@ -140,13 +140,13 @@ function PrivacyAside() {
         <h3 style={{ margin: '2px 0 4px' }}>{t('settings.strangerSees')}</h3>
         <div className="mini9"><span className="avt" style={userAvatarStyle(me)}>{!me.avatarUrl && <Initial name={me.name} />}</span><div><b>{me.name}</b><small className="muted">@{me.handle.replace(/^@/, '')}</small></div></div>
         <Row icon={priv ? 'lock' : 'eye'} title={t('settings.pvProfile')} sub={priv ? t('settings.pvNameOnly') : t('settings.pvOpen')} tag={priv ? t('settings.pvHidden') : t('settings.pvVisible')} on={!priv} />
-        <Row icon={me.publicReviews ? 'eye' : 'lock'} title={t('settings.pvReviews')} sub={me.publicReviews ? t('settings.pvAnyone') : t('settings.pvFriendsOnly')} tag={me.publicReviews ? t('settings.pvPublic') : t('settings.pvFriends')} on={me.publicReviews} />
+        <Row icon="eye" title={t('settings.pvReviews')} sub={t('settings.reviewAudienceHint21')} />
         <Row icon={me.discoverable ? 'eye' : 'lock'} title={t('settings.pvSearch')} sub={me.discoverable ? t('settings.pvFindable') : t('settings.pvNotListed')} tag={me.discoverable ? t('settings.pvListed') : t('settings.pvHidden')} on={me.discoverable} />
       </div>
       <div className="tile aside9" style={{ marginTop: 14 }}>
         <small className="k9 muted">{t('settings.livePreview')}</small>
         <h3 style={{ margin: '2px 0 4px' }}>{t('settings.friendSees')}</h3>
-        <Row icon={me.ratingsVisible ? 'eye' : 'lock'} title={t('settings.pvScores')} sub={me.ratingsVisible ? t('settings.pvShown') : t('settings.pvNotShown')} tag={me.ratingsVisible ? t('settings.pvVisible') : t('settings.pvHidden')} on={me.ratingsVisible} />
+        <Row icon="eye" title={t('settings.pvScores')} sub={t('rate.scorePublic')} tag={t('settings.pvPublic')} on />
         <Row icon={me.shareLive ? 'eye' : 'lock'} title={t('settings.pvNowPlaying')} sub={me.shareLive ? t('settings.pvLive') : t('settings.pvNotShown')} tag={me.shareLive ? t('settings.pvVisible') : t('settings.pvHidden')} on={me.shareLive} />
         <Row icon="eye" title={t('settings.pvFriendList')} sub={t('settings.pvAlways')} tag={t('settings.pvVisible')} on />
       </div>

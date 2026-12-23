@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { fetchAllRows } from '@/lib/supabasePaginate';
 import { getCurrentUserId } from '@/lib/identity';
+import { canReadReview, ratingVisibleTo, reviewRelationships } from '@/lib/privacyBoundary';
 import { DEFAULT_PRIVACY, type PrivacyFlags } from '@/lib/privacy';
 import type { ApiUser, FeedDisagreement, FeedEvent, FeedResponse } from '@/lib/types';
 import { friendIdsOf } from '@/lib/friendIds';
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
 }
 
 type FriendRow = { id: string; name: string; handle: string; avatar_url: string | null; ratings_visible: boolean | null; share_live: boolean | null; public_reviews: boolean | null };
-type FriendRating = { user_id: string; album_id: string; stars: number; review: string | null; created_at: string; is_private: boolean | null };
+type FriendRating = { user_id: string; album_id: string; stars: number; review: string | null; created_at: string; is_private: boolean | null; review_visibility?: unknown };
 type FriendPlay = { user_id: string; track_id: string | null; track_title: string | null; artist: string | null; album_id: string | null; cover_url: string | null; played_at: string };
 
 type SessionRow = { duration_ms: number | null; track_id?: string | null; artist: string | null; album_id: string | null; cover_url: string | null; played_at: string; track_title: string | null };
@@ -70,7 +71,7 @@ async function readTables(admin: SupabaseClient, userId: string, dayStart: Date,
   // today's tracks, my scores on the albums friends rated) start as soon as
   // their own first read is back, alongside the rest, not after all of it.
   const friendRatingsP: Promise<FriendRating[]> = friendIds.length
-    ? Promise.resolve(admin.from('ratings').select('user_id, album_id, stars, review, created_at, is_private').in('user_id', friendIds).gte('created_at', monthAgo).order('created_at', { ascending: false }).limit(1000)).then((r) => (r.data || []) as FriendRating[])
+    ? Promise.resolve(admin.from('ratings').select('user_id, album_id, stars, review, created_at, is_private, review_visibility').in('user_id', friendIds).gte('created_at', monthAgo).order('created_at', { ascending: false }).limit(1000)).then((r) => (r.data || []) as FriendRating[])
     : Promise.resolve([]);
   const todayEventsP: Promise<FriendPlay[]> = friendIds.length
     ? Promise.resolve(admin.from('listening_events').select('user_id, track_id, track_title, artist, album_id, cover_url, played_at').in('user_id', friendIds).gte('played_at', dayStart.toISOString()).order('played_at', { ascending: false }).limit(300)).then((r) => (r.data || []) as FriendPlay[])
@@ -166,12 +167,13 @@ async function build(userId: string, tzMin: number): Promise<FeedResponse> {
   const flags = (id: string) => privacy.get(id) ?? DEFAULT_PRIVACY;
   // A month of ratings for "trending" (a week alone left it nearly empty);
   // the events and the hero use the last week of them.
-  const monthFriendRatings = friendRatings.filter((r) => !r.is_private && flags(r.user_id).ratingsVisible);
+  const relations = await reviewRelationships(admin,userId,friendRatings.map(r=>r.user_id));
+  const monthFriendRatings = friendRatings.filter(r => !relations.failed && relations.mutual.has(r.user_id) && ratingVisibleTo(userId,r.user_id,r.is_private,flags(r.user_id),r.review_visibility));
   const visibleFriendRatings = monthFriendRatings.filter((r) => r.created_at >= weekAgo);
 
   // Rating-with-review events: friends' recent written reviews.
   const ratingEvents: FeedEvent[] = visibleFriendRatings
-    .filter((r) => !!r.review)
+    .filter(r => !!r.review && canReadReview(r,r.user_id,userId,flags(r.user_id),relations))
     .slice(0, 20)
     .map((r) => ({
       type: 'rating_review' as const,

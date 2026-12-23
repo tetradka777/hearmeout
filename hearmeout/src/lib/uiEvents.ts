@@ -14,6 +14,9 @@ export const SETTINGS_SECTION_EVENT = 'hmo:settings-section';
 // the first time is there to hear it. The last event of each kind is kept
 // for a moment so that screen can pick it up when it mounts.
 const PICKUP_MS = 2000;
+// Profile is lazy loaded. A slow first download must not lose the tab intent;
+// only the tab name is held in memory, and it is consumed by ProfileScreen.
+const PROFILE_PICKUP_MS = 120000;
 const last = new Map<string, { detail: unknown; at: number }>();
 if (typeof window !== 'undefined') {
   for (const type of [MATCH_FRIEND_EVENT, PROFILE_TAB_EVENT, SETTINGS_SECTION_EVENT]) {
@@ -23,7 +26,7 @@ if (typeof window !== 'undefined') {
 
 export function recentEvent<T>(type: string): T | undefined {
   const v = last.get(type);
-  return v && Date.now() - v.at < PICKUP_MS ? (v.detail as T) : undefined;
+  return v && Date.now() - v.at < (type === PROFILE_TAB_EVENT ? PROFILE_PICKUP_MS : PICKUP_MS) ? (v.detail as T) : undefined;
 }
 
 export function takeRecentEvent<T>(type: string): T | undefined {

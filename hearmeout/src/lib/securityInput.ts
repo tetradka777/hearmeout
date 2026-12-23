@@ -6,14 +6,14 @@ export function validRatingValue(input: unknown): input is number {
 }
 const validAlbum = (input: unknown): input is string => typeof input === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(input);
 export function albumRatingWrite(input: unknown) {
-  if (!record(input) || !validAlbum(input.albumId) || !validRatingValue(input.stars) || typeof input.isPrivate !== 'boolean') return null;
+  if (!record(input) || !validAlbum(input.albumId) || !validRatingValue(input.stars) || (input.reviewVisibility !== 'public' && input.reviewVisibility !== 'friends') || (input.publishLegacy != null && typeof input.publishLegacy !== 'boolean') || Object.hasOwn(input,'isPrivate')) return null;
   if (input.review != null && typeof input.review !== 'string') return null;
   const review = typeof input.review === 'string' ? input.review.trim() || null : null;
   if (review && review.length > 2000) return null;
   if (input.tags != null && (!Array.isArray(input.tags) || input.tags.some(tag => typeof tag !== 'string' || !isReviewTagId(tag)))) return null;
   const tags = Array.isArray(input.tags) ? [...new Set(input.tags as string[])] : [];
   if (tags.length > MAX_REVIEW_TAGS) return null;
-  return { albumId: input.albumId, stars: input.stars, review, tags, isPrivate: input.isPrivate };
+  return { albumId: input.albumId, stars: input.stars, review, tags, reviewVisibility: input.reviewVisibility as 'public' | 'friends', publishLegacy: input.publishLegacy === true };
 }
 export function trackRatingWrite(input: unknown) {
   if (!record(input) || !validAlbum(input.albumId) || typeof input.trackNumber !== 'number' || !Number.isInteger(input.trackNumber) || input.trackNumber < 1 || input.trackNumber > 500 || typeof input.title !== 'string' || !input.title.trim() || input.title.length > 300 || !Object.hasOwn(input, 'stars') || (input.stars !== null && !validRatingValue(input.stars))) return null;

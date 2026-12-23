@@ -35,9 +35,9 @@ function client(open = false, friend = false, share = true) {
             : columns === 'duration_ms' ? [{ duration_ms: 60000 }]
             : single ? { track_title: 'song', artist: 'artist', played_at: playedAt, duration_ms: 60000, cover_url: null, album_id: 'album' } : [];
         } else if (table === 'friendships') {
-          data = columns === 'user_id' ? (friend ? { user_id: 'owner' } : null)
+          data = columns === 'user_id' ? (single ? (friend ? { user_id: 'owner' } : null) : friend ? [{user_id:'owner'}] : [])
             : columns === 'created_at' ? { created_at: '2026-01-01' }
-            : columns === 'friend_id' ? []
+            : columns === 'friend_id' ? (friend ? [{friend_id:'owner'}] : [])
             : [{ friend: { ...friends[0], avatar_url: null } }];
         }
         resolve({ data, error: null });

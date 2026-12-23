@@ -7,7 +7,7 @@ import { useApp } from '@/lib/AppContext';
 import { uniqueDiscovery } from '@/lib/homeDiscovery';
 import { buildDiscoveryBlocks } from '@/lib/homeDiscoveryLayout';
 import type { Recommendation } from '@/app/api/recommendations/route';
-import { cachedPage, useCachedJson } from '@/lib/cachedJson';
+import { cachedJson, cachedPage, useCachedJson } from '@/lib/cachedJson';
 import { usePaged } from '@/lib/usePaged';
 import { useAlbums } from '@/lib/useAlbum';
 import type { ChartAlbumLite } from '@/lib/appleCharts';
@@ -44,7 +44,7 @@ function ContinuationFeed({ surface }: { surface: 'catalog' | 'discover' }) {
   const [sourceVersion, setSourceVersion] = useState(0);
   async function readSource<T>(url: string): Promise<T> {
     pendingSources.current++;
-    try { return await cachedPage<T>(url); } finally { pendingSources.current--; setSourceVersion(v => v + 1); }
+    try { if (url.startsWith('/api/reviews/')) { const page=await cachedJson<T>(url,{sensitive:true}); if(page==null) throw new Error('page_failed'); return page; } return await cachedPage<T>(url); } finally { pendingSources.current--; setSourceVersion(v => v + 1); }
   }
   const sentinel = useRef<HTMLDivElement>(null);
   const autoDepth = useRef<number | null>(null);

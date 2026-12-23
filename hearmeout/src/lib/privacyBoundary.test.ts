@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratingVisibleTo, reviewTargetVisible, visibleGroupRatings } from './privacyBoundary';
+import { ratingVisibleTo, reviewTargetVisible, visibleGroupRatings, trackScoreVisible } from './privacyBoundary';
 import { DEFAULT_PRIVACY } from './privacy';
 
 const flags = { ...DEFAULT_PRIVACY, ratingsVisible: true, publicReviews: true };
@@ -62,6 +62,10 @@ test('social authorization queries the specific rating and blocks access both di
   assert.equal((await allowedTargets(admin, viewer, [key])).has(key), false);
   tables.ratings[0].is_private = false;
   assert.equal((await allowedTargets(admin, viewer, [key])).has(key), true);
+  tables.ratings[0].review_visibility='friends';
+  assert.equal((await allowedTargets(admin, viewer, [key])).has(key), false,'one direction is insufficient');
+  tables.friendships.push({user_id:owner,friend_id:viewer});
+  assert.equal((await allowedTargets(admin, viewer, [key])).has(key), true,'mutual accepted connection');
   tables.user_blocks.push({ user_id: owner, blocked_id: viewer });
   assert.equal((await allowedTargets(admin, viewer, [key])).has(key), false);
   tables.user_blocks = [{ user_id: viewer, blocked_id: owner }];
@@ -69,4 +73,18 @@ test('social authorization queries the specific rating and blocks access both di
   tables.user_blocks = [];
   tables.ratings = [];
   assert.equal((await allowedTargets(admin, viewer, [key])).has(key), false);
+});
+test('new track score is visible even under legacy hidden setting',()=>{
+  assert.equal(trackScoreVisible(true,DEFAULT_PRIVACY),true);
+  assert.equal(trackScoreVisible(null,DEFAULT_PRIVACY),false);
+  assert.equal(trackScoreVisible(null,flags),true);
+  assert.equal(trackScoreVisible(false,flags),false);
+});
+
+test('new scores public independently of legacy settings, review audience independent', () => {
+  assert.equal(ratingVisibleTo('viewer','owner',false,DEFAULT_PRIVACY,'friends'),true);
+  assert.equal(ratingVisibleTo('viewer','owner',true,flags,'public'),false);
+  assert.equal(reviewTargetVisible({is_private:false,review:'secret',review_visibility:'friends'},false,false,flags),false);
+  assert.equal(reviewTargetVisible({is_private:false,review:'secret',review_visibility:'friends'},false,true,DEFAULT_PRIVACY),true);
+  assert.equal(reviewTargetVisible({is_private:false,review:'public',review_visibility:'public'},false,false,DEFAULT_PRIVACY),true);
 });

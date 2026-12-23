@@ -110,7 +110,7 @@ export function HistoryScreen(_props: { device: Device }) {
   const FILTERS: { key: Filter; label: string }[] = [
     { key: 'all', label: t('history.filterAll') },
     { key: 'reviewed', label: t('history.filterReviewed') },
-    { key: 'private', label: t('history.filterPrivate') },
+    ...(habits.privateCount > 0 || filter==='private' ? [{ key: 'private' as const, label: t('history.filterPrivate') }] : []),
     { key: 'high', label: t('history.filterHigh') },
     { key: 'low', label: t('history.filterLow') },
   ];
@@ -208,7 +208,7 @@ export function HistoryScreen(_props: { device: Device }) {
                   <h2 style={{ margin: 0 }}>{label}</h2>
                   <span>{t('history.monthSummary', { count: rows.length, avg: fmt1(avg) })}</span>
                 </div>
-                <CoverWall items={rows.map((r) => wallItem(r, r.albumId, r.isPrivate ? t('history.privateBadge') : r.review ? t('history.reviewBadge') : undefined, r.previousStars != null ? `${fmt1(r.previousStars)}→${fmt1(r.stars)}` : fmt1(r.stars)))} />
+                <CoverWall items={rows.map((r) => wallItem(r, r.albumId, r.isPrivate ? t('history.privateBadge') : r.review ? (r.reviewVisibility==='friends' ? t('rate.reviewFriends') : t('history.reviewBadge')) : undefined, r.previousStars != null ? `${fmt1(r.previousStars)}→${fmt1(r.stars)}` : fmt1(r.stars)))} />
               </div>
             );
           })

@@ -35,7 +35,7 @@ export const loadPublicProfile = cache(async (handle: string): Promise<PublicPro
   // over the person's public ratings, highest average first. Genre comes
   // from the static catalog, same as the in-app Profile → taste tab.
   const { data: ratings } = await admin.from('ratings').select('album_id, stars, is_private').eq('user_id', user.id);
-  const publicRatings = (ratings || []).filter((r) => !r.is_private);
+  const publicRatings = (ratings || []).filter((r) => r.is_private === false);
   // Albums outside the catalog: their bucket from the cached Spotify album
   // detail (genreBucket, lib/genreBuckets.ts) — never a fresh Spotify call
   // from a public page render; uncached albums are simply left out.

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
 import type { ApiUser } from '@/lib/types';
+import { canReadReview, reviewRelationships } from '@/lib/privacyBoundary';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 
 // Reviews tab on the artist page (spec 6.7): your friends' written reviews
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await admin
     .from('ratings')
-    .select('user_id, album_id, stars, review, created_at, is_private')
+    .select('user_id, album_id, stars, review, created_at, is_private, review_visibility')
     .in('user_id', [...friends.keys()])
     .in('album_id', albumIds)
     .not('review', 'is', null)
@@ -35,8 +36,9 @@ export async function GET(request: NextRequest) {
 
   // Friends who turned off "Ratings visible to friends" are left out.
   const privacy = await fetchPrivacy(admin, [...friends.keys()]);
+  const relations = await reviewRelationships(admin,userId,[...friends.keys()]);
   const reviews = (data || [])
-    .filter((r) => !r.is_private && typeof r.review === 'string' && r.review.trim() && (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible)
+    .filter((r) => typeof r.review === 'string' && r.review.trim() && canReadReview(r,String(r.user_id),userId,privacy.get(String(r.user_id)) ?? DEFAULT_PRIVACY,relations))
     .map((r) => ({ user: friends.get(r.user_id as string)!, albumId: r.album_id as string, stars: Number(r.stars), review: r.review as string, createdAt: r.created_at as string }));
-  return NextResponse.json({ reviews });
+  return NextResponse.json({ reviews }, {headers:{'Cache-Control':'private, no-store'}});
 }

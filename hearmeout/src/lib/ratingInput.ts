@@ -15,6 +15,7 @@ export function ratingVisibility(existing: { isPrivate?: boolean } | undefined):
 export function validRatingHistory(rows: unknown): rows is RatingRecord[] {
   return Array.isArray(rows) && rows.every(r => r && typeof r.albumId === 'string' && r.albumId.length > 0
     && Number.isFinite(r.stars) && r.stars > 0 && r.stars <= 5 && typeof r.isPrivate === 'boolean'
+    && (r.reviewVisibility == null || r.reviewVisibility === 'public' || r.reviewVisibility === 'friends')
     && (r.review === null || typeof r.review === 'string') && typeof r.createdAt === 'string'
     && Array.isArray(r.tags) && r.tags.every((tag: unknown) => typeof tag === 'string')
     && (r.previousStars == null || Number.isFinite(r.previousStars)));

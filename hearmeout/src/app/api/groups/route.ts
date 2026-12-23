@@ -5,6 +5,7 @@ import { getCurrentUserId } from '@/lib/identity';
 import { handleIlikePattern } from '@/lib/slug';
 import { isFriendOf } from '@/lib/userProfile';
 import { fetchCompleteRows, visitCompletePages } from '@/lib/supabasePaginate';
+import { ratingVisibleTo, reviewRelationships } from '@/lib/privacyBoundary';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 import { readGroupCovers } from '@/lib/groupCover';
 import type { GroupSummary } from '@/lib/types';
@@ -46,7 +47,7 @@ export async function GET() {
         hoursByUser.set(id, (hoursByUser.get(id) || 0) + (event.duration_ms || 0));
       }
     }, 3),
-    fetchCompleteRows((f, t) => admin.from('ratings').select('user_id, album_id, stars, created_at, is_private').in('user_id', allMemberIds).gte('created_at', monthAgo).order('id').range(f, t)),
+    fetchCompleteRows((f, t) => admin.from('ratings').select('user_id, album_id, stars, created_at, is_private, review_visibility').in('user_id', allMemberIds).gte('created_at', monthAgo).order('id').range(f, t)),
     admin.from('group_votes').select('group_id, candidate_id').in('group_id', groupIds).eq('month_key', monthKey),
     fetchPrivacy(admin, allMemberIds),
     readGroupCovers(admin, groupIds),
@@ -55,7 +56,8 @@ export async function GET() {
   const monthRatings = ratingsPage.rows;
   // Ratings others may see: not "keep private", and the person's "ratings
   // visible to friends" switch on (your own always count).
-  const visibleRatings = (monthRatings || []).filter((r) => !r.is_private && (r.user_id === userId || (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible));
+  const relations=await reviewRelationships(admin,userId,allMemberIds);
+  const visibleRatings = (monthRatings || []).filter(r => r.is_private===false && (r.user_id===userId || (!relations.failed && !relations.blocked.has(String(r.user_id)) && ratingVisibleTo(userId,String(r.user_id),r.is_private,privacy.get(String(r.user_id))??DEFAULT_PRIVACY,r.review_visibility))));
   const userById = new Map((users || []).map((u) => [u.id as string, { id: u.id as string, name: u.name as string, handle: u.handle as string, avatarUrl: u.avatar_url as string | null }]));
   const activity = groupActivity(visibleRatings, visibleRatings, since);
   const summaries: GroupSummary[] = [];
