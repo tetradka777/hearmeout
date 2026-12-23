@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
 import type { RisingResponse } from '@/lib/risingArtists';
@@ -14,14 +15,21 @@ type Name = { key: string; name: string; id?: string; photo: string | null; sub:
 export function RisingArtists() {
   const { t } = useApp();
   const openArtist = useOpenArtist();
-  const { data, failed } = useCachedJson<RisingResponse>('/api/rising');
+  const [retrying, setRetrying] = useState(false);
+  const { data, failed, reload } = useCachedJson<RisingResponse>('/api/rising');
 
   const head = <div className="hd"><h2>{t('catalog.obscureArtists')}</h2></div>;
-  if (!data) {
+  if (!Array.isArray(data?.pinned) || !Array.isArray(data.rising)
+    || !data.pinned.every(a => typeof a?.name === 'string') || !data.rising.every(a => typeof a?.name === 'string')) {
+    const unavailable = failed || data != null;
     return (
       <section className="sh14">
         {head}
-        <p className="muted" style={{ fontWeight: 600 }}>{failed ? t('generic.loadError') : t('obscure.loading')}</p>
+        <p role="status" className="muted" style={{ fontWeight: 600 }}>{unavailable ? t('generic.loadError') : t('obscure.loading')}</p>
+        {unavailable && <button className="btn" disabled={retrying} aria-busy={retrying} onClick={async () => {
+          setRetrying(true);
+          try { await reload(); } finally { setRetrying(false); }
+        }}>{t('crash.retry')}</button>}
       </section>
     );
   }

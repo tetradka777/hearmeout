@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustRating, pointerRating, ratingVisibility } from './ratingInput';
+import { adjustRating, pointerRating, ratingVisibility, validRatingHistory } from './ratingInput';
 
 test('rating nudges are precise in tenths, start from unset and clamp to legal range', () => {
   assert.equal(adjustRating(0, 1), 0.1);
@@ -18,4 +18,13 @@ test('editing a private rating defaults to private and a new rating defaults to 
   assert.equal(ratingVisibility({isPrivate:true}), true);
   assert.equal(ratingVisibility({isPrivate:false}), false);
   assert.equal(ratingVisibility(undefined), false);
+});
+
+test('only a complete history can seed a replacement score and privacy setting', () => {
+  const item = { albumId: 'album', stars: 4.7, review: null, isPrivate: true, tags: [], createdAt: '2026-01-01' };
+  assert.ok(validRatingHistory([]));
+  assert.ok(validRatingHistory([item, { ...item, isPrivate: false }]));
+  for (const bad of [null, {}, [null], [item, { ...item, isPrivate: undefined }], [{ ...item, tags: {} }], [{ ...item, review: undefined }]]) {
+    assert.equal(validRatingHistory(bad), false);
+  }
 });

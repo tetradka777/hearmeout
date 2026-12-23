@@ -23,7 +23,7 @@ function monthKey(iso: string) {
 }
 
 export function HistoryScreen(_props: { device: Device }) {
-  const { state, t, language, me, albums, liveAlbums, spotifyCovers, failedAlbumIds, myRatings, ratingsStatus, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
+  const { state, t, language, me, albums, liveAlbums, spotifyCovers, failedAlbumIds, myRatings, ratingsStatus, retryRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('newest');
 
@@ -121,7 +121,7 @@ export function HistoryScreen(_props: { device: Device }) {
   // thousands of nodes and image observers but no local draft or row state.
   // Restore it synchronously so ScrollMemory can position the incoming page.
   if (!myRatings.length && ratingsStatus === "pending") return <Loading shape="history" />;
-  if (!myRatings.length && ratingsStatus === "failed") return <p role="status">{t("generic.loadError")}</p>;
+  if (!myRatings.length && ratingsStatus === "failed") return <div className="recovery14-inline"><p role="alert">{t("generic.loadError")}</p><button className="btn" onClick={retryRatings}>{t("crash.retry")}</button></div>;
   if (!me || (state.activeScreen !== 'history' && myRatings.length > 64)) return null;
 
   return (

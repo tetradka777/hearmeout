@@ -78,11 +78,11 @@ export function StarSlider({ value, onChange, size = 28, onDark = false, disable
       aria-valuemin={0.1}
       aria-valuemax={5}
       aria-valuenow={value || 0.1} aria-valuetext={value > 0 ? `${value.toFixed(1)} out of 5` : "No rating yet"}
-      onPointerDown={(e: PointerEvent) => { if (disabled) return; dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onChange(valueFromClientX(e.clientX)); }}
-      onPointerMove={(e: PointerEvent) => { if (dragging.current && !disabled) onChange(valueFromClientX(e.clientX)); }}
-      onPointerUp={() => { dragging.current = false; }}
-      onPointerCancel={() => { dragging.current = false; }}
-      onLostPointerCapture={() => { dragging.current = false; }}
+      onPointerDown={(e: PointerEvent) => { if (disabled || !e.isPrimary || e.button !== 0) return; dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onChange(valueFromClientX(e.clientX)); }}
+      onPointerMove={(e: PointerEvent) => { if (e.isPrimary && dragging.current && !disabled) onChange(valueFromClientX(e.clientX)); }}
+      onPointerUp={(e: PointerEvent) => { if (e.isPrimary) dragging.current = false; }}
+      onPointerCancel={(e: PointerEvent) => { if (e.isPrimary) dragging.current = false; }}
+      onLostPointerCapture={(e: PointerEvent) => { if (e.isPrimary) dragging.current = false; }}
       onKeyDown={onKey}
     >
       <FiveStars value={value} size={size} />

@@ -10,6 +10,7 @@ import { ALBUMS } from './data';
 import { pickLanguage, translate, type Language, type TranslationKey } from './i18n';
 import { useLoadedLanguage } from './useLoadedLanguage';
 import { clearStatsCache } from './statsClientCache';
+import { validRatingHistory } from './ratingInput';
 import { cachedJson, invalidateJson, ownerVersion, jsonAge, peekJson, setJsonCacheOwner, storeJson } from './cachedJson';
 import { laterRemindReady, openLaterReminder } from './laterRemind';
 import { storeAlbums, storedAlbums } from './albumStore';
@@ -226,6 +227,7 @@ type AppContextValue = {
   setRecapOffset: (o: number) => void;
   setRatingValue: (v: number) => void;
   setRatingDraftText: (t: string) => void;
+  retryRatings: () => void;
   publishRating: (albumId: string, stars: number, review: string, tags?: string[], isPrivate?: boolean) => Promise<boolean>;
   ensureRecap: (userId: string, period: RecapPeriod, seasonKey?: string | null, offset?: number) => void;
   registerWithPassword: (name: string, password: string, choices: Confirmations) => Promise<void>;
@@ -447,11 +449,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAlbumRatings(map);
   }, []);
 
-  const refreshMyRatings = useCallback(async (force = true) => {
-    const data = await cachedJson<RatingRecord[]>('/api/ratings/mine', { force });
-    if (!data) return;
-    setMyRatings(data);
+  const ratingsRequest = useRef(0);
+  const refreshMyRatings = useCallback((active: () => boolean = () => true) => {
+    const account = ownerVersion();
+    const request = ++ratingsRequest.current;
+    return cachedJson<unknown>('/api/ratings/mine', { sensitive: true, timeoutMs: 20000 }).then(rows => {
+      if (!active() || account !== ownerVersion() || request !== ratingsRequest.current) return;
+      if (!validRatingHistory(rows)) {
+        setRatingsStatus('failed');
+        return;
+      }
+      setMyRatings(rows);
+      setRatingsStatus('ready');
+    });
   }, []);
+  const retryRatings = useCallback(() => {
+    setRatingsStatus('pending');
+    void refreshMyRatings();
+  }, [refreshMyRatings]);
 
   // A toggle is not idempotent. Lock synchronously, including clicks from a
   // second surface, and reconcile even when the acknowledgement was lost.
@@ -587,18 +602,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (active && value != null) receive(value);
       });
     };
-    void cachedJson<RatingRecord[]>('/api/ratings/mine').then(rows => {
-      if (!active) return;
-      if (rows) setMyRatings(rows);
-      setRatingsStatus(rows ? 'ready' : 'failed');
-    });
+    void refreshMyRatings(() => active);
     load<{ items?: LovedItem[] }>('/api/loved', value => setLovedItems(value.items ?? []));
     load<{ items?: LaterItem[] }>('/api/later', value => setLaterItems(value.items ?? []));
     load<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary', rows => {
       if (Array.isArray(rows)) setAlbumRatings(Object.fromEntries(rows.map(row => [row.album_id, { avg: Number(row.avg_stars), count: Number(row.ratings_count) }])));
     });
     return () => { active = false; };
-  }, [state.authStatus, me?.id]);
+  }, [state.authStatus, me?.id, refreshMyRatings]);
 
   // <html lang> follows the interface language (screen readers, hyphenation,
   // quotes); the server layout starts it from Accept-Language.
@@ -707,6 +718,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const registerWithPassword = useCallback(async (name: string, password: string, choices: Confirmations) => {
     const res = await fetch('/api/auth/signup', {
+      signal: AbortSignal.timeout(20000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, password, choices, edition }),
@@ -728,6 +740,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const loginWithPassword = useCallback(async (handle: string, password: string) => {
     const res = await fetch('/api/auth/login', {
+      signal: AbortSignal.timeout(20000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ handle, password }),
@@ -933,10 +946,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Publishing leaves navigation to the calling screen; API behavior is unchanged.
   const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], isPrivate: boolean = false) => {
     const account = ownerVersion();
+    if (ratingsStatus !== 'ready') return false;
     const isEditing = myRatings.some((r) => r.albumId === albumId);
     const res = await fetch('/api/ratings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(20000),
       body: JSON.stringify({ albumId, stars, review, tags, isPrivate }),
     }).catch(() => null);
     if (account !== ownerVersion()) return false;
@@ -959,7 +974,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast(isPrivate ? t('toast.savedPrivately') : isEditing ? t('toast.ratingUpdated') : t('toast.published'));
     }
     return true;
-  }, [myRatings, refreshMyRatings, refreshAlbumRatings, refreshMe, showToast, t, laterItems, removeLaterItem]);
+  }, [ratingsStatus, myRatings, refreshMyRatings, refreshAlbumRatings, refreshMe, showToast, t, laterItems, removeLaterItem]);
 
   // Redesign fix (item 20): the sign-up modal already enforces name length
   // (2-24) and surfaces server errors — the profile screen's own inline
@@ -1471,7 +1486,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFeed, toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater,
     showScreen, viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub,
     openConcerts, openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery,
-    setRecapPeriod, setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, publishRating,
+    setRecapPeriod, setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, retryRatings, publishRating,
     ensureRecap, registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout,
     logoutEverywhere, deleteAccount, updateProfileName, updateProfileHandle, updateAvatar, updateBanner,
     updateLanguage, updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy,
@@ -1482,7 +1497,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toggleLoved, refreshLater, toggleLaterAlbum, toggleLaterTrack, removeLaterItem, removeAllLater, showScreen,
     viewHistory, goBack, openAlbum, openAlbumRating, openDiary, openSwap, viewFriend, viewGroup, openFanClub, openConcerts,
     openRecap, closeRecap, setSearchQuery, setActiveGenre, setSortBy, setHistoryQuery, setRecapPeriod,
-    setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, publishRating, ensureRecap,
+    setRecapSeasonKey, setRecapOffset, setRatingValue, setRatingDraftText, retryRatings, publishRating, ensureRecap,
     registerWithPassword, dismissOnboarding, replayOnboarding, loginWithPassword, logout, logoutEverywhere,
     deleteAccount, updateProfileName, updateProfileHandle, updateAvatar, updateBanner, updateLanguage,
     updateRegion, updateRegionAuto, updateOpenProfile, updateAppearance, updatePrivacy, updatePinnedAlbums,

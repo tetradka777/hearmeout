@@ -8,7 +8,7 @@ const FRESH_MS = 30000;
 const STORE_PREFIX = 'hmo-json-v1:';
 const OWNER_KEY = 'hmo-json-owner';
 type Entry = { at: number; data: unknown; bytes: number; expires: number };
-type ReadOptions = { force?: boolean; sensitive?: boolean; maxAgeMs?: number };
+type ReadOptions = { timeoutMs?: number; force?: boolean; sensitive?: boolean; maxAgeMs?: number };
 const isDiaryUrl = (url: string) => /^\/api\/diary(?:\?|$)/.test(url);
 
 const mem = new Map<string, Entry>();
@@ -120,10 +120,12 @@ export function cachedJson<T>(url: string, opts: ReadOptions = {}): Promise<T | 
   const controller = new AbortController();
   controllers.get(url)?.abort();
   controllers.set(url, controller);
+  const timer = opts.timeoutMs ? setTimeout(() => controller.abort(), opts.timeoutMs) : undefined;
   const p = fetch(url, { signal: controller.signal })
     .then((r) => { denied = r.status === 401 || r.status === 403; return r.ok ? (r.json() as Promise<T>) : null; })
     .catch(() => null)
     .then((v) => {
+      if (timer !== undefined) clearTimeout(timer);
       // An answer started by a different account must neither repopulate
       // this account's store nor reach a still-mounted caller.
       if (requestGeneration !== generation) return null;

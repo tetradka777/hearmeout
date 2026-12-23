@@ -1,3 +1,5 @@
+import type { RatingRecord } from './types';
+
 /** Legal album/track ratings are 1–50 integer tenths; zero is the unset state. */
 export function adjustRating(value: number, tenths: number): number {
   return Math.max(1, Math.min(50, Math.round((Number.isFinite(value) ? value : 0) * 10) + tenths)) / 10;
@@ -8,4 +10,12 @@ export function pointerRating(clientX: number, left: number, width: number): num
 }
 export function ratingVisibility(existing: { isPrivate?: boolean } | undefined): boolean {
   return existing?.isPrivate === true;
+}
+// An incomplete history cannot safely seed an editor that replaces the whole review.
+export function validRatingHistory(rows: unknown): rows is RatingRecord[] {
+  return Array.isArray(rows) && rows.every(r => r && typeof r.albumId === 'string' && r.albumId.length > 0
+    && Number.isFinite(r.stars) && r.stars > 0 && r.stars <= 5 && typeof r.isPrivate === 'boolean'
+    && (r.review === null || typeof r.review === 'string') && typeof r.createdAt === 'string'
+    && Array.isArray(r.tags) && r.tags.every((tag: unknown) => typeof tag === 'string')
+    && (r.previousStars == null || Number.isFinite(r.previousStars)));
 }

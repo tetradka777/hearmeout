@@ -1,10 +1,11 @@
 'use client';
 import { Choices, emptyChoices } from './TrustCenter';
 import { chooseArt } from '@/lib/artStorage';
-import { confirmed } from '@/lib/legalPolicy';
+import { CloseIcon } from './ui/Icons';
+import { approved, confirmed } from '@/lib/legalPolicy';
 import { isStrongEnoughPassword } from '@/lib/authValidation';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
 import type { TranslationKey } from '@/lib/i18n';
 import { DEMO_PROFILES } from '@/lib/demoAccounts';
@@ -28,7 +29,7 @@ const ERROR_KEY: Record<string, TranslationKey> = {
 // (t-pop/t-soft2/plain/t-ac), and the three "see an example" links below.
 // The example invite/profile links point at a real seeded demo account
 // (demoAccounts.ts) instead of the prototype's fake example data.
-function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login') => void }) {
+function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login', trigger: HTMLButtonElement) => void }) {
   const { t } = useApp();
   const FEATURES: { title: string; bodyKey: TranslationKey }[] = [
     { title: 'Rate', bodyKey: 'landing.featureRateBody' },
@@ -44,8 +45,8 @@ function LandingBackground({ onAuth }: { onAuth: (mode: 'register' | 'login') =>
         <h1>{t('landing.heroTitle')}</h1>
         <p className="muted">{t('landing.heroBody')}</p>
         <div className="acts">
-          <button className="btn lg" onClick={() => onAuth('register')}>{t('landing.createAccount')}</button>
-          <button className="btn ghost lg" onClick={() => onAuth('login')}>{t('landing.signIn')}</button>
+          <button className="btn lg" onClick={e => onAuth('register', e.currentTarget)}>{t('landing.createAccount')}</button>
+          <button className="btn ghost lg" onClick={e => onAuth('login', e.currentTarget)}>{t('landing.signIn')}</button>
         </div>
       </header>
       <dl>
@@ -85,6 +86,23 @@ export function RegisterModal() {
   const [confirmationError, setConfirmationError] = useState('');
   const clearErrors = () => { setError1(''); setError2(''); setConfirmationError(''); };
   const [submitting, setSubmitting] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const paused = mode === 'register' && !approved();
+  const closeDialog = useCallback(() => {
+    if (submitting) return;
+    setAuthOpen(null);
+    setPassword('');
+    setChoices(emptyChoices);
+    setRemember(false);
+  }, [submitting]);
+
+  useEffect(() => {
+    if (!authOpen && trigger.current) {
+      trigger.current.focus({ preventScroll: true });
+      trigger.current = null;
+    }
+  }, [authOpen]);
+
   const [pendingInviteName] = useState<string | null>(() => {
     try { return localStorage.getItem(PENDING_INVITE_KEY) ? localStorage.getItem(PENDING_INVITE_NAME_KEY) : null; }
     catch { return null; }
@@ -106,8 +124,17 @@ export function RegisterModal() {
     viewport?.addEventListener('resize', fitDialog);
     viewport?.addEventListener('scroll', fitDialog);
     dialog?.querySelector('input')?.focus({preventScroll:true});
+    return () => {
+      viewport?.removeEventListener('resize', fitDialog);
+      viewport?.removeEventListener('scroll', fitDialog);
+    };
+  },[authOpen]);
+
+  useEffect(() => {
+    if (!authOpen) return;
+    const dialog = document.querySelector<HTMLFormElement>('form[role="dialog"]');
     function key(e:KeyboardEvent){
-      if(e.key==='Escape'){setAuthOpen(null);return}
+      if(e.key==='Escape'){closeDialog();return}
       if(e.key!=='Tab'||!dialog) return;
       const items=dialog.querySelectorAll<HTMLElement>('input,button:not(:disabled),a[href]');
       const first=items[0],last=items[items.length-1];
@@ -115,12 +142,8 @@ export function RegisterModal() {
       else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus()}
     }
     document.addEventListener('keydown',key);
-    return () => {
-      document.removeEventListener('keydown', key);
-      viewport?.removeEventListener('resize', fitDialog);
-      viewport?.removeEventListener('scroll', fitDialog);
-    };
-  },[authOpen]);
+    return () => document.removeEventListener('keydown', key);
+  },[authOpen, closeDialog]);
 
   function mapError(err: unknown, fallback: TranslationKey): string {
     const code = err instanceof Error ? err.message : '';
@@ -133,6 +156,7 @@ export function RegisterModal() {
   // reported under the password field without saying which one was wrong.
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (paused || submitting) return;
     clearErrors();
     let ok = true;
     if (mode === 'register') {
@@ -171,11 +195,14 @@ export function RegisterModal() {
 
   return (
     <div className="rd functional81 auth81">
-      <div inert={!!authOpen}><LandingBackground onAuth={(m) => { setAuthOpen(m); clearErrors(); }} /></div>
+      <div inert={!!authOpen}><LandingBackground onAuth={(m, button) => { trigger.current = button; setAuthOpen(m); clearErrors(); }} /></div>
       {authOpen && (
         <div className="modalbg">
           <form onSubmit={handleSubmit} className="modal tile t-paper" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
-            <h2 id="mt" style={{ marginBottom: 6 }}>{mode === 'register' ? t('register.titleSignup') : t('login.title')}</h2>
+            <div className="auth15heading">
+              <h2 id="mt">{mode === 'register' ? t('register.titleSignup') : t('login.title')}</h2>
+              <button type="button" aria-label="close" disabled={submitting} onClick={closeDialog}><CloseIcon /></button>
+            </div>
             <p className="muted" style={{ fontWeight: 500, marginBottom: 12 }}>{mode === 'register' ? t('register.subtitleSignup') : t('login.subtitle')}</p>
             {mode === 'register' ? (
               <>
@@ -207,14 +234,14 @@ export function RegisterModal() {
             {pendingInviteName && <p className="tag" style={{ marginTop: 10 }}>{t('register.pendingInviteNote', { name: pendingInviteName })}</p>}
 
             <div className="acts">
-              <button className="btn lg" disabled={submitting}>
+              <button className="btn lg" disabled={submitting || paused}>
                 {submitting
                   ? (mode === 'register' ? t('register.submitting') : t('login.submitting'))
                   : (mode === 'register' ? t('register.submit') : t('login.submit'))}
               </button>
             </div>
 
-            <button type="button" className="link" style={{ marginTop: 6 }} onClick={() => { setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
+            <button type="button" className="link" style={{ marginTop: 6 }} disabled={submitting} onClick={() => { setPassword(''); setChoices(emptyChoices); setRemember(false); setAuthOpen((m) => (m === 'register' ? 'login' : 'register')); clearErrors(); }}>
               {mode === 'register' ? t('register.switchToLogin') : t('login.switchToRegister')}
             </button>
           </form>

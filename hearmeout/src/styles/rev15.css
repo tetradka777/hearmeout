@@ -5094,3 +5094,13 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .weekWait13 .recap25head b{width:44%;border-radius:8px}
 .rd .weekWait13 .recap25images>:is(.cov,.aav){aspect-ratio:1}
 .rd .weekWait13 .recap33footer .recap25count{width:30%;border:1px solid transparent}
+
+/* Keep missing artwork readable within the diary and exchange picker. */
+.rd .music36-picker .cover-fallback{background:var(--cream)}
+.rd .music36-picker .cover-fallback .fallback-letter{color:var(--pure-black)}
+
+.rd.auth81 .auth15heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.rd.auth81 .auth15heading h2{min-width:0;margin:0;overflow-wrap:anywhere}
+.rd.auth81 .auth15heading button{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-right:-6px;color:var(--cream);background:transparent;border:0;border-radius:50%}
+.rd.auth81 .auth15heading button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.rd.auth81 .auth15heading button:focus-visible{outline:2px solid currentColor}

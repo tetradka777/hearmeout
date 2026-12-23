@@ -57,7 +57,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
   const panelId = useId();
   const shareSlot = useContext(AlbumShareSlot);
   const {
-    state, t, albums, liveAlbums, failedAlbumIds, albumRatings, myRatings, spotifyCovers,
+    state, t, albums, liveAlbums, failedAlbumIds, albumRatings, myRatings, ratingsStatus, retryRatings, spotifyCovers,
     reviewsVersion, ensureLiveAlbum, lovedItems, lovePending, toggleLoved, laterItems, toggleLaterAlbum, toggleLaterTrack, me,
     setRatingValue, setRatingDraftText, publishRating, showToast, viewHistory, openDiary, openAlbumRating, goBack,
   } = useApp();
@@ -80,7 +80,8 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   // "your circle": your score plus friends' visible ones (server-side; the
   // same cached answer as "friends who rated").
-  const friendScores = useAlbumJson<{ ratings: { userId: string; stars: number }[] }>(a && me && state.activeScreen === 'rate' ? albumFriendsUrl(a.id) : null, reviewsVersion);
+  const friendsResponse = useAlbumJson<{ ratings: { userId: string; stars: number }[] }>(a && me && state.activeScreen === 'rate' ? albumFriendsUrl(a.id) : null, reviewsVersion);
+  const friendScores = Array.isArray(friendsResponse?.ratings) && friendsResponse.ratings.every(r => r && typeof r.userId === 'string' && Number.isFinite(r.stars)) ? friendsResponse : null;
   const mineStars = a ? myRatings.find((r) => r.albumId === a.id)?.stars : undefined;
   const circleAvg = useMemo(() => {
     if (!friendScores) return null;
@@ -91,9 +92,10 @@ export function RateScreen({ device: _device }: { device: Device }) {
   // Track scores (yours, friends' averages, the best track) and which
   // track's slider is open.
   const trackScores = useCachedJson<TrackRatingsResponse>(state.activeScreen === 'rate' && state.currentAlbumId && me ? `/api/track-ratings?albumId=${encodeURIComponent(state.currentAlbumId)}` : null);
-  const [openTrack, setOpenTrack] = useState<number | null>(null);
-  const [sharing, setSharing] = useState(false);
-  const [tracksOpen, setTracksOpen] = useState(false);
+  const albumScope = JSON.stringify([me?.id, state.currentAlbumId]);
+  const [openTrack, setOpenTrack] = useScopedState<number | null>(albumScope, null);
+  const [sharing, setSharing] = useScopedState(isEditor || state.activeScreen !== 'rate' ? null : albumScope, false);
+  const [tracksOpen, setTracksOpen] = useScopedState(albumScope, false);
   const text = state.ratingDraftText;
   const [posting, setPosting] = useState(false);
   const postingRef = useRef(false);
@@ -125,15 +127,41 @@ export function RateScreen({ device: _device }: { device: Device }) {
     </div>
   );
 
+  const isEditing = !!storedRating;
+  const editorHeader = (
+    <header className="rating15header">
+      <button type="button" className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')} disabled={posting}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+      <span>{isEditing ? t('rate.changeRating') : t('album.tabRate')}</span>
+      <span className="rating15spacer" aria-hidden="true" />
+    </header>
+  );
+
+  if (isEditor && ratingsStatus !== 'ready') return <article className="rating15page">
+    {editorHeader}
+    {ratingsStatus === 'pending' ? <Loading shape="detail" /> : (
+      <div className="recovery14-inline">
+        <p role="alert">{t('generic.loadError')}</p>
+        <button className="btn" onClick={retryRatings}>{t('crash.retry')}</button>
+      </div>
+    )}
+  </article>;
+
   if (!a) {
     const failed = !!failedAlbumIds[state.currentAlbumId];
-    if (!failed) return <>{isEditor ? <button className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')}><i className="rating15-arrow" /></button> : chips}<Loading shape="detail" /></>;
-    return <>{isEditor ? <button className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')}><i className="rating15-arrow" /></button> : chips}<div className="recovery14-inline" role="status"><span className="recovery14-inline-mark" aria-hidden="true" /><h2>{t('album.metadataUnavailable')}</h2><p>{t('album.loadError')}</p><button className="btn" onClick={() => ensureLiveAlbum(state.currentAlbumId)}>{t('crash.retry')}</button></div></>;
+    const content = failed ? (
+      <div className="recovery14-inline" role="status">
+        <span className="recovery14-inline-mark" aria-hidden="true" />
+        <h2>{t('album.metadataUnavailable')}</h2>
+        <p>{t('album.loadError')}</p>
+        <button className="btn" onClick={() => ensureLiveAlbum(state.currentAlbumId)}>{t('crash.retry')}</button>
+      </div>
+    ) : <Loading shape="detail" />;
+    return isEditor ? <article className="rating15page">{editorHeader}{content}</article> : <>{chips}{content}</>;
   }
 
   const ratingInfo = albumRatings[a.id];
   const val = state.ratingValue || 0;
-  const isEditing = myRatings.some((r) => r.albumId === a.id);
+
   const cover = spotifyCovers[a.id] || a.cover;
   const trackQueue: QueueTrack[] = a.tracklist.map((tr) => ({ title: tr, artist: a.artist, cover, albumId: a.id, spotifyId: a.spotifyId }));
   const openSpotifyUrl = a.spotifyId ? `https://open.spotify.com/album/${a.spotifyId}` : null;
@@ -151,7 +179,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
         const isRowCurrent = currentTrack?.albumId === a.id && currentTrack?.title === tr;
         const isRowPlaying = isRowCurrent && playing;
         const trackSaved = laterItems.some((li) => li.type === 'track' && li.albumId === a.id && li.trackIndex === i);
-        const ts = trackScores.data?.ready ? trackScores.data : null;
+        const ts = trackScores.data?.ready && trackScores.data.mine && trackScores.data.friends ? trackScores.data : null;
         const n = i + 1;
         return (
           <div key={`${i}-${tr}`} className="trw19">
@@ -189,11 +217,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
   if (isEditor) return <>
     {backdrop}
     <article className="rating15page">
-      <header className="rating15header">
-        <button type="button" className="rating15back" aria-label={t('rate.editBack')} onClick={() => goBack('rate')} disabled={posting}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-        <span>{isEditing ? t('rate.changeRating') : t('album.tabRate')}</span>
-        <span className="rating15spacer" aria-hidden="true" />
-      </header>
+      {editorHeader}
       <div className="rating15body">
         <div className="rating15record">
           <CoverArt url={cover} fallbackLetter={a.artist[0] || '?'} className="cov" px={88} />
