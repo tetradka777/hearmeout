@@ -1,5 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+// Only applied when creating a user. Missing preferences on reads still fail closed.
+export const SIGNUP_PRIVACY = {
+  is_open_profile: true,
+  discoverable: true,
+  public_reviews: true,
+  ratings_visible: false,
+  share_live: false,
+} as const;
+
 // The Settings → Privacy switches (users.ratings_visible / share_live /
 // public_reviews / discoverable). Missing columns or nulls mean "off" — the
 // same default /api/me reports.

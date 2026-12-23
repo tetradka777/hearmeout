@@ -987,7 +987,7 @@ const fr: Dict = {
   'landing.seePublicExample': 'voir un exemple de profil public',
   'landing.whatWeStore': 'ce que nous conservons',
   'register.titleSignup': 'crée ton compte',
-  'register.subtitleSignup': 'choisis un nom et un mot de passe. tu connecteras ta musique à l’étape suivante.',
+  'register.subtitleSignup': 'ton profil et tes avis sont publics par défaut. on peut te trouver dans la recherche. tu peux modifier ces options dans les paramètres. connecter ta musique est facultatif.',
   'register.nameLabel': 'nom',
   'register.namePlaceholder': 'comment doit-on t’appeler ?',
   'register.passwordLabel': 'mot de passe',

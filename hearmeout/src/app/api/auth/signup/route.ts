@@ -1,3 +1,4 @@
+import { SIGNUP_PRIVACY } from '@/lib/privacy';
 import { approved, confirmed, edition } from '@/lib/legalPolicy';
 import { recordAcceptance } from '@/lib/acknowledgements';
 import { NextRequest, NextResponse } from 'next/server';
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
 
   const { data: created, error: insertErr } = await admin
     .from('users')
-    .insert({ name, handle, auth_user_id: authData.user.id, region: 'US', is_open_profile:false, discoverable:false, public_reviews:false, ratings_visible:false, share_live:false })
+    .insert({ name, handle, auth_user_id: authData.user.id, region: 'US', ...SIGNUP_PRIVACY })
     .select('id, name, handle, avatar_url')
     .single();
   if (insertErr || !created) {

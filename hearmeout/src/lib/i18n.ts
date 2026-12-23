@@ -993,7 +993,7 @@ const en = {
   'landing.seePublicExample': 'see an example public profile',
   'landing.whatWeStore': 'what we store',
   'register.titleSignup': 'create your account',
-  'register.subtitleSignup': 'choose a display name and a password. connecting a music service is optional.',
+  'register.subtitleSignup': 'your profile and reviews are public by default. people can find you in search. change these options in settings. connecting music is optional.',
   'register.nameLabel': 'name',
   'register.namePlaceholder': 'what should we call you?',
   'register.passwordLabel': 'password',
