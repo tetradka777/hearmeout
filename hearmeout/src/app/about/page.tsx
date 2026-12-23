@@ -14,7 +14,7 @@ export const metadata = publicPageMetadata(
 export default function AboutPage() {
   const availability = aboutAccessStatus(approved(), process.env.HMO_PROVIDER_CLEARANCE === 'approved');
   return (
-    <main className={styles.page} id="about">
+    <main className={styles.page} id="about" lang="en">
       <header className={styles.header}>
         <Link prefetch={false} className={styles.brand} href="/" aria-label="HearMeOut home">
           <Image src="/hmo-loop.png" alt="" width={38} height={38} unoptimized priority />

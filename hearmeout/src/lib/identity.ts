@@ -46,12 +46,15 @@ export async function setCurrentUserId(userId: string) {
   const db=supabaseAdmin();
   const {data,error}=await db.from('users').select('session_version').eq('id',userId).single();
   if(error || !Number.isInteger(data?.session_version)) throw new Error('Session store unavailable');
+  const jar=await cookies();
+  const previous = jar.get(IDENTITY_COOKIE)?.value;
+  if (previous) {
+    const { error: revokeError } = await db.from('hmo_sessions').delete().eq('token_hash',digest(previous));
+    if (revokeError) throw new Error('Session rotation unavailable');
+  }
   const token=randomBytes(32).toString('base64url');
   const result=await db.from('hmo_sessions').insert({token_hash:digest(token),user_id:userId,version:data!.session_version});
   if(result.error) throw new Error('Session creation failed');
-  const jar=await cookies();
-  const previous = jar.get(IDENTITY_COOKIE)?.value;
-  if (previous) await db.from('hmo_sessions').delete().eq('token_hash',digest(previous));
   jar.delete('spotify_oauth_state');
   jar.set(IDENTITY_COOKIE, token, {httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:2592000});
 }

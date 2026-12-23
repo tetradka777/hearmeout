@@ -24,7 +24,7 @@ export async function GET() {
       .order('played_at', { ascending: false })
       .range(from, to)
   );
-  if (error) return NextResponse.json({ error }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
 
   const todayMonth = now.getMonth();
   const todayDate = now.getDate();

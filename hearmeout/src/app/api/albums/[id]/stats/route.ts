@@ -8,7 +8,7 @@ import { fetchAllRows } from '@/lib/supabasePaginate';
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const { rows: data, error } = await fetchAllRows((f, t) => supabaseAdmin().from('ratings').select('stars, tags, is_private').eq('album_id', id).order('id').range(f, t));
-  if (error) return NextResponse.json({ error }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const rows = (data || []).filter((r) => !r.is_private);
   return NextResponse.json({
     stars: rows.map((r) => Number(r.stars)),

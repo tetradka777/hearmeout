@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_PRIVACY, fetchPrivacy } from './privacy';
+import { reviewTargetVisible } from './privacyBoundary';
 
 // Comments and reactions (migration 029). A target names what they're on:
 //   review:<userId>:<albumId>             a rating / review
@@ -44,18 +45,32 @@ export async function allowedTargets(admin: SupabaseClient, viewerId: string, ke
   const parsed = keys.map((k) => [k, parseTarget(k)] as const).filter((x): x is readonly [string, SocialTarget] => !!x[1]);
   const owners = [...new Set(parsed.flatMap(([, t]) => (t.type === 'award' ? [] : [t.ownerId])).filter((id) => id !== viewerId))];
   const groups = [...new Set(parsed.flatMap(([, t]) => (t.type === 'award' ? [t.groupId] : [])))];
-  const [{ data: friendRows }, privacy, { data: memberRows }] = await Promise.all([
+  const reviewTargets = parsed.flatMap(([, t]) => t.type === 'review' ? [t] : []);
+  const ratingOwners = [...new Set(reviewTargets.map(t => t.ownerId))];
+  const albumIds = [...new Set(reviewTargets.map(t => t.albumId))];
+  const [{ data: friendRows }, privacy, { data: memberRows }, ratings, blockedOut, blockedIn] = await Promise.all([
     owners.length ? admin.from('friendships').select('friend_id').eq('user_id', viewerId).in('friend_id', owners) : Promise.resolve({ data: [] as { friend_id: string }[] }),
     owners.length ? fetchPrivacy(admin, owners) : Promise.resolve(new Map()),
     groups.length ? admin.from('group_members').select('group_id').eq('user_id', viewerId).in('group_id', groups) : Promise.resolve({ data: [] as { group_id: string }[] }),
+    ratingOwners.length ? admin.from('ratings').select('user_id,album_id,is_private,review').in('user_id', ratingOwners).in('album_id', albumIds) : Promise.resolve({ data: [], error: null }),
+    owners.length ? admin.from('user_blocks').select('blocked_id').eq('user_id', viewerId).in('blocked_id', owners) : Promise.resolve({ data: [], error: null }),
+    owners.length ? admin.from('user_blocks').select('user_id').eq('blocked_id', viewerId).in('user_id', owners) : Promise.resolve({ data: [], error: null }),
   ]);
   const friends = new Set((friendRows || []).map((r) => r.friend_id as string));
   const inGroups = new Set((memberRows || []).map((r) => r.group_id as string));
+  const blocked = new Set([...(blockedOut.data || []).map(r => r.blocked_id), ...(blockedIn.data || []).map(r => r.user_id)]);
+  const ratingByTarget = new Map((ratings.data || []).map(r => ['review:' + r.user_id + ':' + r.album_id, r]));
   const out = new Map<string, SocialTarget>();
   for (const [key, t] of parsed) {
     if (t.type === 'award') { if (inGroups.has(t.groupId)) out.set(key, t); continue; }
-    if (t.ownerId === viewerId || friends.has(t.ownerId)) { out.set(key, t); continue; }
-    if (t.type === 'review' && (privacy.get(t.ownerId) ?? DEFAULT_PRIVACY).publicReviews) out.set(key, t);
+    if (t.ownerId !== viewerId && (blockedOut.error || blockedIn.error || blocked.has(t.ownerId))) continue;
+    const flags = privacy.get(t.ownerId) ?? DEFAULT_PRIVACY;
+    if (t.type === 'review') {
+      if (!ratings.error && reviewTargetVisible(ratingByTarget.get(key), t.ownerId === viewerId, friends.has(t.ownerId), flags)) out.set(key, t);
+      continue;
+    }
+    if (t.ownerId === viewerId || (friends.has(t.ownerId) && (t.type !== 'play' || flags.shareLive))) out.set(key, t);
+
   }
   return out;
 }

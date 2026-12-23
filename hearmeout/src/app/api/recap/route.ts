@@ -6,6 +6,8 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
 import { fetchCompleteRows, visitCompletePages } from '@/lib/supabasePaginate';
 import { canViewProfileData } from '@/lib/userProfile';
+import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
+import { ratingVisibleTo } from '@/lib/privacyBoundary';
 import type { RecapData, RecapPeriod } from '@/lib/types';
 import { parseSeasonKey, seasonBounds } from '@/lib/seasons';
 import { completedWeekRange } from '@/lib/weeks';
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'not_friends' }, { status: 403 });
   }
   const memoKey = `${viewerId}|${[...url.searchParams.entries()].sort().join('&')}`;
-  const memo = RECAP_MEMO.get(memoKey);
+  const memo = targetUserId === viewerId ? RECAP_MEMO.get(memoKey) : undefined;
   if (memo && Date.now() - memo.at < MEMO_TTL_MS) return NextResponse.json(memo.body);
 
   // An explicit ?season=2025-summer picks a real historical window instead
@@ -173,11 +175,12 @@ export async function GET(request: NextRequest) {
       if (until) q = q.lt('created_at', until);
       return q.order('id').range(from, to);
     }, 3),
-    circleAwards(admin, targetUserId, since, until),
+    circleAwards(admin, targetUserId, viewerId, since, until),
   ]);
   if (priorError || periodRatings.error || !awards) return NextResponse.json({ error: 'recap_unavailable' }, { status: 503 });
   const newArtists = artistIds.filter((id) => !heardBefore.has(id)).length;
-  const visibleRatings = periodRatings.rows.filter((r) => targetUserId === viewerId || !r.is_private);
+  const flags = targetUserId === viewerId ? DEFAULT_PRIVACY : (await fetchPrivacy(admin, [targetUserId])).get(targetUserId) ?? DEFAULT_PRIVACY;
+  const visibleRatings = periodRatings.rows.filter(r => ratingVisibleTo(viewerId, targetUserId, r.is_private, flags));
   const avgScore = visibleRatings.length ? Math.round((visibleRatings.reduce((s, r) => s + Number(r.stars), 0) / visibleRatings.length) * 10) / 10 : null;
 
   const annual = period === 'year' ? yearHighlights(rows, Number(labelRange.start.slice(0, 4)), shiftMs) : undefined;
@@ -205,7 +208,7 @@ export async function GET(request: NextRequest) {
 // Awards (lib/monthAwards.ts) this person won in the window, among their own
 // circle — themself plus their friends. Same rules as the friend profile's
 // Awards tile, just over the recap's period instead of the calendar month.
-async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: string, since: string, until: string | null): Promise<string[] | null> {
+async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: string, requestingUser: string, since: string, until: string | null): Promise<string[] | null> {
   const [friends, viewer] = await Promise.all([
     fetchCompleteRows((from, to) => admin.from('friendships').select('friend:friend_id(id, name, handle, avatar_url)').eq('user_id', userId).order('friend_id').range(from, to)),
     admin.from('users').select('id, name, handle, avatar_url').eq('id', userId).maybeSingle(),
@@ -225,7 +228,7 @@ async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: str
     return until ? q.lt('played_at', until) : q;
   };
   const rt = () => {
-    const q = admin.from('ratings').select('user_id, stars').in('user_id', ids).gte('created_at', since);
+    const q = admin.from('ratings').select('user_id, stars, is_private').in('user_id', ids).gte('created_at', since);
     return until ? q.lt('created_at', until) : q;
   };
   const [plays, scores] = await Promise.all([
@@ -234,7 +237,8 @@ async function circleAwards(admin: ReturnType<typeof supabaseAdmin>, userId: str
   ]);
   if (plays.error || scores.error) return null;
   const events = plays.rows;
-  const ratings = scores.rows;
+  const privacy = await fetchPrivacy(admin, ids);
+  const ratings = scores.rows.filter(r => ratingVisibleTo(requestingUser, r.user_id as string, r.is_private as boolean | null, privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY));
   return computeMonthAwards(
     (events || []) as AwardEvent[],
     (ratings || []) as { user_id: string; stars: number }[],

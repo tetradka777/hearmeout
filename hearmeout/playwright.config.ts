@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests of the main flows (e2e/*.spec.ts), run against the dev
-// server on 127.0.0.1:3000 (started if it isn't running): npm run test:e2e.
-// They sign in as the test account @123 with a session cookie signed from
-// SESSION_SECRET in .env.local (e2e/global-setup.ts) — no passwords — and
-// put back anything they change. They use the same database as the app.
+import { assertIsolatedE2EEnv } from './src/lib/e2eIsolation';
+
+// Fail before Playwright starts a server, not only in global setup.
+assertIsolatedE2EEnv(process.env);
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -26,7 +26,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://127.0.0.1:3000/api/health',
-    reuseExistingServer: true,
+    reuseExistingServer: false,
+    // Never inherit live music-provider credentials from .env.local.
+    env: { SPOTIFY_CLIENT_ID: 'fixture', SPOTIFY_CLIENT_SECRET: 'fixture', SPOTIFY_REDIRECT_URI: 'http://127.0.0.1:3000/api/auth/spotify/callback', TICKETMASTER_API_KEY: '', HMO_PROVIDER_CLEARANCE: 'false' },
     timeout: 120_000,
   },
 });

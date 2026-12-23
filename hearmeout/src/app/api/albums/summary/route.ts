@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { albumSummary } from '@/lib/albumSummary';
 
-// Community average and count per album (the album_ratings view), read on
-// the server. The view is security_invoker, so once direct reads of
-// `ratings` are closed to the anon key (migration 022) the browser can no
-// longer read it itself. Shared and briefly kept: lib/albumSummary.
+// Community averages contain public ratings only. The server coalesces
+// reads; browsers must revalidate after a rating or privacy change.
+const headers = { 'Cache-Control': 'private, no-store' };
+
 export async function GET() {
   try {
-    return NextResponse.json(await albumSummary(), { headers: { 'Cache-Control': 'private, max-age=30' } });
+    return NextResponse.json(await albumSummary(), { headers });
   } catch {
-    return NextResponse.json({ error: 'request_failed' }, { status: 500 });
+    return NextResponse.json({ error: 'request_failed' }, { headers, status: 500 });
   }
 }

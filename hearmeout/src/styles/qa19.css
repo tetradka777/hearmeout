@@ -1,0 +1,24 @@
+/* HMO19 witnessed responsive/empty-state fixes only. Ordinary Year colors,
+   hero/vinyl layout and all approved album/review artwork stay untouched. */
+.rd.annual49 .annual49chapter :is(h1,h2,p),.rd.annual49 .annual49list button>span:last-of-type,.rd.annual49 .annual49deck button>span:last-of-type,.rd.annual49 .annual49poster :is(li,b,h2){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.rd.annual49 .annual49months small{font-size:clamp(9px,2.4vw,12px);line-height:1.2;letter-spacing:-.025em;text-align:center}
+@media (max-width:480px){
+ .rd.annual49 .annual49poster{grid-template-columns:minmax(0,1fr);padding:16px;gap:15px}
+ .rd.annual49 .annual49poster>strong{grid-column:1}
+ .rd.annual49 .annual49poster ol{font-size:14px;line-height:1.4;padding-left:20px}
+ .rd.annual49 .annual49poster ol>li+li{margin-top:4px}
+ .rd.annual49 .annual49months{gap:2px}
+}
+/* An unavailable vote is text, not an oversized dashed card. */
+.rd[data-view=group] .gg22 .gv22 .tile.group41empty{display:block;border:0;outline:0;box-shadow:none;background:transparent;padding:5px 0 7px;border-radius:0;text-align:start;min-height:0}
+.rd[data-view=group] .gg22 .gv22 .tile.group41empty>p{font-size:15px;line-height:1.4;overflow-wrap:anywhere;color:color-mix(in srgb,var(--fg) 83%,var(--bg));opacity:1;text-align:start}
+/* Match the quiet group/discovery recovery treatments; two equivalent retry
+   controls should not look like different priority actions. Browse only. */
+.rd[data-view=discover] .discovery69 section.sh14:has(>p.muted+button.btn){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 12px}
+.rd[data-view=discover] .discovery69 section.sh14:has(>p.muted+button.btn)>.hd{grid-column:1/-1;margin-bottom:0}
+.rd[data-view=discover] .discovery69 section.sh14:has(>p.muted+button.btn)>p.muted{margin:0;min-width:0;overflow-wrap:anywhere}
+.rd[data-view=discover] .discovery69 section.sh14:has(>p.muted+button.btn)>button.btn{min-height:44px;background:color-mix(in srgb,var(--fg) 10%,var(--bg));color:var(--fg);border:0;border-radius:14px;box-shadow:none;margin:0;padding-inline:14px}
+.rd[data-view=discover] .discovery69 section.sh14:has(>p.muted+button.btn)>button.btn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rd[data-view=discover] .discovery69 section.sh14>.tile.t-soft2.empty{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;border:0;border-radius:0;box-shadow:none;outline:0;padding:4px 0 10px;min-height:0;text-align:start}
+.rd[data-view=discover] .discovery69 section.sh14>.tile.t-soft2.empty>svg{width:36px;height:36px;flex:none;margin:0}
+.rd[data-view=discover] .discovery69 section.sh14>.tile.t-soft2.empty>p{margin:0;min-width:0;font-size:15px;line-height:1.42;text-align:start;overflow-wrap:anywhere}

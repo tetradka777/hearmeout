@@ -3,6 +3,7 @@ import type { ApiUser, NowPlaying, PublicProfile } from './types';
 import { isDemoAccountId } from './demoAccounts';
 import { computeMonthAwards, type AwardEvent } from './monthAwards';
 import { DEFAULT_PRIVACY, fetchPrivacy } from './privacy';
+import { ratingVisibleTo } from './privacyBoundary';
 import { fetchAllRows } from './supabasePaginate';
 
 // The sync job polls Spotify's recently-played list periodically rather
@@ -45,20 +46,8 @@ async function fetchLastPlay(admin: SupabaseClient, userId: string): Promise<{ l
 
 // Awards (lib/monthAwards.ts) this person won this calendar month within
 // their own circle — themself plus their friends.
-// Every play of the month across the whole friend circle: heavy, and the
-// month's awards barely move in minutes, so kept 10 minutes per person.
-const AWARDS_TTL_MS = 10 * 60 * 1000;
-const awardsMemo = new Map<string, { at: number; awards: { label: string; detail: string }[] }>();
-async function fetchCircleAwards(admin: SupabaseClient, userId: string, friends: ApiUser[], self: ApiUser): Promise<{ label: string; detail: string }[]> {
-  const hit = awardsMemo.get(userId);
-  if (hit && Date.now() - hit.at < AWARDS_TTL_MS) return hit.awards;
-  const awards = await computeCircleAwards(admin, userId, friends, self);
-  awardsMemo.set(userId, { at: Date.now(), awards });
-  if (awardsMemo.size > 2000) awardsMemo.delete(awardsMemo.keys().next().value as string);
-  return awards;
-}
-
-async function computeCircleAwards(admin: SupabaseClient, userId: string, friends: ApiUser[], self: ApiUser): Promise<{ label: string; detail: string }[]> {
+// Awards include score details. They must be recomputed after privacy changes.
+async function computeCircleAwards(admin: SupabaseClient, userId: string, viewerId: string, friends: ApiUser[], self: ApiUser): Promise<{ label: string; detail: string }[]> {
   const circle = [self, ...friends];
   const ids = circle.map((u) => u.id);
   const monthStart = new Date();
@@ -66,12 +55,13 @@ async function computeCircleAwards(admin: SupabaseClient, userId: string, friend
   monthStart.setHours(0, 0, 0, 0);
   const [{ data: events }, { data: monthRatings }] = await Promise.all([
     fetchAllRows((f, t) => admin.from('listening_events').select('user_id, played_at, duration_ms, genre, track_id, track_title, artist, album_id, release_year').in('user_id', ids).gte('played_at', monthStart.toISOString()).order('id').range(f, t)).then((r) => ({ data: r.rows })),
-    fetchAllRows((f, t) => admin.from('ratings').select('user_id, stars').in('user_id', ids).gte('created_at', monthStart.toISOString()).order('id').range(f, t)).then((r) => ({ data: r.rows })),
+    fetchAllRows((f, t) => admin.from('ratings').select('user_id, stars, is_private').in('user_id', ids).gte('created_at', monthStart.toISOString()).order('id').range(f, t)).then((r) => ({ data: r.rows })),
   ]);
+  const privacy = await fetchPrivacy(admin, ids);
   const userById = new Map(circle.map((u) => [u.id, u] as const));
   return computeMonthAwards(
     (events || []) as AwardEvent[],
-    (monthRatings || []) as { user_id: string; stars: number }[],
+    (monthRatings || []).filter(r => ratingVisibleTo(viewerId, r.user_id as string, r.is_private as boolean | null, privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY)) as { user_id: string; stars: number }[],
     userById,
   )
     .filter((a) => a.winner?.id === userId)
@@ -193,7 +183,7 @@ export async function getUserProfile(
   const showListening = isSelf || privacy.shareLive;
 
   // Totals on another profile must not reveal a private rating by subtraction.
-  const visibleRatingsList = isSelf ? ratings || [] : showScores ? (ratings || []).filter(r=>!r.is_private) : [];
+  const visibleRatingsList = isSelf ? ratings || [] : showScores ? (ratings || []).filter(r=>r.is_private === false) : [];
   const avg = visibleRatingsList.length ? visibleRatingsList.reduce((s,r)=>s+Number(r.stars),0)/visibleRatingsList.length : 0;
   const reviewsCount = visibleRatingsList.filter(r=>r.review).length;
   // Their own pick when they made one (it's a choice, not scores), else
@@ -254,7 +244,7 @@ export async function getUserProfile(
     if (!isSelf) {
       profile.lastPlayed = showListening ? lastPlay.last : null;
       const self: ApiUser = { id: user.id, name: user.name, handle: user.handle, avatarUrl: user.avatar_url };
-      const awards = await fetchCircleAwards(admin, userId, profile.friends, self);
+      const awards = await computeCircleAwards(admin, userId, viewerId ?? "", profile.friends, self);
       profile.friendsSince = (since.data?.created_at as string | undefined) ?? null;
       profile.awards = awards;
     }

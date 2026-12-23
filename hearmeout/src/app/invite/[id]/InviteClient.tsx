@@ -8,11 +8,10 @@ import { useEffect, useState } from 'react';
 import { userAvatarStyle } from '@/lib/format';
 import { translate, type Language, type TranslationKey } from '@/lib/i18n';
 import { useLoadedLanguage } from '@/lib/useLoadedLanguage';
-import { isDemoAccountId } from '@/lib/demoAccounts';
+import { loadInviteViewer, sendInviteRequest, type InviterInfo, type InviteRelation } from '@/lib/inviteState';
 import { PENDING_INVITE_KEY, PENDING_INVITE_NAME_KEY } from '@/lib/pendingInvite';
 
-export type InviterInfo = { id: string; name: string; handle: string; avatarUrl: string | null };
-type Relation = 'self' | 'demo' | 'friend' | 'out' | 'in' | 'none';
+export type { InviterInfo } from '@/lib/inviteState';
 
 // Plain client page, deliberately outside AppProvider/AppGate (same as
 // /u/[handle]) — this is a link handed to someone who may not have an
@@ -30,53 +29,43 @@ export default function InviteClient({ id, initialInviter, initialLanguage, host
   const userId = initialInviter?.id ?? id;
   const [notFound, setNotFound] = useState(false);
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const [relation, setRelation] = useState<Relation>('none');
+  const [relation, setRelation] = useState<InviteRelation>('none');
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const [status, setStatus] = useState<'idle' | 'sending' | 'error'>('idle');
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const textLanguage = useLoadedLanguage(language);
   const t = (key: TranslationKey, vars?: Record<string, string | number>) => translate(textLanguage, key, vars);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      fetch(`/api/users/${userId}`).then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/me').then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/friends/requests').then((r) => (r.ok ? r.json() : null)),
-    ]).then(([profile, me, requests]) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    loadInviteViewer(fetch, userId, controller.signal).then(result => {
       if (cancelled) return;
-      // Signed-out visitors can't read /api/users; the server already
-      // resolved the inviter for them.
-      if (profile) setInviter({ id: profile.id, name: profile.name, handle: profile.handle, avatarUrl: profile.avatarUrl });
-      else if (!initialInviter) { setNotFound(true); return; }
-      setAuthed(!!me);
-      if (!me) return;
-      if (me.language) setLanguage(me.language);
-      const hasId = (list: { user: { id: string } }[] | undefined) => (list || []).some((r) => r.user.id === userId);
-      setRelation(
-        me.id === userId ? 'self'
-          : isDemoAccountId(userId) ? 'demo'
-          : (me.friends || []).some((f: { id: string }) => f.id === userId) ? 'friend'
-          : hasId(requests?.outgoing) ? 'out'
-          : hasId(requests?.incoming) ? 'in'
-          : 'none',
-      );
-    });
-    return () => { cancelled = true; };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+      if (result.state === 'missing') { setNotFound(true); return; }
+      if (result.state === 'anonymous') { setAuthed(false); return; }
+      setAuthed(true);
+      setInviter(result.profile);
+      setLanguage(result.language);
+      setRelation(result.relation);
+    }).catch(() => { if (!cancelled) setLoadError(true); }).finally(() => clearTimeout(timeout));
+    return () => { cancelled = true; clearTimeout(timeout); controller.abort(); };
+  }, [userId, attempt]);
 
   const add = async () => {
     setStatus('sending');
-    const res = await fetch('/api/friends', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId }) });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      if (data?.error === 'already_friends') { setRelation('friend'); setStatus('idle'); return; }
-      setStatus('error');
-      return;
-    }
-    setRelation(data?.status === 'accepted' ? 'friend' : 'out');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    const result = await sendInviteRequest(fetch, userId, controller.signal);
+    clearTimeout(timeout);
+    if (result === 'error') { setStatus('error'); return; }
+    setRelation(result);
     setStatus('idle');
   };
+
+  const retryLoad = () => { setLoadError(false); setAttempt(n => n + 1); };
 
   const goAuth = (mode: 'register' | 'login') => {
     if (!inviter) return;
@@ -90,13 +79,15 @@ export default function InviteClient({ id, initialInviter, initialLanguage, host
 
   let body;
   if (notFound) {
-    body = <p className="muted" style={{ fontWeight: 600 }}>{t('invite.invalid')}</p>;
+    body = <h1 className="big">{t('invite.invalid')}</h1>;
   } else if (!inviter) {
-    body = <p className="muted" style={{ fontWeight: 600 }}>{t('invite.loading')}</p>;
+    body = <p className="muted" role="status" style={{ fontWeight: 600 }}>{t('invite.loading')}</p>;
   } else {
     const first = inviter.name.split(' ')[0];
     let cta;
-    if (relation === 'self') cta = <p className="muted" style={{ fontWeight: 600 }}>{t('invite.self')}</p>;
+    if (loadError) cta = <><p className="ferr" role="alert">{t('invite.error')}</p><button className="btn lg" onClick={retryLoad}>{t('crash.retry')}</button></>;
+    else if (authed === null) cta = <p className="muted" role="status">{t('invite.loading')}</p>;
+    else if (relation === 'self') cta = <p className="muted" style={{ fontWeight: 600 }}>{t('invite.self')}</p>;
     else if (authed === false) cta = (
       <>
         <button className="btn lg" onClick={() => goAuth('register')}>{t('pub.signUpToAdd', { name: first })}</button>
@@ -114,8 +105,8 @@ export default function InviteClient({ id, initialInviter, initialLanguage, host
 
     body = (
       <>
-        <span className="avt lgA" style={userAvatarStyle(inviter)}>{!inviter.avatarUrl && inviter.name[0].toUpperCase()}</span>
-        <p className="eyebrow muted" tabIndex={0} style={{ margin: 0 }}>{host}/invite/{inviter.handle.replace(/^@/, '')}</p>
+        <span aria-hidden="true" className="avt lgA" style={userAvatarStyle(inviter)}>{!inviter.avatarUrl && inviter.name[0].toUpperCase()}</span>
+        <p className="eyebrow muted" style={{ margin: 0, overflowWrap: 'anywhere', whiteSpace: 'normal', overflowX: 'visible' }}>{host}/invite/{encodeURIComponent(id)}</p>
         <h1 className="big" title={inviter.name} style={{ margin: 0, fontSize: 'clamp(30px,6vw,48px)' }}>{t('invite.title', { name: inviter.name })}</h1>
         <p className="muted" style={{ fontWeight: 600, maxWidth: '40ch' }}>{t('invite.body', { name: first })}</p>
         <div className="acts" style={{ justifyContent: 'center' }}>{cta}</div>
@@ -126,13 +117,13 @@ export default function InviteClient({ id, initialInviter, initialLanguage, host
   }
 
   return (
-    <div className="rd">
+    <main className="rd" lang={textLanguage}>
       <div className="wrap invite91">
         <div className="tile t-ink glow" style={{ maxWidth: 640, margin: '20px auto', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 10 }}>
           {body}
         </div>
         <div style={{ textAlign: 'center' }}><a href="/" className="link">{t('invite.openApp')}</a></div>
       </div>
-    </div>
+    </main>
   );
 }

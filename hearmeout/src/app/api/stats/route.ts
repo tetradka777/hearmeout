@@ -6,6 +6,8 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
 import { fetchCompleteRows, visitCompletePages } from '@/lib/supabasePaginate';
 import { canViewProfileData } from '@/lib/userProfile';
+import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
+import { ratingVisibleTo } from '@/lib/privacyBoundary';
 import type { StatsCalendarDay, StatsData, StatsPeriodType, StatsSeasonChip, StatsSeasonKey } from '@/lib/types';
 import type { WeekStart } from '@/lib/palettes';
 
@@ -172,7 +174,7 @@ export async function GET(request: NextRequest) {
   // The same answer for a few minutes: switching periods back and forth, and
   // every screen that asks for the same stats, don't redo the work.
   const memoKey = `${viewerId}|${targetUserId}|${[...url.searchParams.entries()].filter(([k]) => k !== 'userId').sort().join('&')}`;
-  const memo = STATS_MEMO.get(memoKey);
+  const memo = targetUserId === viewerId ? STATS_MEMO.get(memoKey) : undefined;
   if (memo && Date.now() - memo.at < MEMO_TTL_MS) return NextResponse.json(memo.body);
 
   // Only the plays of the selected period and the one before it (for the
@@ -193,7 +195,7 @@ export async function GET(request: NextRequest) {
         .range(from, to),
       6
     ),
-    fetchCompleteRows<{ stars: number }>((f, t) => admin.from('ratings').select('stars').eq('user_id', targetUserId).order('id').range(f, t), 3),
+    fetchCompleteRows<{ stars: number; is_private: boolean }>((f, t) => admin.from('ratings').select('stars, is_private').eq('user_id', targetUserId).order('id').range(f, t), 3),
     firstSeenFor(admin, targetUserId).catch(() => null),
     // "Recently played" is the latest plays whatever the period (on a
     // Monday the new week is still empty).
@@ -214,7 +216,8 @@ export async function GET(request: NextRequest) {
   // i.e. in this period.
   const newArtistCount = [...artists].filter((k) => (firstSeen.get(k) ?? Infinity) >= range.start.getTime()).length;
 
-  const ratingsList = ratingsResult.rows;
+  const flags = targetUserId === viewerId ? DEFAULT_PRIVACY : (await fetchPrivacy(admin, [targetUserId])).get(targetUserId) ?? DEFAULT_PRIVACY;
+  const ratingsList = ratingsResult.rows.filter(r => ratingVisibleTo(viewerId, targetUserId, r.is_private, flags));
   const avgRating = ratingsList.length ? Math.round((ratingsList.reduce((s, r) => s + Number(r.stars), 0) / ratingsList.length) * 10) / 10 : 0;
 
   const peakHour = inRange.length ? hourCounts.indexOf(Math.max(...hourCounts)) : null;

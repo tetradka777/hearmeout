@@ -83,20 +83,20 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   );
 
   return (
-    <div className="rd">
+    <main className="rd" lang={lang}>
       <div className="wrap pubwrap">
         {topBar}
         <a className="back47" href="/" aria-label={t("pub.back")}><i className="arr47" /></a>
 
         <div className="tile t-ink glow" style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
           <span
-            className="avt lgA"
+            aria-hidden="true" className="avt lgA"
             style={profile.avatarUrl ? { backgroundImage: `url('${profile.avatarUrl}')`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
           >
             {!profile.avatarUrl && profile.name[0].toUpperCase()}
           </span>
           <div style={{ flex: 1, minWidth: 180 }}>
-            <p className="eyebrow muted" tabIndex={0} style={{ margin: 0 }}>{t('pub.eyebrow', { url: `${host}/u/${bareHandle}` })}</p>
+            <p className="eyebrow muted" style={{ margin: 0, overflowWrap: 'anywhere', whiteSpace: 'normal', overflowX: 'visible' }}>{t('pub.eyebrow', { url: `${host}/u/${bareHandle}` })}</p>
             <h1 className="big" title={profile.name} style={{ margin: 0, fontSize: 'clamp(34px,7vw,56px)' }}>{profile.name}</h1>
             <p className="muted" title={profile.handle} style={{ fontWeight: 600 }}>{profile.handle}</p>
           </div>
@@ -106,8 +106,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         {!isSelf && !profile.locked && <ProfileSoundtrack userId={profile.id} label={t('sound.soundtrack')} play={t('player.play')} pause={t('player.pause')} />}
         {profile.locked ? (
           <div className="tile t-soft2 empty" style={{ marginTop: 14 }}>
-            <span className="num" style={{ fontSize: 54 }}><i className="ic ic-lock" /></span>
-            <h3>{t('pub.privateTitle')}</h3>
+            <span className="num" aria-hidden="true" style={{ fontSize: 54 }}><i className="ic ic-lock" /></span>
+            <h2>{t('pub.privateTitle')}</h2>
             <p className="muted" style={{ fontWeight: 600 }}>{t('pub.privateBody', { name: first })}</p>
             {addButton}
           </div>
@@ -168,6 +168,6 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           <p className="muted" style={{ marginTop: 10, fontSize: 14, fontWeight: 600 }}>{t('pub.ogNote')}</p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

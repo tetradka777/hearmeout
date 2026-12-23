@@ -33,7 +33,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     name ? fetchAllRows((f, t) => base().eq('artist', name).order('id').range(f, t)) : Promise.resolve({ rows: [], error: null }),
   ]);
   const error = byId.error || byName.error;
-  if (error) return NextResponse.json({ error }, { status: 500 });
+  if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const eventRows = [...new Map([...byId.rows, ...byName.rows].map((r) => [r.id as number, r])).values()];
 
   const msByUser = new Map<string, number>();

@@ -57,7 +57,7 @@ export async function GET() {
   // visible to friends" switch on (your own always count).
   const visibleRatings = (monthRatings || []).filter((r) => !r.is_private && (r.user_id === userId || (privacy.get(r.user_id as string) ?? DEFAULT_PRIVACY).ratingsVisible));
   const userById = new Map((users || []).map((u) => [u.id as string, { id: u.id as string, name: u.name as string, handle: u.handle as string, avatarUrl: u.avatar_url as string | null }]));
-  const activity = groupActivity(monthRatings, visibleRatings, since);
+  const activity = groupActivity(visibleRatings, visibleRatings, since);
   const summaries: GroupSummary[] = [];
   for (const g of groups || []) {
     const memberIds = (allMembers || []).filter((m) => m.group_id === g.id).map((m) => m.user_id as string);

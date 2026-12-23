@@ -6,7 +6,8 @@ import { computeMatch } from '@/lib/matchScore';
 import { computeMonthAwards, scoutAward, stuckAward, timeTravelerAward, type AwardEvent } from '@/lib/monthAwards';
 import { DEFAULT_PRIVACY, fetchPrivacy } from '@/lib/privacy';
 import { fetchAllRows } from '@/lib/supabasePaginate';
-import { cachedGroupDetail, invalidateGroupDetail, storeGroupDetail } from '@/lib/groupDetailCache';
+import { invalidateGroupDetail } from '@/lib/groupDetailCache';
+import { visibleGroupRatings } from '@/lib/privacyBoundary';
 import { readGroupCovers, validGroupCover } from '@/lib/groupCover';
 import type { ApiUser, GroupAward, GroupDetail, GroupLeaderboardPeriod, GroupMemberStats, GroupPastAwards, GroupRecord, GroupTastePair, GroupTopAlbum, GroupVoteCandidate } from '@/lib/types';
 
@@ -17,8 +18,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const url = new URL(request.url);
   const leaderboardPeriod: GroupLeaderboardPeriod = url.searchParams.get('period') === 'week' ? 'week' : 'month';
   // Only ever stored after the membership check below passed for this viewer.
-  const cached = cachedGroupDetail(id, userId, leaderboardPeriod);
-  if (cached) return NextResponse.json(cached);
+  // Shared ratings and membership are authorization-sensitive: never serve stale snapshots.
+
 
   const admin = supabaseAdmin();
   const { data: group } = await admin.from('groups').select('id, name, created_by, created_at').eq('id', id).maybeSingle();
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     // Full rating history per member (not just the last 60 across the whole
     // group) — needed for a real longest-streak count, which the capped
     // activity-feed query above isn't enough data for.
-    all((f, t) => admin.from('ratings').select('user_id, created_at').in('user_id', memberIds).order('created_at', { ascending: true }).order('id').range(f, t)),
+    all((f, t) => admin.from('ratings').select('user_id, created_at, is_private').in('user_id', memberIds).order('created_at', { ascending: true }).order('id').range(f, t)),
     // Scoped to the current calendar month — member records, the Members
     // cards' figures, "Top albums in this group" and the vote candidates
     // all need a real per-member/per-album picture of this month
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const privacy = await fetchPrivacy(admin, memberIds);
   const hiddenScores = new Set(memberIds.filter((id) => id !== userId && !(privacy.get(id) ?? DEFAULT_PRIVACY).ratingsVisible));
   const personal = <T extends { user_id: unknown; is_private?: unknown }>(rows: T[] | null) =>
-    (rows || []).filter((r) => !r.is_private && !hiddenScores.has(r.user_id as string));
+    visibleGroupRatings(rows || [], hiddenScores);
 
   // Activity feed: recent ratings by any member, album title/artist resolved
   // client-side (same convention as everywhere else — ratings.album_id has
@@ -184,7 +185,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
 
   // Longest streak of consecutive calendar days with at least one rating.
   const datesByUser = new Map<string, Set<string>>();
-  for (const r of allRatingsRows || []) {
+  for (const r of personal(allRatingsRows)) {
     const k = r.user_id as string;
     const day = (r.created_at as string).slice(0, 10);
     if (!datesByUser.has(k)) datesByUser.set(k, new Set());
@@ -223,7 +224,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   if (traveler) awards.push(traveler);
 
   // ----- This-month-scoped figures for Members cards and Member records -----
-  const monthRatings = (monthRatingsRows || []).filter((r) => !r.is_private);
+  const monthRatings = visibleGroupRatings(monthRatingsRows || []);
   const personalMonthRatings = personal(monthRatingsRows);
   const ratingsThisMonthByUser = new Map<string, { album_id: string; stars: number; created_at: string }[]>();
   for (const r of personalMonthRatings) {
@@ -380,7 +381,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     members, memberStats, awards, pastAwards, activity, leaderboard, leaderboardPeriod,
     records, topAlbums, taste, vote, muted, cover: covers.get(id) ?? null,
   };
-  storeGroupDetail(id, userId, leaderboardPeriod, detail);
+
   return NextResponse.json(detail);
 }
 
