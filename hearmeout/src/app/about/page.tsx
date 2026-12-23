@@ -66,6 +66,7 @@ export default function AboutPage() {
         <nav aria-label="site information">
           <Link prefetch={false} href="/legal">legal information</Link>
           <Link prefetch={false} href="/privacy">privacy</Link>
+          <Link prefetch={false} href="/contact">contact</Link>
         </nav>
       </footer>
     </main>

@@ -1,0 +1,11 @@
+'use client';
+import {useCallback,useEffect,useState} from 'react';
+import styles from '../contact.module.css';
+type Ticket={id:string;kind:string;message:string;reply:string|null;status:string;created_at:string};
+export default function ContactInbox(){
+ const [tickets,setTickets]=useState<Ticket[]>([]),[loaded,setLoaded]=useState(false),[error,setError]=useState(''),[drafts,setDrafts]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false);
+ const load=useCallback(async()=>{try{const r=await fetch('/api/contact/inbox',{cache:'no-store'});if(!r.ok){setTickets([]);setError(r.status===403?'Sign in again with the configured operator account.':'Inbox is unavailable.');return}const d=await r.json();setTickets(d.tickets);setError('')}catch{setError('Unable to load requests.')}finally{setLoaded(true)}},[]);
+ useEffect(()=>{const timer=setTimeout(()=>void load(),0);return ()=>clearTimeout(timer)},[load]);
+ async function reply(t:Ticket,closed:boolean){if(busy)return;setBusy(true);setError('');try{const r=await fetch('/api/contact/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:t.id,reply:drafts[t.id]??t.reply??'',closed})});if(!r.ok){setError('Response not saved. Recheck access and try again.');return}await load()}catch{setError('Response not confirmed.')}finally{setBusy(false)}}
+ return <div className={styles.card}><button className={styles.secondary} onClick={()=>void load()}>Refresh</button>{error&&<p role="alert" className={styles.error}>{error}</p>}{!loaded?<p role="status">Loading requests…</p>:!tickets.length&&!error?<p>No requests yet.</p>:tickets.map(t=><article className={styles.ticket} key={t.id}><h2>{t.kind} · {t.status}</h2><time>{new Date(t.created_at).toLocaleString()}</time><p className={styles.message}>{t.message}</p><label>Reply<textarea value={drafts[t.id]??t.reply??''} maxLength={2000} rows={4} onChange={e=>setDrafts(d=>({...d,[t.id]:e.target.value}))}/></label><div className={styles.actions}><button disabled={busy||!(drafts[t.id]??t.reply??'').trim()} className={styles.primary} onClick={()=>void reply(t,false)}>Send response</button><button disabled={busy||!(drafts[t.id]??t.reply??'').trim()} className={styles.secondary} onClick={()=>void reply(t,true)}>Respond & close</button></div></article>)}</div>
+}

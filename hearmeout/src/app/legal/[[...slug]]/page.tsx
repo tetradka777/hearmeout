@@ -12,7 +12,8 @@ export default async function Legal({params}:{params:Promise<{slug?:string[]}>})
     <nav aria-label="legal"><a href={doc?'/legal':'/'}>{doc?'all documents':'hearmeout'}</a></nav>
     <h1>{doc?.title??'legal & privacy'}</h1>
     <p className="edition81">Edition {edition} · {approved()?'Effective '+release.effective:'Draft for review · not in effect'}</p>
-    {approved()?<p>{release.operator} · <a href={'mailto:'+release.contact}>{release.contact}</a><br/>{release.eligibility}</p>:<p>The operator, contact details, eligible markets, age rules and effective date have not been approved. These documents do not create an agreement.</p>}
+    {approved()?<p>{release.operator} · <a href={release.contact==='/contact'?'/contact':'mailto:'+release.contact}>{release.contact==='/contact'?'contact form':release.contact}</a><br/>{release.eligibility}</p>:<p>The operator, contact details, eligible markets, age rules and effective date have not been approved. These documents do not create an agreement.</p>}
+    <p><Link href="/contact">Contact and privacy requests</Link> (no personal email is required).</p>
     {doc?<><nav className="documentList81" aria-label="contents">{doc.sections.map(([title],i)=><a key={title} href={'#section-'+i}>{title}</a>)}</nav>
       {doc.sections.map(([title,text],i)=><section key={title}><h2 id={'section-'+i}>{title}</h2><p>{text}</p></section>)}
       <Link href="/legal">all documents</Link></>:<nav className="documentList81" aria-label="documents">{Object.entries(legalDocuments).map(([id,d])=><a key={id} href={'/legal/'+id}>{d.title}</a>)}</nav>}
