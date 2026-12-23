@@ -1,12 +1,13 @@
 'use client';
 import { useScopedState } from '@/lib/useScopedState';
 
-import { useSyncExternalStore, useMemo, useState } from 'react';
+import { useSyncExternalStore, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSheet } from '@/lib/useSheet';
 import { usePanelFocus } from '@/lib/usePanelFocus';
 import { useApp } from '@/lib/AppContext';
-import { useCachedJson } from '@/lib/cachedJson';
+import { ownerVersion, useCachedJson } from '@/lib/cachedJson';
+import { parseQueueSkips, unratedQueue } from '@/lib/rateQueueState';
 import { useAlbums } from '@/lib/useAlbum';
 import { fmt1 } from '@/lib/numberFormat';
 import type { QueueAlbum } from '@/app/api/rate-queue/route';
@@ -20,7 +21,7 @@ import { useMediaSurface } from '@/lib/imageColor';
 // back next time (a skip isn't a score).
 const skipKey = (id: string) => `hmo-rq-skip:${id}`;
 function readSkipped(id: string): string[] {
-  try { return JSON.parse(localStorage.getItem(skipKey(id)) || '[]'); } catch { return []; }
+  try { return parseQueueSkips(localStorage.getItem(skipKey(id))); } catch { return []; }
 }
 function writeSkipped(id: string, ids: string[]) {
   try { localStorage.setItem(skipKey(id), JSON.stringify(ids.slice(-500))); } catch { /* private mode */ }
@@ -37,36 +38,33 @@ function subscribeSkips(update: () => void) {
 
 // Your most played albums that still have no score, minus the ones you rated
 // or skipped: what the queue shows.
-export function useRateQueue(): QueueAlbum[] {
-  const { me, myRatings, albums } = useApp();
-  const { data } = useCachedJson<QueueAlbum[]>(me ? '/api/rate-queue' : null);
+function useRateQueueState() {
+  const { me, myRatings, albums, ratingsStatus } = useApp();
+  const { data, failed, reload } = useCachedJson<QueueAlbum[]>(me && ratingsStatus === 'ready' ? '/api/rate-queue' : null);
   const raw = useSyncExternalStore(subscribeSkips, () => {
     try { return me && localStorage.getItem(skipKey(me.id)); } catch { return null; }
   }, () => null);
-  return useMemo(() => {
-    const rated = new Set<string>();
-    for (const r of myRatings) {
-      rated.add(r.albumId);
-      const sp = albums.find((a) => a.id === r.albumId)?.spotifyId;
-      if (sp) rated.add(sp);
-    }
-    let skipped: unknown;
-    try { skipped = JSON.parse(raw || '[]'); } catch { skipped = []; }
-    const skip = new Set(Array.isArray(skipped) ? skipped : []);
-    return (data || []).filter((q) => !rated.has(q.albumId) && !skip.has(q.albumId));
-  }, [data, myRatings, albums, raw]);
+  const queue = useMemo(() => ratingsStatus === 'ready'
+    ? unratedQueue(data || [], myRatings, albums, parseQueueSkips(raw))
+    : [], [data, myRatings, albums, raw, ratingsStatus]);
+  return { queue, loading: ratingsStatus === 'ready' && data == null && !failed, failed, reload };
 }
+
+export function useRateQueue(): QueueAlbum[] { return useRateQueueState().queue; }
 
 // One album at a time, big: how much you played it, a slider, save → the
 // next one; skip moves on without a score.
 export function RateQueueModal({ onClose }: { onClose: () => void }) {
-  const { t, me, publishRating, openAlbum, spotifyCovers } = useApp();
-  const queue = useRateQueue();
+  const { t, me, publishRating, openAlbum, spotifyCovers, ratingsStatus, retryRatings } = useApp();
+  const { queue: serverQueue, loading: queueLoading, failed: queueFailed, reload: reloadQueue } = useRateQueueState();
+  const [removed, setRemoved] = useScopedState<string[]>(me?.id, []);
+  const queue = serverQueue.filter(q => !removed.includes(q.albumId));
   const [total] = useState(() => queue.length);
   const [done, setDone] = useState(0);
   const [draft, setDraft] = useScopedState(queue[0]?.albumId, 0);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useScopedState(queue[0]?.albumId, false);
+  const pending = useRef(false);
+  const [failedId, setFailedId] = useState<string | null>(null);
   const current = queue[0];
   // The current album and the next two, so their covers are ready.
   const known = useAlbums(queue.slice(0, 3).map((q) => q.albumId));
@@ -76,18 +74,26 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
   const panel = usePanelFocus(dismiss);
 
   const save = async () => {
-    if (!current || !draft || busy) return;
+    if (!current || !album || !draft || pending.current || ratingsStatus !== 'ready') return;
+    const generation = ownerVersion();
+    const id = current.albumId;
+    pending.current = true;
     setBusy(true);
-    setFailed(false);
+    setFailedId(null);
     try {
-      if (await publishRating(current.albumId, draft, '')) setDone((n) => n + 1);
-      else setFailed(true);
+      if (await publishRating(id, draft, '')) {
+        if (generation !== ownerVersion()) return;
+        setRemoved(ids => [...ids, id]);
+        setDone(n => n + 1);
+      } else if (generation === ownerVersion()) setFailedId(id);
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   };
   const skip = () => {
-    if (!current || !me) return;
+    if (!current || !me || pending.current) return;
+    setRemoved(ids => [...ids, current.albumId]);
     writeSkipped(me.id, [...readSkipped(me.id), current.albumId]);
     window.dispatchEvent(new Event('hmo-rq-skip'));
   };
@@ -100,29 +106,33 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
           <h2 id="rqt">{t('queue.title')}</h2>
           <button className="ib" onClick={dismiss} aria-label={t('recap.close')}><CloseIcon /></button>
         </div>
-        {current ? (
+        {ratingsStatus !== 'ready' ? (
+          <div className="end" role="status">{ratingsStatus === 'failed' ? <><b>{t('generic.loadError')}</b><button className="btn" onClick={retryRatings}>{t('crash.retry')}</button></> : <b>{t('app.loading')}</b>}</div>
+        ) : queueLoading || queueFailed ? (
+          <div className="end" role="status">{queueFailed ? <><b>{t('generic.loadError')}</b><button className="btn" onClick={reloadQueue}>{t('crash.retry')}</button></> : <b>{t('app.loading')}</b>}</div>
+        ) : current ? (
           <>
             <p className="pg">{t('queue.progress', { done, left: queue.length })}</p>
-            <button className="cvb" onClick={() => { onClose(); openAlbum(current.albumId); }} aria-label={album?.title || t('queue.title')}>
+            <button key={current.albumId} className="cvb" disabled={busy || !album} onClick={() => { onClose(); openAlbum(current.albumId); }} aria-label={album?.title || t('queue.title')}>
               <CoverArt url={spotifyCovers[current.albumId] || album?.cover} fallbackLetter={(album?.artist || '?')[0]} className="cov" px={300} style={{ width: '100%', aspectRatio: '1' }} />
             </button>
-            <b className="tt">{album?.title ?? '…'}</b>
+            <b key={current.albumId} className="tt">{album?.title ?? '…'}</b>
             {album && <span className="ar"><ArtistName name={album.artist} id={album.artistId} size={18} /></span>}
             <small className="pl">{t('queue.played', { n: current.plays, h: fmt1(current.minutes / 60) })}</small>
             <div className="sl">
-              <StarSlider value={draft} onChange={setDraft} size={36} />
+              <StarSlider value={draft} onChange={setDraft} size={36} disabled={busy || !album} />
               <b className="num">{draft ? fmt1(draft) : '–'}</b>
             </div>
-            {failed && <p className="queueError92" role="alert">{t('toast.ratingSaveFailed')}</p>}
+            {failedId === current.albumId && <p className="queueError92" role="alert">{t('toast.ratingSaveFailed')}</p>}
             <div className="acts">
-              <button className="btn" aria-busy={busy} disabled={!draft || busy} onClick={save}>{t('queue.save')}</button>
+              <button className="btn" aria-busy={busy} disabled={!draft || busy || !album} onClick={save}>{busy ? t('rate.saving') : t('queue.save')}</button>
               <button className="btn ghost" disabled={busy} onClick={skip}>{t('queue.skip')}</button>
             </div>
           </>
         ) : (
           <div className="end">
             <i className="ic ic-check" aria-hidden="true" />
-            <b>{total || done ? t('queue.allDone', { n: done }) : t('queue.empty')}</b>
+            <b>{total || done || removed.length ? t('queue.allDone', { n: done }) : t('queue.empty')}</b>
             <button className="btn" onClick={dismiss}>{t('queue.close')}</button>
           </div>
         )}
@@ -143,7 +153,7 @@ export function RateQueueCard() {
   if (!queue.length && !open) return null;
   return (
     <>
-      <button aria-label={t('queue.cardTitle', { n: queue.length })} hidden={!queue.length} className="tile rqc19 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined} onClick={() => setOpen(true)}>
+      <button aria-label={t('queue.cardTitle', { n: queue.length })} hidden={!queue.length} className="tile rqc19 t-material58 material60dark material60blur" style={material.style} data-material-pending={material.pending || undefined} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}>
         <span className="cvs" aria-hidden="true">
           {known.map(({ id, album }, i) => <CoverArt key={id} url={covers[i]} fallbackLetter={album.artist[0] || '?'} className="cov" px={120} style={{ width: 56, height: 56 }} />)}
         </span>

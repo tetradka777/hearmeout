@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getCurrentUserId } from '@/lib/identity';
 import type { AppNotification, RecapPeriod } from '@/lib/types';
 import { sendPush } from '@/lib/push';
+import { planAlbumShare } from '@/lib/albumShare';
 
 // In-app notifications (migration 021): "Say hi" from a friend's profile
 // and "Send to friends" from the recap; new releases (migration 028,
@@ -12,7 +13,6 @@ import { sendPush } from '@/lib/push';
 const HI_COOLDOWN_MS = 60 * 60 * 1000;          // one hi per friend per hour
 const RECAP_COOLDOWN_MS = 24 * 60 * 60 * 1000;  // one recap share per day
 const ALBUM_SHARE_COOLDOWN_MS = 60 * 60 * 1000; // the same album to the same friend once an hour
-const ALBUM_SHARES_PER_HOUR = 40;              // album shares sent per hour in all
 const PERIODS: RecapPeriod[] = ['day', 'week', 'month', 'season'];
 
 export async function GET() {
@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const admin = supabaseAdmin();
 
-  const { data: friendRows } = await admin.from('friendships').select('friend_id').eq('user_id', userId);
+  const { data: friendRows, error: friendsError } = await admin.from('friendships').select('friend_id').eq('user_id', userId);
+  if (friendsError) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
   const friendIds = new Set((friendRows || []).map((r) => r.friend_id as string));
 
   if (body?.kind === 'hi') {
@@ -81,14 +82,14 @@ export async function POST(request: NextRequest) {
     const artist = typeof body.artist === 'string' ? body.artist.slice(0, 200) : '';
     const cover = typeof body.cover === 'string' && /^https:\/\//.test(body.cover) ? body.cover.slice(0, 500) : null;
     const note = typeof body.note === 'string' ? body.note.trim().slice(0, 200) : '';
-    const to = Array.isArray(body.to) ? [...new Set((body.to as unknown[]).filter((x): x is string => typeof x === 'string' && friendIds.has(x)))].slice(0, 20) : [];
-    if (!albumId || !title || !to.length) return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
+    if (!albumId || !title) return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
     const hourAgo = new Date(Date.now() - ALBUM_SHARE_COOLDOWN_MS).toISOString();
-    const { data: recent } = await admin.from('notifications').select('user_id, payload').eq('actor_id', userId).eq('kind', 'album').gte('created_at', hourAgo).limit(200);
-    if ((recent?.length ?? 0) + to.length > ALBUM_SHARES_PER_HOUR) return NextResponse.json({ error: 'too_soon' }, { status: 429 });
-    const already = new Set((recent || []).filter((r) => (r.payload as { albumId?: string } | null)?.albumId === albumId).map((r) => r.user_id as string));
-    const targets = to.filter((id) => !already.has(id));
-    if (!targets.length) return NextResponse.json({ sent: 0, already: to.length });
+    const { data: recent, error: recentError } = await admin.from('notifications').select('user_id, payload').eq('actor_id', userId).eq('kind', 'album').gte('created_at', hourAgo).limit(200);
+    if (recentError) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
+    const { targets, already, tooMany } = planAlbumShare(body.to, friendIds, albumId, recent || []);
+    if (!targets.length && !already) return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });
+    if (tooMany) return NextResponse.json({ error: 'too_soon' }, { status: 429 });
+    if (!targets.length) return NextResponse.json({ sent: 0, already });
     const payload = { albumId, title, artist, cover, ...(note ? { note } : {}) };
     const { error } = await admin.from('notifications').insert(targets.map((id) => ({ user_id: id, actor_id: userId, kind: 'album', payload })));
     if (error) return NextResponse.json({ error: 'request_failed' }, { status: 500 });
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
       url: `/?screen=rate&id=${encodeURIComponent(albumId)}`,
       tag: `album-${albumId}`,
     }).catch(() => 0);
-    return NextResponse.json({ sent: targets.length });
+    return NextResponse.json({ sent: targets.length, already });
   }
 
   return NextResponse.json({ error: 'invalid_payload' }, { status: 400 });

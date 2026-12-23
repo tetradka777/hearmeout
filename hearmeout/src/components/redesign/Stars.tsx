@@ -2,7 +2,9 @@
 
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
-import { adjustRating, pointerRating } from '@/lib/ratingInput';
+import { adjustRating, pointerRating, shouldApplyRatingPointer } from '@/lib/ratingInput';
+import { decideAxis } from '@/lib/motionQuality';
+import { tapFeedback } from '@/lib/tapFeedback';
 
 // Pixel-exact port of the prototype's star rendering (reference/app.js
 // `stars()` + `.st`/`.s0`/`.sf` in reference/styles.css): five independent
@@ -47,13 +49,24 @@ export function Stars({ value, size = 22, onDark = false }: { value: number; siz
 export function StarSlider({ value, onChange, size = 28, onDark = false, disabled = false }: { value: number; onChange: (v: number) => void; size?: number; onDark?: boolean; disabled?: boolean }) {
   const { t } = useApp();
   const ref = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  const gesture = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; left: number; width: number } | null>(null);
+  const last = useRef(value);
 
-  // Mirrors reference/app.js rsVal(): round the raw fraction to a 1–50
-  // integer (tenths of a star) before clamping, not the other way round.
-  function valueFromClientX(clientX: number) {
-    const rect = ref.current!.getBoundingClientRect();
-    return pointerRating(clientX, rect.left, rect.width);
+  // The slider geometry is sampled once per gesture and the value is quantized.
+  // Avoid layout reads and duplicate context writes on every pointer event.
+  function apply(clientX: number, deliberateTap = false) {
+    const g = gesture.current;
+    if (!g) return;
+    const next = pointerRating(clientX, g.left, g.width);
+    if (next === last.current) return;
+    if (deliberateTap || Math.floor(next) !== Math.floor(last.current)) tapFeedback();
+    last.current = next;
+    onChange(next);
+  }
+  function clear(event: PointerEvent<HTMLDivElement>) {
+    if (gesture.current?.id !== event.pointerId) return;
+    gesture.current = null;
+    delete event.currentTarget.dataset.dragging16;
   }
   // Mirrors the prototype's key map exactly: Left/Down -0.1, Right/Up
   // +0.1, Shift multiplies the step by 5 (so Shift+arrow is ±0.5, the
@@ -77,12 +90,32 @@ export function StarSlider({ value, onChange, size = 28, onDark = false, disable
       tabIndex={disabled ? -1 : 0} aria-disabled={disabled}
       aria-valuemin={0.1}
       aria-valuemax={5}
-      aria-valuenow={value || 0.1} aria-valuetext={value > 0 ? `${value.toFixed(1)} out of 5` : "No rating yet"}
-      onPointerDown={(e: PointerEvent) => { if (disabled || !e.isPrimary || e.button !== 0) return; dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onChange(valueFromClientX(e.clientX)); }}
-      onPointerMove={(e: PointerEvent) => { if (e.isPrimary && dragging.current && !disabled) onChange(valueFromClientX(e.clientX)); }}
-      onPointerUp={(e: PointerEvent) => { if (e.isPrimary) dragging.current = false; }}
-      onPointerCancel={(e: PointerEvent) => { if (e.isPrimary) dragging.current = false; }}
-      onLostPointerCapture={(e: PointerEvent) => { if (e.isPrimary) dragging.current = false; }}
+      aria-valuenow={value || 0.1} aria-valuetext={value > 0 ? `${value.toFixed(1)} / 5` : t('album.noRatings')}
+      onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
+        if (disabled || !e.isPrimary || e.button !== 0) return;
+        const bounds = e.currentTarget.getBoundingClientRect();
+        last.current = value;
+        gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, left: bounds.left, width: bounds.width };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        if (shouldApplyRatingPointer(e.pointerType, null, false)) apply(e.clientX, true);
+      }}
+      onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
+        const g = gesture.current;
+        if (!g || g.id !== e.pointerId || disabled) return;
+        g.axis ??= decideAxis(e.clientX - g.x, e.clientY - g.y);
+        if (!shouldApplyRatingPointer(e.pointerType, g.axis, false)) return;
+        e.currentTarget.dataset.dragging16 = '';
+        apply(e.clientX);
+      }}
+      onPointerUp={(e: PointerEvent<HTMLDivElement>) => {
+        const g = gesture.current;
+        if (!g || g.id !== e.pointerId) return;
+        g.axis ??= decideAxis(e.clientX - g.x, e.clientY - g.y);
+        if (!disabled && shouldApplyRatingPointer(e.pointerType, g.axis, true)) apply(e.clientX, g.axis === null);
+        clear(e);
+      }}
+      onPointerCancel={clear}
+      onLostPointerCapture={clear}
       onKeyDown={onKey}
     >
       <FiveStars value={value} size={size} />

@@ -123,7 +123,7 @@ export function RedesignShell({ children }: { children: ReactNode }) {
     return <button key={target} onPointerEnter={warm} onPointerDown={warm} onFocus={warm}
       aria-label={t(label)} aria-current={active ? 'page' : undefined}
       className={[avatar && 'tbp', active && 'on'].filter(Boolean).join(' ')}
-      onClick={() => { if (mobile && screen !== target) tapFeedback(); showScreen(target); }}>
+      onClick={(event) => { if (mobile && screen !== target && event.detail > 0) tapFeedback(); if (screen !== target) showScreen(target); }}>
       {avatar ? <>
         <span className="avt" style={{ ...userAvatarStyle(avatar), backgroundSize: 'cover' }}>{!avatar.avatarUrl && <Initial name={avatar.name} />}</span>
         {friendRequests.incoming.length > 0 && <span className="badge" aria-hidden="true">{friendRequests.incoming.length}</span>}

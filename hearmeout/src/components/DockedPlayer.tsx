@@ -8,6 +8,8 @@ import { PreviewButton } from './redesign/PreviewButton';
 import { NextIcon, CloseIcon } from './ui/Icons';
 import { sizedImage } from '@/lib/imageSize';
 import { useNextAlbum } from '@/lib/useNextAlbum';
+import { decideAxis, motionAllowed, shouldSwitchTrack } from '@/lib/motionQuality';
+import { tapFeedback } from '@/lib/tapFeedback';
 
 function formatTime(sec: number) {
   if (!Number.isFinite(sec) || sec < 0) sec = 0;
@@ -19,9 +21,6 @@ function PlayerElapsed({ unavailable }: { unavailable: boolean }) {
   const progress = usePlayerProgress();
   return <span className="mp-time">{unavailable ? t('player.unavailable') : `${formatTime(progress * 30)} / 0:30`}</span>;
 }
-
-const SWIPE = 56;   // px to switch the track
-const FLICK = 0.35; // or a fast flick, px/ms (from 24px)
 
 function restorePlayerFocus(host: HTMLElement, key?: string) {
   if (!host.contains(document.activeElement)) return;
@@ -55,6 +54,8 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
   const bar = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; t: number; dx: number; axis: 'x' | 'y' | null } | null>(null);
   const swiped = useRef(false);
+  const frame = useRef<number | null>(null);
+  const pendingDx = useRef(0);
   const key = currentTrack && !quiet ? trackKey(currentTrack) : null;
   useLayoutEffect(() => {
     const element = host.current;
@@ -62,7 +63,17 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
     // Move focus before inert or the browser can move it to the document body.
     if (!shown) restorePlayerFocus(element, key ?? undefined);
     element.inert = !shown;
+    drag.current = null;
+    if (frame.current != null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    // Any navigation/track replacement interrupts a gesture, not its playback.
+    if (bar.current) {
+      bar.current.style.removeProperty('transition');
+      bar.current.style.removeProperty('transform');
+      bar.current.style.removeProperty('opacity');
+    }
   }, [shown, key]);
+  useLayoutEffect(() => () => { if (frame.current != null) cancelAnimationFrame(frame.current); }, []);
   // Quiet playback (the recap's song of the period) has no bar.
   if (!currentTrack || quiet) return null;
   const openSpotifyUrl = currentTrack.spotifyId ? `https://open.spotify.com/album/${currentTrack.spotifyId}` : null;
@@ -76,15 +87,27 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
   };
   const albumId = currentTrack.albumId || currentTrack.spotifyId || null;
 
-  const move = (dx: number, animate: boolean) => {
+  const applyMove = (dx: number, animate: boolean) => {
     const el = bar.current;
     if (!el) return;
-    const motion = document.documentElement.dataset.motion !== 'off'
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.style.transition = animate && motion ? 'transform 140ms ease-out, opacity 140ms ease-out' : 'none';
+    const motion = motionAllowed();
+    el.style.transition = animate && motion ? 'transform 220ms cubic-bezier(.22,1,.36,1), opacity 180ms ease-out' : 'none';
     if (!motion) dx = 0;
     el.style.transform = dx ? `translateX(${dx}px)` : '';
     el.style.opacity = dx ? String(Math.max(0.35, 1 - Math.abs(dx) / 260)) : '';
+  };
+  const move = (dx: number, animate: boolean) => {
+    if (animate || dx === 0) {
+      if (frame.current != null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      applyMove(dx, animate);
+      return;
+    }
+    pendingDx.current = dx;
+    if (frame.current == null) frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      applyMove(pendingDx.current, false);
+    });
   };
   const onDown = (e: React.PointerEvent) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -97,8 +120,8 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     if (!d.axis) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      d.axis = decideAxis(dx, dy);
+      if (!d.axis) return;
       if (d.axis === 'x') { swiped.current = true; bar.current?.setPointerCapture(e.pointerId); }
     }
     if (d.axis !== 'x') return;
@@ -110,10 +133,9 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     if (d.axis !== 'x') return;
-    const speed = Math.abs(d.dx) / Math.max(1, performance.now() - d.t);
-    const go = Math.abs(d.dx) >= SWIPE || (Math.abs(d.dx) >= 24 && speed >= FLICK);
+    const go = shouldSwitchTrack(d.dx, performance.now() - d.t);
     if (!go) { move(0, true); return; }
-    if (d.dx < 0) forward(); else prev();
+    if (d.dx < 0) { if (forward()) tapFeedback(); } else { prev(); if (index > 0 || status === 'ready') tapFeedback(); }
     move(0, true);
   };
 
@@ -132,14 +154,15 @@ export function GlobalPlayer({ shown = true }: { shown?: boolean }) {
             swiped.current = false;
             move(0, false);
           }}
+          onLostPointerCapture={e => { if (e.target !== e.currentTarget || drag.current?.id !== e.pointerId) return; drag.current = null; swiped.current = false; move(0, true); }}
           // A swipe isn't also a tap on whatever it started on.
           onClickCapture={(e) => { if (e.detail && swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}
         >
           <div className="mp-np">
             {albumId && <button type="button" className="mp57album" aria-label={t('player.openAlbum')} onClick={() => openAlbum(albumId)} />}
-            <div className="cov" style={{ width: 40, height: 40, flex: 'none', ...(currentTrack.cover ? { backgroundImage: `url('${sizedImage(currentTrack.cover, 40)}')`, backgroundSize: 'cover' } : {}) }} />
+            <div key={key} className="cov" style={{ width: 40, height: 40, flex: 'none', ...(currentTrack.cover ? { backgroundImage: `url('${sizedImage(currentTrack.cover, 40)}')`, backgroundSize: 'cover' } : {}) }} />
             <div className="mp-tt">
-              <b>{currentTrack.title}</b>
+              <b key={key}>{currentTrack.title}</b>
               <small><ArtistName name={currentTrack.artist} albumId={currentTrack.spotifyId || currentTrack.albumId} size={16} /></small>
             </div>
           </div>

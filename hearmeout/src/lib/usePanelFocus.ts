@@ -12,7 +12,13 @@ export function usePanelFocus(onClose: () => void) {
     const opener = document.activeElement;
     node.focus({ preventScroll: true });
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      const target = opener instanceof HTMLElement && opener !== document.body && opener.isConnected && opener.getClientRects().length && !opener.closest('[hidden],[inert]')
+        ? opener : document.getElementById('main');
+      target?.focus({ preventScroll: true });
+      // WebKit can reset focus after removing the old focused panel.
+      queueMicrotask(() => {
+        if (document.activeElement === document.body && target?.isConnected && target.getClientRects().length) target.focus({ preventScroll: true });
+      });
     };
   }, []);
 
@@ -21,7 +27,11 @@ export function usePanelFocus(onClose: () => void) {
     if (!node) return;
     function navigate(event: KeyboardEvent) {
       if (!node || event.defaultPrevented || event.isComposing) return;
-      if (document.activeElement !== document.body && !node.contains(document.activeElement)) return;
+      // Only the topmost visible modal controls focus. If a browser moved focus
+      // to the background during a pending action, the next Tab brings it back.
+      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role=dialog][aria-modal=true],dialog[open]'))
+        .filter(el => el.getClientRects().length && !el.closest('[hidden],[inert]'));
+      if (dialogs.at(-1) !== node) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
@@ -34,7 +44,7 @@ export function usePanelFocus(onClose: () => void) {
       )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
       const first = items[0] ?? node;
       const last = items[items.length - 1] ?? node;
-      if (document.activeElement === document.body || document.activeElement === node || document.activeElement === (event.shiftKey ? first : last)) {
+      if (!node.contains(document.activeElement) || document.activeElement === node || document.activeElement === (event.shiftKey ? first : last)) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
       }

@@ -2,7 +2,7 @@
 import { Initial } from '../ui/Initial';
 import { CloseIcon, CompassSearchIcon } from '../ui/Icons';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArtistName } from '../ui/ArtistName';
 import { fmt1 } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
@@ -18,7 +18,7 @@ import { PopularNowSection } from '../PopularNowSection';
 import { ConcertsFeed } from '../ConcertsFeed';
 import { RisingArtists } from '../RisingArtists';
 import { MascotIcon } from '../redesign/icons';
-import { cachedJson, peekJson, useCachedJson } from '@/lib/cachedJson';
+import { cachedJson, ownerVersion, peekJson, useCachedJson } from '@/lib/cachedJson';
 import { useAlbums } from '@/lib/useAlbum';
 import { useTabRail } from '@/lib/useTabRail';
 import { FanClubReleases } from '../FanClubReleases';
@@ -189,17 +189,33 @@ function Discovery() {
   </div>;
 }
 
+// History is the source of truth for browse vs. search, including entries
+// restored from a different screen without a new input event.
+function subscribeSearchHistory(update: () => void) {
+  window.addEventListener('popstate', update);
+  return () => window.removeEventListener('popstate', update);
+}
+function readSearchHistory(): boolean | null {
+  const entry = window.history.state;
+  return entry?.activeScreen === 'discover' ? Boolean(entry.searchOpen) : null;
+}
+const serverSearchHistory = () => null;
+
 export function DiscoverScreen(_props: { device: Device }) {
   const { t, me, state, albums, albumRatings, setSearchQuery } = useApp();
-  const [peopleResult, setPeopleResult] = useState<{ query: string; attempt: number; results: PersonResult[] | null } | null>(null);
+  const [peopleResult, setPeopleResult] = useState<{ query: string; attempt: number; owner: number; results: PersonResult[] | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [searching, setSearching] = useState(false);
+  const [localSearching, setSearching] = useState(false);
+  const historySearching = useSyncExternalStore(subscribeSearchHistory, readSearchHistory, serverSearchHistory);
+  const searching = historySearching ?? localSearching;
   const [filter, setFilter] = useState<Filter>('all');
   const query = state.searchQuery;
+  const searchOwner = ownerVersion();
   const inputRef = useRef<HTMLInputElement>(null);
   const browseY = useRef(0);
   const positions = useRef<Partial<Record<Filter, number>>>({});
   const pendingY = useRef<number | null>(null);
+  const closing = useRef(false);
   const active = state.activeScreen === 'discover';
   const rail = useTabRail<HTMLDivElement>(filter, active && searching);
   useEffect(() => {
@@ -220,8 +236,10 @@ export function DiscoverScreen(_props: { device: Device }) {
     window.scrollTo({ top: pendingY.current, behavior: 'instant' });
     pendingY.current = null;
   }, [active, searching, query, filter]);
+  // A pending Back cannot consume a second entry while the transition runs.
+  useLayoutEffect(() => { if (active) closing.current = false; }, [active]);
   const start = () => {
-    if (!searching) {
+    if (!searching && !closing.current) {
       browseY.current = window.scrollY;
       // The query stays in memory, never in the URL or history payload.
       const snapshot = window.history.state;
@@ -241,6 +259,7 @@ export function DiscoverScreen(_props: { device: Device }) {
     if (!active) return;
     const restore = (event: PopStateEvent) => {
       if (event.state?.activeScreen !== 'discover') return;
+      closing.current = false;
       const open = !!event.state.searchOpen;
       inputRef.current?.blur();
       if (!open) positions.current[filter] = window.scrollY;
@@ -252,25 +271,27 @@ export function DiscoverScreen(_props: { device: Device }) {
   }, [active, filter]);
   const close = () => {
     inputRef.current?.blur();
-    if (window.history.state?.searchOpen) window.history.back();
+    if (closing.current) return;
+    if (window.history.state?.searchOpen) { closing.current = true; window.history.back(); }
     else {
       pendingY.current = browseY.current;
       setSearching(false);
     }
   };
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
-  const showLive = foldMusicQuery(q).length >= 2;
+  const showLive = active && searching && foldMusicQuery(q).length >= 2;
   const rankName = useMemo(() => createMusicRanker(q), [q]);
 
   useEffect(() => {
     if (!active || !searching || !showLive || (filter !== "all" && filter !== "people")) return;
     let cancelled = false;
+    const owner = searchOwner;
     const timer = setTimeout(() => {
       cachedJson<PersonResult[]>(`/api/users/search?q=${encodeURIComponent(q)}`)
-        .then(results => { if (!cancelled) setPeopleResult({ query: q, attempt, results }); });
+        .then(results => { if (!cancelled && owner === ownerVersion()) setPeopleResult({ query: q, attempt, owner, results }); });
     }, 220);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [active, searching, q, showLive, attempt, filter]);
+  }, [active, searching, q, showLive, attempt, filter, searchOwner]);
 
 
   const albumResults = useMemo(() => {
@@ -280,8 +301,7 @@ export function DiscoverScreen(_props: { device: Device }) {
       .sort((a, b) => a.rank - b.rank).map(row => row.album);
   }, [albums, rankName, showLive]);
 
-  const artistResults = useMemo(() => {
-    if (!showLive) return [];
+  const artistCatalog = useMemo(() => {
     const byName = new Map<string, { name: string; id?: string | null; sum: number; count: number }>();
     for (const a of albums) {
       const key = a.artist.toLowerCase();
@@ -290,15 +310,18 @@ export function DiscoverScreen(_props: { device: Device }) {
       if (r) { entry.sum += r.avg; entry.count += 1; }
       byName.set(key, entry);
     }
-    return [...byName.values()]
-      .map(e => ({ name: e.name, id: e.id, avg: e.count ? e.sum / e.count : null, rank: rankName(e.name) }))
+    return [...byName.values()].map(e => ({ name: e.name, id: e.id, avg: e.count ? e.sum / e.count : null }));
+  }, [albums, albumRatings]);
+  const artistResults = useMemo(() => {
+    if (!showLive) return [];
+    return artistCatalog.map(e => ({ ...e, rank: rankName(e.name) }))
       .filter(e => Number.isFinite(e.rank))
       .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-  }, [albums, albumRatings, rankName, showLive]);
+  }, [artistCatalog, rankName, showLive]);
 
   if (!me) return null;
 
-  const currentPeople = peopleResult?.query === q && peopleResult.attempt === attempt ? peopleResult : null;
+  const currentPeople = peopleResult?.query === q && peopleResult.attempt === attempt && peopleResult.owner === searchOwner ? peopleResult : null;
   const people = currentPeople?.results ?? [];
   const users = filter === 'all' || filter === 'people';
   const artists = filter === 'all' || filter === 'artists';
@@ -386,7 +409,7 @@ export function DiscoverScreen(_props: { device: Device }) {
         {users && !currentPeople && <p role="status">{t('discover.people')} · {t('discover.searching')}</p>}
         {users && currentPeople?.results === null && <div role="status">{t('discover.people')} · {t('generic.loadError')} <button className="btn" onClick={() => setAttempt(n => n + 1)}>{t('crash.retry')}</button></div>}
         </>}
-        {active && <LiveLibrarySearch key={q + ':' + filter} query={q} artists={artists} records={records} empty={empty} onSuggestion={selectSuggestion} suppressSuggestions={hasDirectMusic || localSuggestions.length > 0} />}
+        {active && <LiveLibrarySearch key={me.id + ':' + searchOwner + ':' + q + ':' + filter} query={q} artists={artists} records={records} empty={empty} onSuggestion={selectSuggestion} suppressSuggestions={hasDirectMusic || localSuggestions.length > 0} />}
       </div>}
     </section>
   );

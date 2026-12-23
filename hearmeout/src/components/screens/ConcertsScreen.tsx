@@ -9,16 +9,17 @@ import { useImageMaterial } from '@/lib/imageColor';
 import type { Device } from '@/lib/types';
 import type { ConcertFeedItem } from '@/app/api/concerts/route';
 import { ArtistAvatar } from '../ui/ArtistName';
+import { concertDetailState } from '@/lib/concertDetailState';
 
 // One artist's upcoming shows (Discover → concerts → a card): the artist on
 // a card over their blurred photo, then every date with its city and venue,
 // each a link to its tickets. Read from the same concerts feed Discover
 // shows, so it opens at once.
 export function ConcertsScreen(_props: { device: Device }) {
-  const { t, state, me, language, openSpotifyArtist } = useApp();
+  const { t, state, me, language, openSpotifyArtist, showScreen } = useApp();
   const who = state.viewingConcerts;
   const region = me?.region ?? null;
-  const feed = useCachedJson<{ configured: boolean; items: ConcertFeedItem[] }>(me && who ? `/api/concerts${region ? `?country=${encodeURIComponent(region)}` : ''}` : null);
+  const feed = useCachedJson<{ configured: boolean; items: ConcertFeedItem[] }>(me && who && state.activeScreen === 'concerts' ? `/api/concerts${region ? `?country=${encodeURIComponent(region)}` : ''}` : null);
   const known = (feed.data?.items || []).find((c) => c.artist === who?.name && c.photo)?.photo ?? null;
   const looked = useArtistPhoto(who?.name ?? '', !!who && !known, who?.id);
   const photo = known || looked;
@@ -28,6 +29,8 @@ export function ConcertsScreen(_props: { device: Device }) {
   const id = who.id ?? shows[0]?.artistId ?? null;
   const loc = toLocale(language);
   const thisYear = new Date().getFullYear();
+  const detail = concertDetailState(feed.data, feed.failed, shows.length);
+  const empty = detail === 'empty';
 
   return (
     <>
@@ -36,14 +39,19 @@ export function ConcertsScreen(_props: { device: Device }) {
         <div className="g">
           <p className="k">{t('concerts.title')}</p>
           <h1>{who.name}</h1>
-          {feed.data && <p className="m">{shows.length ? t('concerts.datesN', { n: shows.length }) : t('artist.concertsNoneAnywhere')}</p>}
+          {detail === 'shows' && <p className="m">{t('concerts.datesN', { n: shows.length })}</p>}
           {id && <button className="btn ghost" onClick={() => openSpotifyArtist(id, who.name)}>{t('fanclub.artistPage')}</button>}
         </div>
       </div>
 
-      {!feed.data && !feed.failed ? <Loading shape="concert" /> : !feed.data ? (
-        <p className="muted" style={{ fontWeight: 600 }}>{feed.failed ? t('fanclub.loadError') : t('artist.concertsLoading')}</p>
-      ) : shows.length > 0 && (
+      {detail === 'loading' ? <Loading shape="concert" /> : detail !== 'shows' ? (
+        <section className="concert16-state" role="status" aria-label={empty ? t('concerts.emptyTitle') : t('concerts.unavailable')}>
+          <span className="concert16-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="7" width="22" height="20" rx="4"/><path d="M10 4v6M22 4v6M5 13h22M11 18h3m4 0h3m-10 5h3"/></svg></span>
+          <h2>{empty ? t('concerts.emptyTitle') : t('concerts.unavailable')}</h2>
+          <p>{empty ? t('concerts.emptyBody') : t('concerts.unavailableBody')}</p>
+          {detail === 'failed' ? <button className="btn" onClick={feed.reload}>{t('crash.retry')}</button> : <button className="btn" onClick={() => showScreen('discover')}>{t('concerts.discoverMore')}</button>}
+        </section>
+      ) : (
         <div className="cnl19">
           {shows.map((c) => {
             const d = new Date(`${c.date}T00:00:00Z`);

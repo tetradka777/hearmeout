@@ -1,10 +1,12 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
+import { motionAllowed, tabRevealDelta } from './motionQuality';
 
 export function useTabRail<T extends HTMLElement>(selected: string, active: boolean) {
   const ref = useRef<T>(null);
   const last = useRef<HTMLElement | null>(null);
+  const lastChange = useRef(-Infinity);
   useLayoutEffect(() => {
     const rail = ref.current;
     if (!active || !rail) { last.current = null; return; }
@@ -24,9 +26,8 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
       if (!button) return;
       const bounds = rail.getBoundingClientRect();
       const tab = button.getBoundingClientRect();
-      if (tab.left < bounds.left || tab.right > bounds.right) {
-        rail.scrollTo({ left: rail.scrollLeft + tab.left - bounds.left - 10, behavior: 'instant' });
-      }
+      const delta = tabRevealDelta(bounds.left, bounds.right, tab.left, tab.right);
+      if (delta) rail.scrollTo({ left: rail.scrollLeft + delta, behavior: 'instant' });
       updateEdge();
     };
     const updateSelection = () => reveal(rail.querySelector('[aria-pressed=true], [role=tab][aria-selected=true]'));
@@ -47,7 +48,10 @@ export function useTabRail<T extends HTMLElement>(selected: string, active: bool
     const current = rail.querySelector<HTMLElement>('button[aria-pressed=true], button[aria-selected=true]');
     const from = last.current;
     last.current = current;
-    if (from && current && from !== current && rail.contains(from) && rail.matches('.section51tabs,.profile51tabs,.filters69')) {
+    const now = performance.now();
+    const interrupted = now - lastChange.current < 220;
+    if (from !== current) lastChange.current = now;
+    if (motionAllowed() && !interrupted && from && current && from !== current && rail.contains(from) && rail.matches('.section51tabs,.profile51tabs,.filters69')) {
       const start = from.getBoundingClientRect();
       const end = current.getBoundingClientRect();
       const viewport = rail.getBoundingClientRect();

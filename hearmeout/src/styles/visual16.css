@@ -1,0 +1,41 @@
+/* HMO-16: scoped corrections from HMO15 320/1280 fixture screenshots.
+   No album, review artwork, recap, navigation, or global style changes. */
+
+/* Exchange: consistent form gutters, readable missing-cover thumbnail,
+   and a picker sized for an actual form rather than the whole desktop. */
+.rd[data-view=swap] .swap37{max-width:680px;margin-inline:auto;min-width:0}
+.rd[data-view=swap] .swap37 .swap37-form{box-sizing:border-box;grid-template-columns:minmax(0,1fr);padding:0;margin:24px 0;gap:12px;width:100%;max-width:100%;min-width:0}
+.rd[data-view=swap] .swap37-form>*{box-sizing:border-box;min-width:0;margin-inline:0}
+.rd[data-view=swap] .swap37-form>label,.rd[data-view=swap] .swap37 .music36-picker>label{width:100%;margin-inline:0}
+.rd[data-view=swap] .swap37-form>small{justify-self:end;color:var(--material-dark-muted);margin-top:-5px;font-variant-numeric:tabular-nums}
+.rd[data-view=swap] .swap37-form>.btn{min-height:44px}
+.rd[data-view=swap] .music36-options{padding:2px;max-height:252px}
+.rd[data-view=swap] .music36-options button{padding:6px;min-height:56px}
+.rd[data-view=swap] .music36-options button>div:first-child,.rd[data-view=swap] .music36-selected>div:first-child{width:44px;height:44px;flex:none;display:grid;place-items:center;overflow:hidden}
+.rd[data-view=swap] .music36-picker .cover-fallback{background:#e8ddc8!important;color:#29241e}
+.rd[data-view=swap] .music36-picker .cover-fallback .fallback-letter{color:#29241e;font-size:23px;flex:none;text-align:center;margin:0}
+.rd[data-view=swap] .music36-options :is(b,small),.rd[data-view=swap] .music36-selected :is(b,small){overflow-wrap:anywhere}
+.rd[data-view=swap] .music36-picker input::placeholder{font-size:14px;color:var(--material-dark-muted)}
+
+/* Keep names identifiable before the score, particularly at 320px. */
+.rd[data-view=match] .match63 .friendpick25>button{width:clamp(150px,43vw,184px)!important;grid-template-rows:auto auto;align-content:center;min-height:72px;row-gap:3px!important;padding:9px 10px}
+.rd[data-view=match] .match63 .friendpick25>button>b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere;font-size:13px;line-height:1.2}
+.rd[data-view=match] .match63 .friendpick25>button>small{align-self:start}
+
+/* Don't give empty public reviews a decorative dashed card. Existing
+   content cards and their approved artwork backgrounds are untouched. */
+.rd[data-view=catalog] .reviews66>section>.tile.empty{min-height:0;border:0;border-radius:0;padding:4px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start}
+.rd[data-view=catalog] .reviews66>section>.tile.empty p{margin:0;color:var(--material-dark-muted);text-align:start;font-size:15px;line-height:1.45}
+.rd[data-view=catalog] .reviews66>section>.tile.empty .btn{min-height:44px;flex:none}
+
+/* The concert artist does not need a stacked oversized hero on a narrow
+   phone when there are no dates. Keep its material and content intact. */
+@media (max-width:479px){
+ .rd[data-view=concerts] .cnh19{display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;padding:18px;align-items:center}
+ .rd[data-view=concerts] .cnh19>.aav{width:74px!important;height:74px!important;flex:none;box-shadow:0 0 0 2px rgb(255 255 255/.2)}
+ .rd[data-view=concerts] .cnh19>.g{min-width:0;gap:5px}
+ .rd[data-view=concerts] .cnh19 h1{font-size:clamp(25px,7vw,34px);line-height:1.1;overflow-wrap:anywhere}
+ .rd[data-view=concerts] .cnh19 .k{font-size:11px}
+ .rd[data-view=concerts] .cnh19 .m{font-size:14px;line-height:1.4;margin:0}
+ .rd[data-view=concerts] .cnh19 .btn{min-height:44px;white-space:normal;max-width:100%}
+}

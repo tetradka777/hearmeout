@@ -19,3 +19,9 @@ export function validRatingHistory(rows: unknown): rows is RatingRecord[] {
     && Array.isArray(r.tags) && r.tags.every((tag: unknown) => typeof tag === 'string')
     && (r.previousStars == null || Number.isFinite(r.previousStars)));
 }
+
+// A touch-down alone may be the beginning of a vertical scroll. Apply a
+// score only once the direction is horizontal, or when a tap is released.
+export function shouldApplyRatingPointer(pointerType: string, axis: 'x' | 'y' | null, released: boolean): boolean {
+  return pointerType !== 'touch' || axis === 'x' || (released && axis === null);
+}

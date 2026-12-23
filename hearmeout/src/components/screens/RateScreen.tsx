@@ -22,6 +22,7 @@ import { albumFriendsUrl, useAlbumJson } from '@/lib/useAlbumJson';
 import { AlbumReviews } from '../AlbumReviews';
 import { TrackScoreButton, TrackScoreEditor } from '../TrackScore';
 import { useCachedJson } from '@/lib/cachedJson';
+import { albumById } from '@/lib/catalogIndex';
 import type { TrackRatingsResponse } from '@/app/api/track-ratings/route';
 import { PersonCards } from '../ui/Visual';
 import { REVIEW_TAG_ORDER, REVIEW_TAG_LABEL_KEY, MAX_REVIEW_TAGS } from '@/lib/reviewTags';
@@ -64,7 +65,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
   const { playQueue, currentTrack, playing } = usePlayer();
 
   const isEditor = state.activeScreen === 'albumRating';
-  const staticMatch = albums.find((x) => x.id === state.currentAlbumId);
+  const staticMatch = albumById(albums, state.currentAlbumId);
   const enriched = liveAlbums[state.currentAlbumId];
   const storedRating = myRatings.find(r => r.albumId === state.currentAlbumId);
   // A saved score remains editable even if the provider cannot supply artwork.
@@ -91,11 +92,11 @@ export function RateScreen({ device: _device }: { device: Device }) {
 
   // Track scores (yours, friends' averages, the best track) and which
   // track's slider is open.
-  const trackScores = useCachedJson<TrackRatingsResponse>(state.activeScreen === 'rate' && state.currentAlbumId && me ? `/api/track-ratings?albumId=${encodeURIComponent(state.currentAlbumId)}` : null);
   const albumScope = JSON.stringify([me?.id, state.currentAlbumId]);
+  const [tracksOpen, setTracksOpen] = useScopedState(albumScope, false);
+  const trackScores = useCachedJson<TrackRatingsResponse>(tracksOpen && state.activeScreen === 'rate' && state.currentAlbumId && me ? `/api/track-ratings?albumId=${encodeURIComponent(state.currentAlbumId)}` : null);
   const [openTrack, setOpenTrack] = useScopedState<number | null>(albumScope, null);
   const [sharing, setSharing] = useScopedState(isEditor || state.activeScreen !== 'rate' ? null : albumScope, false);
-  const [tracksOpen, setTracksOpen] = useScopedState(albumScope, false);
   const text = state.ratingDraftText;
   const [posting, setPosting] = useState(false);
   const postingRef = useRef(false);
@@ -109,9 +110,9 @@ export function RateScreen({ device: _device }: { device: Device }) {
   // big play button starts at once (other tracks: on hover / focus).
   const firstTrack = a?.tracklist[0];
   useEffect(() => {
-    if (a && firstTrack) prefetchQueueTrack({ title: firstTrack, artist: a.artist, albumId: a.id, spotifyId: a.spotifyId });
+    if (state.activeScreen === 'rate' && a && firstTrack) prefetchQueueTrack({ title: firstTrack, artist: a.artist, albumId: a.id, spotifyId: a.spotifyId });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a?.id, firstTrack]);
+  }, [a?.id, firstTrack, state.activeScreen]);
   const toggleTag = (id: string) => {
     setTags((cur) => {
       if (cur.includes(id)) return cur.filter((x) => x !== id);
@@ -173,7 +174,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
   const fmtT = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const fmtDur = (ms: number | null | undefined) => (ms ? fmtT(Math.round(ms / 1000)) : '');
 
-  const tracklist = a.tracklist.length ? (
+  const tracklist = state.activeScreen === 'rate' && tracksOpen ? (a.tracklist.length ? (
     <div className="stack">
       {a.tracklist.map((tr, i) => {
         const isRowCurrent = currentTrack?.albumId === a.id && currentTrack?.title === tr;
@@ -207,7 +208,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
     </div>
   ) : (
     <p className="muted">{t('album.tracklistEmpty')}</p>
-  );
+  )) : null;
 
   const durationKnown = a.trackDurations?.length === a.tracklist.length && a.trackDurations?.every(ms => typeof ms === 'number' && ms > 0);
   const duration = durationKnown ? Math.round((a.trackDurations || []).reduce<number>((sum, ms) => sum + (ms || 0), 0) / 60000) : 0;
@@ -267,7 +268,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
     <article className="album15 alp17">
       {backdrop}
       {shareModal}
-      {shareSlot && state.activeScreen === 'rate' && createPortal(<button type="button" className="album15-sharetop" aria-label={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>, shareSlot)}
+      {shareSlot && state.activeScreen === 'rate' && createPortal(<button type="button" className="album15-sharetop" aria-label={t('share.button')} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setSharing(true); }}><ShareIcon /></button>, shareSlot)}
       <header className="album15-hero">
         <div className="album15-cover">
           <CoverArt url={cover} fallbackLetter={a.artist[0] || '?'} className="cov" px={300} />
@@ -280,7 +281,7 @@ export function RateScreen({ device: _device }: { device: Device }) {
           <div className="album15-actions">
             <button type="button" className={'album15-icon' + (savedForLater ? ' on' : '')} aria-pressed={savedForLater} aria-label={savedForLater ? t('album.savedForLater') : t('album.listenLater')} onClick={() => toggleLaterAlbum(a.id, a.title, a.artist, cover || null)}><BookmarkIcon /></button>
             <button type="button" className={'album15-icon' + (albumLoved ? ' on' : '')} aria-pressed={albumLoved} aria-label={albumLoved ? t('album.removeFromLoved') : t('album.addToLoved')} aria-busy={lovePending('album', a.title, a.artist)} onClick={() => toggleLoved('album', a.title, a.artist, a.spotifyId ?? null, cover || null)}><HeartIcon /></button>
-            <button type="button" className="album15-icon album15-shareinline" aria-label={t('share.button')} onClick={() => setSharing(true)}><ShareIcon /></button>
+            <button type="button" className="album15-icon album15-shareinline" aria-label={t('share.button')} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setSharing(true); }}><ShareIcon /></button>
             {me && <button type="button" className="album15-diary" onClick={() => openDiary(a.id)}>{t('diary.addFromAlbum')}</button>}
           </div>
         </div>
@@ -291,9 +292,10 @@ export function RateScreen({ device: _device }: { device: Device }) {
         </button>
         {openSpotifyUrl && <a className="album15-spotify" href={openSpotifyUrl} target="_blank" rel="noreferrer" aria-label={t('album.openInSpotify')}><SpotifyLogo /></a>}
       </div>
-      {tracksOpen && <section id={panelId + '-tracks'} className="album15-tracklist" aria-label={t('album.tracklist')}>
+      <section id={panelId + '-tracks'} className="album15-tracklist" aria-label={t('album.tracklist')} hidden={!tracksOpen}>
+        {tracksOpen && (trackScores.failed || trackScores.data?.ready === false) && <div className="track16-unavailable" role="status"><span>{t('track.scoresUnavailable')}</span><button className="btn ghost" onClick={trackScores.reload}>{t('crash.retry')}</button></div>}
         {tracklist}
-      </section>}
+      </section>
       <section className="album15-reviews">
         <div className="album15-reviewhead">
           <div>

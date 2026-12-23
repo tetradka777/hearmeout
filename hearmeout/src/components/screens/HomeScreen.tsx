@@ -417,7 +417,7 @@ function QueueAction() {
   const queue = useRateQueue();
   const [open, setOpen] = useState(false);
   return <>
-    {!!queue.length && <button className="queue72" onClick={() => setOpen(true)} aria-label={t('queue.cardTitle', { n: queue.length })}>
+    {!!queue.length && <button className="queue72" onClick={event => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }} aria-label={t('queue.cardTitle', { n: queue.length })}>
       {t('queue.start')} · {queue.length}
     </button>}
     {open && <RateQueueModal onClose={() => setOpen(false)} />}

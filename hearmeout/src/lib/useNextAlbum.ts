@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { useApp } from './AppContext';
+import { albumByReference } from './catalogIndex';
 import { useCachedJson } from './cachedJson';
 import type { QueueTrack } from './PlayerContext';
 import type { Album } from './types';
@@ -22,7 +23,7 @@ export function useNextAlbum(current: QueueTrack | null, atEnd: boolean): () => 
   }, [atEnd, recs, ensureLiveAlbum]);
 
   return useCallback(() => {
-    const albumOf = (id: string): Album | undefined => liveAlbums[id] || albums.find((a) => a.id === id || a.spotifyId === id);
+    const albumOf = (id: string): Album | undefined => liveAlbums[id] || albumByReference(albums, id);
     const rated = new Set(myRatings.map((r) => r.albumId));
     const cur = current?.albumId ?? null;
     const curSpotify = current?.spotifyId ?? null;

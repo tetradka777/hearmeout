@@ -37,3 +37,24 @@
     }
   }
 }
+
+
+/* HMO-16 · Keep the glass mask and page coordinate system stationary.
+   Motion only decorates confirmed selection and uses opacity/transform. */
+@keyframes page16-in{from{opacity:.94}to{opacity:1}}
+@keyframes dock16-icon{from{transform:scale(.88);opacity:.84}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]),
+  html:not([data-motion=off]) .rd .home53panel:not([hidden]){animation:page16-in 145ms ease-out}
+  html:not([data-motion=off]) .rd .modalbg:has([data-sheet92]){animation-duration:160ms}
+  html:not([data-motion=off]) .rd .modal:has(>[data-sheet92]){animation-duration:220ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  html:not([data-motion=off]) .rd[data-root-nav] .dock24 .tabbar>button{transition:background-color 160ms ease-out,color 160ms ease-out}
+  html:not([data-motion=off]) .rd[data-root-nav] .dock24 .tabbar>button.on> :is(svg,.avt){animation:dock16-icon 220ms cubic-bezier(.22,1,.36,1)}
+  html:not([data-motion=off]) .rd[data-root-nav] .dock24 .tabbar>button> :is(svg,.avt){transition:transform 150ms cubic-bezier(.22,1,.36,1)}
+  html:not([data-motion=off]) .rd[data-root-nav] .dock24 .tabbar>button:active> :is(svg,.avt){transform:scale(.92)}
+  html:not([data-motion=off]) .rd #plhost .mplay .ib:active{transform:scale(.94)}
+  html:not([data-motion=off]) .rd #plhost .mplay .ib{transition:transform 150ms cubic-bezier(.22,1,.36,1)}
+  html:not([data-motion=off]) .rd #plhost{transition-duration:200ms;transition-timing-function:cubic-bezier(.22,1,.36,1)}
+  html:not([data-motion=off]) .rd .dock24 #plhost .pls{transition-duration:200ms;transition-timing-function:cubic-bezier(.22,1,.36,1)}
+}
+@media(prefers-reduced-motion:reduce){.rd :is(.shell59screen,.home53panel,.modalbg:has([data-sheet92]),.modal:has(>[data-sheet92])){animation:none!important}.rd :is(.tabbar>button,.tabbar>button>svg,.tabbar>button>.avt,#plhost,.pls,#plhost .ib){animation:none!important;transition:none!important}}

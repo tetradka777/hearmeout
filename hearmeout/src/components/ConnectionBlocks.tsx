@@ -48,7 +48,7 @@ export function ImportTile() {
           <b>{t('settings.importFinished')}</b><br />
           {t('settings.importReport', { files: report.files, plays: report.imported.toLocaleString(), skipped: report.skipped })}
           {report.errors.length > 0 && <><br /><span className="ferr" style={{ display: 'inline' }}>{t('settings.importErrors', { list: report.errors.join(', ') })}</span></>}
-          {report.imported > 0 && <><br /><button className="btn" style={{ marginTop: 10 }} onClick={() => setQueueOpen(true)}>{t('queue.afterImport')}</button></>}
+          {report.imported > 0 && <><br /><button className="btn" style={{ marginTop: 10 }} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setQueueOpen(true); }}>{t('queue.afterImport')}</button></>}
         </div>
       )}
       {queueOpen && <RateQueueModal onClose={() => setQueueOpen(false)} />}

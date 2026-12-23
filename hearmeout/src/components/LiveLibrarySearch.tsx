@@ -4,7 +4,8 @@ import { Loading } from './ui/Loading';
 import { SearchSuggestions } from './SearchSuggestions';
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ownerVersion } from '@/lib/cachedJson';
 import { ArtistShelfCard } from './ui/SuperCards';
 import { useApp } from '@/lib/AppContext';
 import { searchLibrary, type LibrarySearchResult } from '@/lib/musicbrainz';
@@ -15,18 +16,26 @@ export function LiveLibrarySearch({ query, artists, records, empty, onSuggestion
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [resolving, setResolving] = useState<string | null>(null);
+  const active = useRef(false);
+  const opening = useRef(false);
+  useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
 
   const openGroup = async (title: string, artist: string, groupId: string) => {
-    if (resolving) return;
+    if (opening.current) return;
+    const generation = ownerVersion();
+    const stillCurrent = () => active.current && generation === ownerVersion();
+    opening.current = true;
     setResolving(groupId);
     try {
       const result = await resolveAlbum(title, artist);
+      if (!stillCurrent()) return;
       if (!result.id) { showToast(t(result.error === 'not_found' ? 'toast.albumOpenFailed' : 'toast.albumUnavailable')); return; }
       openAlbum(result.id);
     } catch {
-      showToast(t('toast.albumUnavailable'));
+      if (stillCurrent()) showToast(t('toast.albumUnavailable'));
     } finally {
-      setResolving(null);
+      opening.current = false;
+      if (stillCurrent()) setResolving(null);
     }
   };
 
@@ -84,10 +93,10 @@ export function LiveLibrarySearch({ query, artists, records, empty, onSuggestion
         {releases.map(g => {
           const artist = (g['artist-credit'] || []).map(c => c.name).join(', ') || t('liveSearch.unknownArtist');
           const year = g['first-release-date']?.slice(0, 4);
-          return <button className="record69" key={g.id} onClick={() => openGroup(g.title, artist, g.id)} aria-busy={resolving === g.id}>
+          return <button className="record69" key={g.id} onClick={() => openGroup(g.title, artist, g.id)} aria-busy={resolving === g.id} disabled={resolving !== null}>
             <span className="letter69" aria-hidden="true">{g.title[0]}</span>
             <span className="g"><b>{g.title}</b><small>{artist}{year ? ` · ${year}` : ''}</small></span>
-            <i className="ic ic-chev" aria-hidden="true" />
+            {resolving === g.id ? <span className="search16-pending" role="status">{t('app.loading')}</span> : <i className="ic ic-chev" aria-hidden="true" />}
           </button>;
         })}
       </div>}

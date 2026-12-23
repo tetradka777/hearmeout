@@ -1,0 +1,105 @@
+/* HMO-16: interaction details. Keep rating and review geometry intact. */
+.rd .rating15score .stars.rs{touch-action:pan-y pinch-zoom}
+.rd .stars.rs:not([data-dragging16]) .sf{transition:width 115ms cubic-bezier(.22,1,.36,1)}
+.rd .stars.rs[data-dragging16] .sf{transition:none}
+.rd .stars.rs[aria-disabled=true]{cursor:default;opacity:.72}
+.rd .modal.tile.sha19 .hd small{overflow-wrap:anywhere;overflow:visible}
+.rd .modal.tile.sha19 .k{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rd .share16-count{font:var(--type-note);font-variant-numeric:tabular-nums;color:var(--material-dark-muted)}
+.rd .share16-error{margin:0;font:var(--type-note);color:var(--material-dark-ink);padding:4px 0}
+.rd .sha19 .frs button{transition:background-color 130ms ease,outline-color 130ms ease,scale 130ms cubic-bezier(.22,1,.36,1)}
+.rd .sha19 .frs button:active:not(:disabled){scale:.96}
+.rd .sha19 .frs button:disabled:not(.on){opacity:.42}
+.rd .rq19 .tt,.rd .rq19 .ar{overflow-wrap:anywhere;overflow:visible}
+.rd .rq19 .num{font-variant-numeric:tabular-nums}
+.rd .rq19 .pg{font-variant-numeric:tabular-nums}
+@media(max-width:479px){
+  .rd .mobtop:has(.title65){gap:8px}
+  .rd .mobtop .title65{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(16px,4.7vw,20px);line-height:1.13}
+}
+@media (prefers-reduced-motion:reduce){
+  .rd .stars.rs .sf,.rd .sha19 .frs button{transition:none}
+}
+
+/* Sheet entry/exit does not move the page beneath it, and the background
+   cannot receive wheel scroll while a portaled modal is active. */
+html:has(.rd .modalbg [role=dialog][aria-modal=true]){overflow:hidden}
+.rd .modalbg{overscroll-behavior:contain}
+.rd .search16-pending{font:var(--type-note);color:var(--material-dark-muted);max-width:90px;white-space:normal;text-align:right}
+
+/* Friend selection draws attention to the people, not a perimeter of boxes. */
+.rd .modal.tile.sha19{max-height:min(90dvh,720px);gap:13px}
+.rd .modal.tile.sha19 .frs{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:7px;min-height:0;max-height:min(31dvh,258px);overscroll-behavior:contain;padding:4px 2px}
+.rd .modal.tile.sha19 .frs button{min-height:74px;padding:4px 2px 6px;border-radius:12px;gap:6px;outline:none}
+.rd .modal.tile.sha19 .frs button.on{background:rgb(255 247 232/.07);outline:none}
+.rd .modal.tile.sha19 .frs button:focus-visible{outline:2px solid var(--cream);outline-offset:-2px}
+.rd .modal.tile.sha19 .frs small{line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+.rd .share16-avatar{position:relative;display:grid;place-items:center;width:49px;height:49px;flex:none;border-radius:50%;border:2px solid transparent;transition:border-color 150ms ease,scale 150ms cubic-bezier(.22,1,.36,1)}
+.rd .sha19 button.on .share16-avatar{border-color:var(--cream)}
+.rd .share16-tick{position:absolute;bottom:-2px;right:-5px;background:var(--cream);color:#171410;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--pure-black)}
+.rd .modal.tile.sha19 .frs .share16-tick .ic{position:static;width:12px;height:12px;color:inherit}
+.rd .share16-search{display:flex;align-items:center;gap:9px;min-height:44px;background:rgb(255 247 232/.07);border:1px solid rgb(255 247 232/.12);border-radius:13px;padding:0 12px;color:var(--material-dark-muted)}
+.rd .share16-search svg{width:20px;height:20px;flex:none}
+.rd .share16-search input{font:var(--type-copy);min-width:0;width:100%;border:0;background:none;color:var(--cream);padding:10px 0}
+.rd .share16-search:focus-within{border-color:var(--cream)}
+.rd .share16-search input:focus{outline:none}
+.rd .share16-search input::placeholder{color:inherit;opacity:.78}
+.rd .share16-empty{grid-column:1/-1;margin:4px 0 12px;font:var(--type-note);color:var(--material-dark-muted)}
+.rd .modal.tile.rq19 .stars.rs .sf polygon{fill:var(--cream);stroke:var(--cream)}
+.rd .modal.tile.rq19 .stars.rs .s0 polygon{stroke:var(--cream);opacity:.65}
+.rd .rating15tags summary .ic{transition:transform 180ms cubic-bezier(.22,1,.36,1)}
+@keyframes detail16-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]) .rd .rating15tags[open] .tagrow,
+ html:not([data-motion=off]) .rd .album15-tracklist{animation:detail16-in 180ms cubic-bezier(.22,1,.36,1)}
+}
+@supports(selector(details::details-content)){
+ .rd .rating15tags::details-content{content-visibility:hidden;block-size:0;overflow:clip;interpolate-size:allow-keywords;transition:block-size 200ms cubic-bezier(.22,1,.36,1),content-visibility 200ms allow-discrete}
+ .rd .rating15tags[open]::details-content{content-visibility:visible;block-size:auto}
+}
+@media(prefers-reduced-motion:reduce){.rd .rating15tags::details-content{transition:none}}
+
+.rd .track16-feedback{flex:1 0 100%;display:flex;align-items:center;gap:8px;min-height:22px;font:var(--type-note);color:var(--material-dark-muted)}
+.rd .track16-feedback .btn{min-height:36px;margin-left:auto}
+
+/* Direct access to the next preview complements the swipe on touch and
+   remains available to keyboard and assistive-technology users. */
+@media(max-width:899px){
+ .rd #plhost .mp-act .ib:first-child{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none}
+ .rd #plhost .mp-act{gap:3px}
+ .rd #plhost .mp-np{gap:7px}
+ .rd #plhost .mp-tt small{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
+
+.rd .album15-tracklist[hidden]{display:none}
+.rd .track16-unavailable{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 10px;font:var(--type-note);color:var(--material-dark-muted)}
+.rd .track16-unavailable .btn{min-height:44px;flex:none}
+
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]) .rd #plhost :is(.mp-np>.cov,.mp-tt>b),
+ html:not([data-motion=off]) .rd .rq19 :is(.cvb,.tt){animation:detail16-in 175ms cubic-bezier(.22,1,.36,1)}
+}
+
+/* The small track slider uses the same cream scale as the full editor. */
+.rd[data-view=rate] .tse19 .stars.rs .s0 polygon{stroke:var(--cream);opacity:.75}
+.rd[data-view=rate] .tse19 .stars.rs .sf polygon{fill:var(--cream);stroke:var(--cream)}
+html[data-motion=off] .rd .rating15tags::details-content{transition:none!important}
+/* Empty concert detail: a quiet editorial state, not a giant empty hero or
+   an error message for the unrelated fan-club route. */
+.rd[data-view=concerts] .concert16-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;width:min(100%,390px);margin:clamp(40px,8vh,80px) auto 28px;padding:0 12px;color:var(--cream)}
+.rd .concert16-symbol{display:grid;place-items:center;width:70px;height:70px;border-radius:26px;background:radial-gradient(circle at 30% 20%,rgb(246 239 224/.13),rgb(246 239 224/.035));color:var(--cream);border:1px solid rgb(246 239 224/.12)}
+.rd .concert16-symbol svg{width:37px;height:37px}
+.rd .concert16-state h2{margin:4px 0 0;font:750 24px/1.1 var(--font-display);letter-spacing:-.03em;text-wrap:balance}
+.rd .concert16-state p{margin:0;color:var(--material-dark-muted);font:var(--type-copy);max-width:34ch;text-wrap:pretty}
+.rd .concert16-state .btn{min-height:44px;margin-top:8px;border-radius:999px;padding-inline:22px}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd .concert16-state{animation:detail16-in 190ms cubic-bezier(.22,1,.36,1)}}
+
+/* Preserve a visible ticket affordance on compact screens without truncating
+   the location and venue to fit another button in the same row. */
+@media(max-width:420px){
+ .rd .cnl19 .cn{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:start;gap:4px 12px}
+ .rd .cnl19 .cn .dt{grid-row:1/span 2}
+ .rd .cnl19 .cn .g{min-width:0}
+ .rd .cnl19 .cn .g :is(b,small){white-space:normal;overflow-wrap:anywhere}
+ .rd .cnl19 .cn .tk{display:inline-flex;grid-column:2;justify-self:start;background:none;color:var(--cream);padding:3px 0 0;font:700 14px/1.2 var(--font-body)}
+}

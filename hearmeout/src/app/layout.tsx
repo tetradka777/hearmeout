@@ -18,6 +18,8 @@ import "@/styles/audit14.css";
 import "@/styles/recovery15.css";
 import "@/styles/dock15.css";
 import "@/styles/album15.css";
+import "@/styles/visual16.css";
+import "@/styles/feedback16.css";
 
 // Title, description and link preview (lib/siteMeta.ts): Russian unless the
 // request asks for another language first.

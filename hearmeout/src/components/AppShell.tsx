@@ -81,7 +81,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
 ];
 
 export function AppShell() {
-  const { state } = useApp();
+  const { state, t } = useApp();
   const online = useOnlineStatus();
   useWheelRows();
   useSharedFeed();
@@ -119,7 +119,7 @@ export function AppShell() {
           place of the active screen while the welcome tour is open. */}
       {state.justRegistered && <OnboardingScreen />}
       <LaterReminderHost />
-      {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>You’re offline. Previously loaded content may still be available.</span></div>}
+      {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>{t('app.offlineLoaded')}</span></div>}
       {SCREENS.map(({ name, Component }) => (
         <div key={name} className="shell59screen" hidden={renderedScreen !== name || state.justRegistered}>
           {/* Each screen waits for its code on its own: without a boundary a

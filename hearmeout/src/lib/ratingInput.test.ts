@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustRating, pointerRating, ratingVisibility, validRatingHistory } from './ratingInput';
+import { adjustRating, pointerRating, ratingVisibility, validRatingHistory, shouldApplyRatingPointer } from './ratingInput';
 
 test('rating nudges are precise in tenths, start from unset and clamp to legal range', () => {
   assert.equal(adjustRating(0, 1), 0.1);
@@ -27,4 +27,12 @@ test('only a complete history can seed a replacement score and privacy setting',
   for (const bad of [null, {}, [null], [item, { ...item, isPrivate: undefined }], [{ ...item, tags: {} }], [{ ...item, review: undefined }]]) {
     assert.equal(validRatingHistory(bad), false);
   }
+});
+
+test('touch rating preserves vertical scrolling and commits a deliberate tap or horizontal drag', () => {
+  assert.equal(shouldApplyRatingPointer('touch', null, false), false);
+  assert.equal(shouldApplyRatingPointer('touch', 'y', true), false);
+  assert.equal(shouldApplyRatingPointer('touch', 'x', false), true);
+  assert.equal(shouldApplyRatingPointer('touch', null, true), true);
+  assert.equal(shouldApplyRatingPointer('mouse', null, false), true);
 });
