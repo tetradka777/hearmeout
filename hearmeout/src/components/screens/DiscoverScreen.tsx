@@ -1,4 +1,5 @@
 'use client';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { Initial } from '../ui/Initial';
 import { CloseIcon, CompassSearchIcon } from '../ui/Icons';
 
@@ -280,6 +281,7 @@ export function DiscoverScreen(_props: { device: Device }) {
   };
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const showLive = active && searching && foldMusicQuery(q).length >= 2;
+  const resultMotion = useMotionVariant(`${filter}:${searching}:${showLive}:${peopleResult?.query===q && peopleResult.owner===searchOwner ? 'ready':'pending'}`);
   const rankName = useMemo(() => createMusicRanker(q), [q]);
 
   useEffect(() => {
@@ -381,9 +383,9 @@ export function DiscoverScreen(_props: { device: Device }) {
           }}>{t(filters[key])}</button>)}
         </div>}
       </div>
-      <div hidden={searching}><Discovery /></div>
-      {searching && !showLive && <p className="hint69" role="status">{t('discover.minimum')}</p>}
-      {searching && showLive && <div className="results69">
+      <div hidden={searching} data-motion-panel={resultMotion}><Discovery /></div>
+      {searching && !showLive && <p className="hint69" data-motion-panel={resultMotion} role="status">{t('discover.minimum')}</p>}
+      {searching && showLive && <div className="results69" data-motion-panel={resultMotion}>
         <SearchSuggestions names={localSuggestions} onSelect={selectSuggestion} />
         {!hasLocalMusic && <>
         {users && people.length > 0 && <section>

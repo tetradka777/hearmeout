@@ -18,16 +18,20 @@ import { ComingSoon } from './ComingSoon';
 type Review = { stars: number; review: string; tags?: string[]; createdAt: string; albumId: string; user: { id: string; name: string; handle: string; avatarUrl: string | null } };
 
 // Optional sources start only near the visible Home, then stay mounted.
+import { useStartupReady } from '@/lib/startupReadiness';
+
 function DeferredHomeSection({ children, surface = 'catalog' }: { children: ReactNode; surface?: 'catalog' | 'discover' }) {
   const { state } = useApp();
+  const ready = useStartupReady();
   const anchor = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   useEffect(() => {
-    if (started || state.activeScreen !== surface || !anchor.current) return;
-    const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) setStarted(true); }, { rootMargin: '400px' });
+    if (!ready || started || state.activeScreen !== surface || !anchor.current) return;
+    if (typeof IntersectionObserver === 'undefined') { const frame = requestAnimationFrame(() => setStarted(true)); return () => cancelAnimationFrame(frame); }
+    const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) setStarted(true); }, { rootMargin: '160px' });
     observer.observe(anchor.current);
     return () => observer.disconnect();
-  }, [started, state.activeScreen, surface]);
+  }, [ready, started, state.activeScreen, surface]);
   return <div className="home29defer" ref={anchor}>{started && children}</div>;
 }
 

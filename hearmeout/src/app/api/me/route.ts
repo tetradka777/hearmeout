@@ -5,8 +5,7 @@ import { LANGUAGES, normalizeLanguage } from '@/lib/i18n';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { currentSession, getCurrentUserId, IDENTITY_COOKIE } from '@/lib/identity';
-import { getUserProfile } from '@/lib/userProfile';
-import { readMeProfileRows } from '@/lib/meProfileRows';
+import { readMeProfileRows, readMeDisplayProfile } from '@/lib/meProfileRows';
 import { slugifyHandle } from '@/lib/slug';
 import type { ApiUser, Me } from '@/lib/types';
 import { isInternalEmail } from '@/lib/authInternalEmail';
@@ -17,7 +16,8 @@ import { forgetFriendIds } from '@/lib/friendIds';
 
 const emailMemo = new Map<string, { at: number; email: string | null }>();
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const bootstrap = request.nextUrl.searchParams.get('bootstrap') === '1';
   const userId = await getCurrentUserId();
   if (!userId) return NextResponse.json({ error: 'not_registered' }, { status: 401 });
 
@@ -31,43 +31,42 @@ export async function GET() {
       return f ? { id: f.id, name: f.name, handle: f.handle, avatarUrl: f.avatar_url } : null;
     })
     .filter((f): f is ApiUser => f !== null));
-  const [profile, meRows, { data: conns }, friends, { count: playsCount }] = await Promise.all([
-    getUserProfile(admin, userId, userId, {
+  const [profile, meRows, connections, friends, { count: playsCount }, email] = await Promise.all([
+    readMeDisplayProfile(admin, userId, {
       user: rows.then((r) => r.user),
       isOpenProfile: rows.then((r) => r.isOpenProfile),
       pinnedAlbums: rows.then((r) => (r.profilePinnedRow.data?.pinned_albums as string[] | null) ?? null),
       friends: friendsP,
-    }),
+    }, bootstrap),
     rows,
-    admin.from('connections').select('provider').eq('user_id', userId),
+    Promise.resolve(admin.from('connections').select('provider').eq('user_id', userId)).then(async ({ data }) => {
+      const connSet = new Set((data || []).map(c => c.provider as string));
+      return { spotify: connSet.has('spotify'), appleMusic: connSet.has('apple_music'), spotifyTester: connSet.has('spotify') && await activeSpotifyTester(userId) };
+    }),
     friendsP,
     // How many plays the account has (Home suggests importing the Spotify
     // history while it's small).
     admin.from('listening_events').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+    bootstrap ? Promise.resolve(null) : rows.then(async ({ prefs: { data: prefs } }) => {
+      const authId = prefs?.auth_user_id;
+      if (!authId) return null;
+      const hit = emailMemo.get(authId);
+      if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.email;
+      const { data: authUser } = await admin.auth.admin.getUserById(authId);
+      const realEmail = authUser.user?.email ?? null;
+      const email = isInternalEmail(realEmail) ? null : realEmail;
+      emailMemo.set(authId, { at: Date.now(), email });
+      return email;
+    }),
   ]);
 
   if (!profile) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
   const { prefs: { data: prefs }, isOpenProfile, regionAuto, codeRow: { data: codeRow }, notifyRow: { data: notifyRow }, pinnedRow: { data: pinnedRow } } = meRows;
-  const connSet = new Set((conns || []).map((c) => c.provider as string));
-
-  let email: string | null = null;
-  if (prefs?.auth_user_id) {
-    // A call to Supabase Auth on every page load: kept for 10 minutes.
-    const authId = prefs.auth_user_id as string;
-    const hit = emailMemo.get(authId);
-    if (hit && Date.now() - hit.at < 10 * 60 * 1000) email = hit.email;
-    else {
-      const { data: authUser } = await admin.auth.admin.getUserById(authId);
-      const realEmail = authUser.user?.email ?? null;
-      email = isInternalEmail(realEmail) ? null : realEmail;
-      emailMemo.set(authId, { at: Date.now(), email });
-    }
-  }
-
   const me: Me = {
     ...profile,
-    connections: { spotify: connSet.has('spotify'), appleMusic: connSet.has('apple_music'), spotifyTester: connSet.has('spotify') && await activeSpotifyTester(userId) },
+    ...(bootstrap ? { profileDetailsStatus: 'loading' as const } : {}),
+    connections,
     playsCount: playsCount ?? 0,
     friends,
     language: normalizeLanguage(prefs?.language),

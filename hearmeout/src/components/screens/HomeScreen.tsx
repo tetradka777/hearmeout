@@ -1,4 +1,5 @@
 'use client';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { Loading } from '../ui/Loading';
 import dynamic from 'next/dynamic';
 import { Ticker } from '../redesign/Ticker';
@@ -198,6 +199,7 @@ type FeedFilter = 'all' | 'first_play' | 'rating_review' | 'session';
 function FeedSection() {
   const { t, language, feed, feedFailed } = useApp();
   const [filter, setFilter] = useState<FeedFilter>('all');
+  const filterMotion = useMotionVariant(`${filter}:${feed?'ready':'loading'}`);
   const heading = t('home.feedTitle');
   const tail = heading.lastIndexOf(' ') + 1;
   const events = feed?.events || [];
@@ -217,8 +219,8 @@ function FeedSection() {
         {chip('rating_review', t('home.filterRated'))}
         {chip('session', t('home.filterSession'))}
       </div>
-      {!feed ? <div className="stack fd13s"><Loading shape="activity" /></div> : filtered.length ? <div className="stack fd13s">{filtered.slice(0, FEED_ROWS).map((e, i) => <FeedRow key={i} event={e} />)}</div> : (
-        <div className="tile empty"><MascotIcon /><p className="muted">{t('home.feedEmpty')}</p></div>
+      {!feed ? <div className="stack fd13s" data-motion-panel={filterMotion}><Loading shape="activity" /></div> : filtered.length ? <div className="stack fd13s" data-motion-panel={filterMotion}>{filtered.slice(0, FEED_ROWS).map((e, i) => <FeedRow key={i} event={e} />)}</div> : (
+        <div className="tile empty" data-motion-panel={filterMotion}><MascotIcon /><p className="muted">{t('home.feedEmpty')}</p></div>
       )}
     </section>
   );

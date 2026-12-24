@@ -1,6 +1,8 @@
 'use client';
 
-import { Suspense, useEffect, useState, type ComponentType } from 'react';
+import { Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { motionAllowed } from '@/lib/motionQuality';
+import { observeMotionContent } from '@/lib/interactionMotion';
 import dynamic from 'next/dynamic';
 import { useApp } from '@/lib/AppContext';
 import { useWheelRows } from '@/lib/hooks';
@@ -80,6 +82,14 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
   { name: 'swap', Component: AlbumSwapScreen },
 ];
 
+function ScreenFrame({active,route,direction,children}: {active:boolean;route:'a'|'b';direction:string;children:ReactNode}) {
+  const ref=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(active&&ref.current)return observeMotionContent(ref.current,motionAllowed);
+  },[active,route]);
+  return <div ref={ref} className="shell59screen" data-motion-route={active?route:undefined} data-motion-direction={direction} hidden={!active}>{children}</div>;
+}
+
 export function AppShell() {
   const { state, t } = useApp();
   const online = useOnlineStatus();
@@ -121,7 +131,7 @@ export function AppShell() {
       {state.justRegistered && <OnboardingScreen />}
       {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>{t('app.offlineLoaded')}</span></div>}
       {SCREENS.map(({ name, Component }) => (
-        <div key={name} className="shell59screen" data-motion-route={renderedScreen === name && !state.justRegistered ? motionVariant : undefined} data-motion-direction={state.navAction} hidden={renderedScreen !== name || state.justRegistered}>
+        <ScreenFrame key={name} active={renderedScreen === name && !state.justRegistered} route={motionVariant} direction={state.navAction}>
           {/* Each screen waits for its code on its own: without a boundary a
               screen whose chunk hadn't arrived yet (opened, or mounted in the
               background) froze the whole app until it did. */}
@@ -130,7 +140,7 @@ export function AppShell() {
               <Component key={name === 'rate' ? state.currentAlbumId : name === 'artist' ? state.currentArtist?.source + ':' + state.currentArtist?.id : name === 'festival' ? state.viewingFestival : name} device={state.view} />
             </Suspense>
           )}
-        </div>
+        </ScreenFrame>
       ))}
     </RedesignShell></ScrollMemory>
   );

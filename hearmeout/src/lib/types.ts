@@ -109,6 +109,7 @@ export type PublicProfile = ApiUser & {
 };
 
 export type Me = PublicProfile & {
+  profileDetailsStatus?: 'loading' | 'failed';
   connections: { spotify: boolean; appleMusic: boolean; spotifyTester?: boolean };
   playsCount?: number;
   friends: ApiUser[];

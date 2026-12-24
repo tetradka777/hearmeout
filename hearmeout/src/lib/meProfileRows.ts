@@ -1,5 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SelfProfileRows } from './userProfile';
+import { getUserProfile, type SelfProfileRows } from './userProfile';
+import type { PublicProfile } from './types';
+
+export async function readMeDisplayProfile(admin: SupabaseClient, userId: string, shared: SelfProfileRows, bootstrap: boolean): Promise<PublicProfile | null> {
+  if (!bootstrap) return getUserProfile(admin, userId, userId, shared);
+  const [{ data: user, error }, pinned, friends] = await Promise.all([shared.user, shared.pinnedAlbums, shared.friends]);
+  if (error) throw error;
+  if (!user || user.id !== userId) return null;
+  return { id: user.id, name: user.name, handle: user.handle, avatarUrl: user.avatar_url,
+    joinedAt: user.created_at, stats: { ratings: 0, avg: 0, reviews: 0 }, genres: [],
+    top4Albums: pinned || [], minutesToday: 0, nowPlaying: null, friends };
+}
 
 type MeUserRow = NonNullable<Awaited<SelfProfileRows['user']>['data']> & {
   language?: string | null; region?: string | null; auth_user_id?: string | null;

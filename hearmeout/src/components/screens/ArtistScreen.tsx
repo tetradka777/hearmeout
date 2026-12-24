@@ -1,4 +1,5 @@
 'use client';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { Loading } from '../ui/Loading';
 import { useScopedState } from '@/lib/useScopedState';
 
@@ -118,6 +119,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
   const albumIdsKey = (art?.releasedAlbums || []).map((al) => al.id).join(',');
   const reviewRequest = useCachedJson<{ reviews: FriendReview[] }>(art && isSpotify && tab === 'reviews' && albumIdsKey ? `/api/artist/${art.id}/reviews?albums=${encodeURIComponent(albumIdsKey)}` : null, {sensitive:true});
   const reviews = albumIdsKey ? reviewRequest.data?.reviews ?? null : [];
+  const tabMotion = useMotionVariant(`${tab}:${art?.loading?'loading':art?.error?'error':'ready'}:${tab==='popular'?topTracks===null?'loading':'ready':tab==='reviews'?reviews===null?'loading':'ready':tab==='concerts'?concerts===null?'loading':'ready':''}`);
 
   const openMbGroup = async (title: string, artistName: string, groupId: string) => {
     if (resolvingGroup) return;
@@ -382,7 +384,7 @@ export function ArtistScreen({ device: _device }: { device: Device }) {
             <button key={tb.key} aria-pressed={tab === tb.key} onClick={() => setTab(tb.key)}>{tb.label}</button>
           ))}
         </div>
-        {body}
+        <div className="motion25-artist-panel" data-motion-panel={tabMotion}>{body}</div>
 
         {/* Friends who listen: at the end, after the music itself. */}
         {fans.length > 0 && (

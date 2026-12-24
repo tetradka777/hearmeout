@@ -236,13 +236,14 @@ export function RateScreen({ device: _device }: { device: Device }) {
             {REVIEW_TAG_ORDER.map(id => <button type="button" key={id} className={'chip' + (tags.includes(id) ? ' on' : '')} aria-pressed={tags.includes(id)} disabled={posting} onClick={() => toggleTag(id)}>{t(REVIEW_TAG_LABEL_KEY[id])}</button>)}
           </div>
         </details>
-        {(text.trim() || tags.length > 0) && <section className="rating15audience">
+        <div className="rating25audience-shell" data-open={!!text.trim() || tags.length > 0} inert={!text.trim() && tags.length === 0} aria-hidden={!text.trim() && tags.length === 0}>
+          <div className="rating25audience-clip"><section className="rating15audience">
           <p className="rating15eyebrow">{t('rate.reviewAudience')}</p>
           <div className="tagrow" role="group" aria-label={t('rate.reviewAudience')}>
             <button type="button" className={'chip' + (reviewVisibility==='public'?' on':'')} aria-pressed={reviewVisibility==='public'} disabled={posting} onClick={()=>setReviewVisibility('public')}>{t('rate.reviewPublic')}</button>
             <button type="button" className={'chip' + (reviewVisibility==='friends'?' on':'')} aria-pressed={reviewVisibility==='friends'} disabled={posting} onClick={()=>setReviewVisibility('friends')}>{t('rate.reviewFriends')}</button>
           </div>
-        </section>}
+        </section></div></div>
         {existing?.isPrivate && <label className="rating15private">
           <span>{t('rate.legacyPublish')}</span>
           <input type="checkbox" checked={publishLegacy} disabled={posting} onChange={e=>setPublishLegacy(e.target.checked)} />

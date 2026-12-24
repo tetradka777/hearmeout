@@ -165,7 +165,7 @@ function TasteTab({ list }: { list: RatingRecord[] }) {
         <h2>{t('profile.favoriteGenres')}</h2>
         {genres.length ? (
           <GenreMix items={genres.slice(0, 6).map((g) => ({ name: g.g, pct: g.pct }))} />
-        ) : <p className="muted" style={{ fontWeight: 600 }}>{t('profile.notEnoughData')}</p>}
+        ) : <p className="muted" style={{ fontWeight: 600 }}>{t(me?.profileDetailsStatus === 'loading' ? 'app.loading' : me?.profileDetailsStatus === 'failed' ? 'generic.loadError' : 'profile.notEnoughData')}</p>}
       </div>
       <div className="tile s3 t-material58">
         <div className="hd10">
@@ -423,7 +423,7 @@ function FriendsTab() {
 }
 
 export function ProfileScreen(_props: { device: Device }) {
-  const { t, language, me, myRatings, showScreen, friendRequests, state, viewHistory } = useApp();
+  const { t, language, me, myRatings, ratingsStatus, showScreen, friendRequests, state, viewHistory } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>(() => { const event = recentEvent<ProfileTab>(PROFILE_TAB_EVENT); return event && TAB_ORDER.includes(event) ? event : 'overview'; });
   const motionVariant = useMotionVariant(tab);
@@ -481,8 +481,8 @@ export function ProfileScreen(_props: { device: Device }) {
           <p className="since70">{me.region ? `${regionDisplayName(me.region, language)} · ` : ''}{t('profile.joined')} {formatJoinDate(me.joinedAt, language)}</p>
         </div>
         <dl className="metrics70">
-          {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l]) => (
-            <div key={l}><dt>{l}</dt><dd className="num">{v}</dd></div>
+          {[[String(list.length), t('profile.ratingsL', { n: list.length })], [fmt1(avg), t('profile.avgScoreL')], [String(reviews), t('profile.reviewsL', { n: reviews })], [String(me.friends.length), t('profile.friendsL', { n: me.friends.length })]].map(([v, l], i) => (
+            <div key={l}><dt>{l}</dt><dd className="num" aria-busy={i < 3 && ratingsStatus === 'pending'}>{i < 3 && ratingsStatus !== 'ready' ? '—' : v}</dd></div>
           ))}
         </dl>
         <div className="actions70">

@@ -11,6 +11,8 @@ import { pickLanguage, translate, type Language, type TranslationKey } from './i
 import { useLoadedLanguage } from './useLoadedLanguage';
 import { clearStatsCache } from './statsClientCache';
 import { validRatingHistory } from './ratingInput';
+import { mergeMeDetails } from './meBootstrap';
+import { whenStartupReady } from './startupReadiness';
 import { cachedJson, invalidateJson, ownerVersion, jsonAge, peekJson, setJsonCacheOwner, storeJson } from './cachedJson';
 import { laterRemindReady, openLaterReminder } from './laterRemind';
 import { storeAlbums, storedAlbums } from './albumStore';
@@ -389,9 +391,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toastTimer.current = setTimeout(() => patch({ toast: null }), 1700);
   }, [patch]);
 
-  const refreshMe = useCallback((signal?: AbortSignal) =>
-    fetch('/api/me', { signal }).then(async res => {
-      if (signal?.aborted) return;
+  const meRequest = useRef(0);
+  const refreshMe = useCallback((signal?: AbortSignal, bootstrap = false) => {
+    const request = ++meRequest.current;
+    const valid = () => !signal?.aborted && request === meRequest.current;
+    return fetch(bootstrap ? '/api/me?bootstrap=1' : '/api/me', { signal }).then(async res => {
+      if (!valid()) return;
       if(res.status===428) {
         setJsonCacheOwner(null);
         setMe(null);
@@ -408,7 +413,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       if (!res.ok) { if (!peekJson<Me>('/api/me')) patch({ authStatus: 'error' }); return; }
       const data: Me = await res.json();
-      if (signal?.aborted) return;
+      if (!valid()) return;
       if (peekJson<Me>('/api/me')?.id !== data.id) {
         // Its collections must not survive confirmation of a different owner.
         setMyRatings([]);
@@ -434,13 +439,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
       patch({ authStatus: 'ready', language: data.language });
       // Keep the account's time zone current (the evening streak reminder).
       const tz = new Date().getTimezoneOffset();
-      if (data.tzOffset !== tz) fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tzOffset: tz }) }).catch(() => {});
+      const generation = ownerVersion();
+      const current = () => valid() && generation === ownerVersion() && peekJson<Me>('/api/me')?.id === data.id;
+      whenStartupReady(() => {
+        if (!current()) return;
+        if (data.tzOffset !== tz) void fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tzOffset: tz }) }).catch(() => {});
+        if (data.profileDetailsStatus !== 'loading') return;
+        const fail = () => {
+          if (!current()) return;
+          setMe(prev => prev?.id === data.id ? { ...prev, profileDetailsStatus: 'failed' } : prev);
+        };
+        void fetch('/api/me', { signal: AbortSignal.timeout(20000) }).then(async response => {
+          if (!current()) return;
+          if (response.status === 401 || response.status === 404 || response.status === 428) {
+            setJsonCacheOwner(null);
+            setMe(null);
+            patch({ authStatus: response.status === 428 ? 'pending' : 'anonymous' });
+            return;
+          }
+          if (!response.ok) { fail(); return; }
+          const full: Me = await response.json();
+          if (!current()) return;
+          if (full.id !== data.id || full.profileDetailsStatus) { fail(); return; }
+          const merged = mergeMeDetails(peekJson<Me>('/api/me') ?? null, full);
+          if (merged) storeJson('/api/me', merged);
+          setMe(prev => mergeMeDetails(prev, full));
+        }).catch(fail);
+      });
     }).catch(() => {
-      if (signal?.aborted) return;
-      // A returning visitor keeps the saved app; a first visit gets a
-      // recoverable error instead of an endless splash/unhandled promise.
+      if (!valid()) return;
       if (!peekJson<Me>('/api/me')) patch({ authStatus: 'error' });
-    }), [patch]);
+    });
+  }, [patch]);
 
   const refreshAlbumRatings = useCallback(async (force = true) => {
     // Server-side (the view is closed to the browser's anon key, migration 022).
@@ -586,7 +616,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       controller.abort();
       setState(s => s.authStatus === "loading" ? { ...s, authStatus: "error" } : s);
     }, 20000);
-    void refreshMe(controller.signal).finally(() => clearTimeout(timer));
+    void refreshMe(controller.signal, true).finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); controller.abort(); };
   }, [refreshMe]);
   useEffect(() => {
@@ -594,9 +624,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const age = jsonAge('/api/spotify/covers');
     if (age != null && age < 6 * 3600_000 && peekJson('/api/spotify/covers')) return;
     if (state.authStatus !== 'ready') return;
-    cachedJson<Record<string, string>>('/api/spotify/covers')
-      .then((d) => { if (d) setSpotifyCovers(d); })
-      .catch(() => {});
+    let active = true;
+    const cancel = whenStartupReady(() => {
+      void cachedJson<Record<string, string>>('/api/spotify/covers')
+        .then((d) => { if (active && d) setSpotifyCovers(d); })
+        .catch(() => {});
+    });
+    return () => { active = false; cancel(); };
   }, [state.authStatus, me?.id]);
 
   useEffect(() => {
@@ -608,11 +642,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
     };
     void refreshMyRatings(() => active);
-    load<{ items?: LovedItem[] }>('/api/loved', value => setLovedItems(value.items ?? []));
-    load<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary', rows => {
-      if (Array.isArray(rows)) setAlbumRatings(Object.fromEntries(rows.map(row => [row.album_id, { avg: Number(row.avg_stars), count: Number(row.ratings_count) }])));
+    const cancel = whenStartupReady(() => {
+      load<{ items?: LovedItem[] }>('/api/loved', value => setLovedItems(value.items ?? []));
+      load<{ album_id: string; avg_stars: number; ratings_count: number }[]>('/api/albums/summary', rows => {
+        if (Array.isArray(rows)) setAlbumRatings(Object.fromEntries(rows.map(row => [row.album_id, { avg: Number(row.avg_stars), count: Number(row.ratings_count) }])));
+      });
     });
-    return () => { active = false; };
+    return () => { active = false; cancel(); };
   }, [state.authStatus, me?.id, refreshMyRatings]);
 
   // <html lang> follows the interface language (screen readers, hyphenation,
@@ -684,7 +720,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshInbox();
     };
     window.addEventListener('hmo:retry-inbox', retryInbox);
-    refreshInbox();
+    const cancelStartup = whenStartupReady(refreshInbox);
     const onVisible = () => { if (document.visibilityState === 'visible') refreshInbox(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
@@ -693,6 +729,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
       window.removeEventListener('hmo:retry-inbox', retryInbox);
+      cancelStartup();
       controller.abort();
       clearInterval(timer);
     };
@@ -753,7 +790,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const err = await res.json().catch(() => ({ error: null }));
       throw new Error(err.error || 'login_failed');
     }
-    await refreshMe();
+    await refreshMe(undefined, true);
   }, [refreshMe]);
 
   const logout = useCallback(async () => {

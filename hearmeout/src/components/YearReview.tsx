@@ -45,7 +45,7 @@ export function YearReviewPage({ language: initialLanguage, year: requestedYear,
     }).catch(() => {
       if (!controller.signal.aborted) setResult({ error: 503 });
     });
-    fetch('/api/me', { signal: controller.signal }).then(async response => {
+    fetch('/api/me?bootstrap=1', { signal: controller.signal }).then(async response => {
       if (!response.ok) return;
       const me = await response.json();
       if (typeof me.id === "string" && !controller.signal.aborted) setAccountId(me.id);
@@ -145,6 +145,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
   const resume = hasViewed && data.trackCount > 0 ? initialChapter ?? '' : '';
   const session = JSON.stringify([completionKey, initialChapter]);
   const [activeId, setActiveId] = useScopedState(session, resume);
+  const [chapterDirection, setChapterDirection] = useState<'forward' | 'back'>('forward');
   const [entered, setEntered] = useScopedState(session, !!resume);
   const [clipChoice, setClipChoice] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
@@ -191,6 +192,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
   }, [enabled, title, artist, album, manualSound, current?.id]);
 
   function open(id: string) {
+    setChapterDirection(chapters.findIndex(c => c.id === id) < index ? 'back' : 'forward');
     setActiveId(id);
     setEntered(true);
     visited.current.add(id);
@@ -261,7 +263,7 @@ export function YearReview({ data, language, initialChapter, accountId, subject 
   }
 
   const deck = current?.id === 'artists' || current?.id === 'albums';
-  return <main className="rd annual49" data-tone={current?.style ?? 'ink'}
+  return <main className="rd annual49" data-chapter-direction={chapterDirection} data-tone={current?.style ?? 'ink'}
     ref={surface} tabIndex={-1} onKeyDown={event => {
       if (event.key === 'Escape') { setEntered(false); setClipChoice(null); return; }
       if (!current || event.altKey || event.metaKey || event.ctrlKey) return;

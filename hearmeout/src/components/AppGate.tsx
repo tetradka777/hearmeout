@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { useApp } from '@/lib/AppContext';
 import { launchPhase, revealDuration } from '@/lib/launchQuality';
 import { useOnlineStatus } from '@/lib/useOnlineStatus';
+import { markStartupReady } from '@/lib/startupReadiness';
 import { AppShell } from './AppShell';
 import { RecoveryScreen } from './ui/Recovery';
 
@@ -41,6 +42,12 @@ export function AppGate() {
     const timer = window.setTimeout(finish, revealDuration(reduced) + (reduced ? 0 : 50));
     return () => clearTimeout(timer);
   }, [phase, finish]);
+  useEffect(() => {
+    if (phase !== 'hidden') return;
+    let second = 0;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(markStartupReady); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [phase]);
   let content = null;
   if (state.authStatus === 'pending') content = <ReviewGate />;
   else if (state.authStatus === 'anonymous') content = <RegisterModal />;

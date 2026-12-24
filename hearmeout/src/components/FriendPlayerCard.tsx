@@ -1,5 +1,7 @@
 'use client';
 import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import { useStartupReady } from '@/lib/startupReadiness';
 import { Initial } from './ui/Initial';
 
 import { useApp } from '@/lib/AppContext';
@@ -17,7 +19,20 @@ import type { ApiUser, PublicProfile } from '@/lib/types';
 export function FriendPlayerCard({ user, demo = false }: { user: ApiUser; demo?: boolean }) {
   const { t, language, me, viewFriend } = useApp();
   const [ref, near] = useNearViewport<HTMLButtonElement>();
-  const { data: profile, failed } = useCachedJson<PublicProfile>(near ? `/api/users/${user.id}` : null);
+  const ready = useStartupReady();
+  const [profileNear, setProfileNear] = useState(false);
+  useEffect(() => {
+    if (!ready || profileNear || !ref.current) return;
+    if (typeof IntersectionObserver === 'undefined') { const frame = requestAnimationFrame(() => setProfileNear(true)); return () => cancelAnimationFrame(frame); }
+    // Images can warm well ahead of a horizontal shelf; expensive account
+    // profile data is useful only when its card is about to be seen.
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setProfileNear(true);
+    }, { rootMargin: '120px 0px' });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ready, profileNear, ref]);
+  const { data: profile, failed } = useCachedJson<PublicProfile>(profileNear ? `/api/users/${user.id}` : null);
   // Hooks before the early return: a hook after it crashed the page (React
   // #300) when a demo profile turned out missing.
   const { style, pending } = useImageMaterial(user.avatarUrl, near, 'photo');

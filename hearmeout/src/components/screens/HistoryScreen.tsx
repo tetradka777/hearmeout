@@ -1,5 +1,6 @@
 'use client';
 
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { QuickScore } from '../QuickScore';
 import { Loading } from '../ui/Loading';
 import { useEffect, useMemo, useState } from 'react';
@@ -26,6 +27,7 @@ export function HistoryScreen(_props: { device: Device }) {
   const { state, t, language, me, albums, liveAlbums, spotifyCovers, failedAlbumIds, myRatings, ratingsStatus, retryRatings, albumRatings, setHistoryQuery, showScreen, openAlbum, ensureLiveAlbum } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('newest');
+  const filterMotion = useMotionVariant(`${filter}:${sort}:${ratingsStatus}`);
 
   // Ratings for an album outside the static catalog (a live Spotify search
   // result never opened on its own album screen) used to just disappear
@@ -203,7 +205,7 @@ export function HistoryScreen(_props: { device: Device }) {
             const first = new Date(rows[0].createdAt);
             const label = first.toLocaleDateString(toLocale(language), first.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
             return (
-              <div className="sec" key={key}>
+              <div className="sec" data-motion-panel={filterMotion} key={key}>
                 <div className="hm23">
                   <h2 style={{ margin: 0 }}>{label}</h2>
                   <span>{t('history.monthSummary', { count: rows.length, avg: fmt1(avg) })}</span>
@@ -213,14 +215,14 @@ export function HistoryScreen(_props: { device: Device }) {
             );
           })
         ) : myRatings.length ? (
-          <div className="tile nt23 empty">
+          <div className="tile nt23 empty" data-motion-panel={filterMotion}>
             <MascotIcon />
             <h3>{t('history.noMatchTitle')}</h3>
             <p className="muted" style={{ fontWeight: 600 }}>{t('history.noMatchHint')}</p>
             <button className="btn" onClick={() => { setFilter('all'); setHistoryQuery(''); }}>{t('history.showAll')}</button>
           </div>
         ) : (
-          <div className="tile nt23 empty">
+          <div className="tile nt23 empty" data-motion-panel={filterMotion}>
             <MascotIcon />
             <h3>{t('history.emptyLine1')}</h3>
             <p className="muted" style={{ fontWeight: 600 }}>{t('history.emptyLine2')}</p>

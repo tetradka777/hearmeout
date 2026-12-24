@@ -4,13 +4,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { cachedJson, peekJson } from '@/lib/cachedJson';
 import type { ScreenName } from '@/lib/types';
+import { useStartupReady } from '@/lib/startupReadiness';
 
 export function DeferredSection({ children, screen, warmUrl }: { children: ReactNode; screen: ScreenName; warmUrl?: string }) {
   const { state, t } = useApp();
+  const ready = useStartupReady();
   const anchor = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   useEffect(() => {
-    if (started || state.activeScreen !== screen || !anchor.current) return;
+    if (!ready || started || state.activeScreen !== screen || !anchor.current) return;
     const start = () => {
       // The mounted consumer joins the pending request through the shared cache.
       if (warmUrl && peekJson(warmUrl) == null) void cachedJson(warmUrl);
@@ -27,7 +29,7 @@ export function DeferredSection({ children, screen, warmUrl }: { children: React
     }, { rootMargin: '200px' });
     observer.observe(anchor.current);
     return () => observer.disconnect();
-  }, [started, state.activeScreen, screen, warmUrl]);
+  }, [ready, started, state.activeScreen, screen, warmUrl]);
 
   return <div ref={anchor} className={started ? 'defer35' : 'defer35 defer56wait'}>
     {started ? children : <span className="sr" role="status">{t('app.loading')}</span>}

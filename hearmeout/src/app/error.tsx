@@ -11,5 +11,5 @@ export default function AppError({ error, retry, reset }: { error: Error & { dig
   const textLanguage = useLoadedLanguage(language);
   const t = (key: TranslationKey) => translate(textLanguage, key);
   const online = useOnlineStatus();
-  return <RecoveryScreen reason={online ? 'error' : 'offline'} retry={retry ?? reset} home action={t('crash.retry')}/>;
+  return <RecoveryScreen reason={online ? 'error' : 'offline'} retry={retry ?? reset} home action={t('crash.retry')} homeLabel={t('crash.home')}/>;
 }

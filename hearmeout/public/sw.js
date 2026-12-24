@@ -8,7 +8,7 @@
 //   served from here, so opening a page doesn't wait on a busy server.
 // - Push: shows notifications sent by the server (friend requests, the
 //   weekly recap) and opens the right page when one is tapped.
-const OFFLINE_CACHE = 'hmo-offline-v4';
+const OFFLINE_CACHE = 'hmo-offline-v5';
 const OFFLINE_URL = '/offline.html';
 const STATIC_CACHE = 'hmo-static-v2';
 const STATIC_MAX = 48;

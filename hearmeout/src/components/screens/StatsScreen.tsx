@@ -1,5 +1,6 @@
 'use client';
 
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { Loading } from '../ui/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import { recapToneStyle } from '@/lib/recapTone';
@@ -136,6 +137,8 @@ export function StatsScreen(_props: { device: Device }) {
   } else params.set('offset', String(offset));
   const { data, failed, reload } = useCachedJson<StatsData>(me?.weekStart ? '/api/stats?' + params : null, { maxAgeMs: 60000 });
   const seasonKey = pickedSeason ?? data?.seasonChips.find(c => c.current)?.key ?? data?.seasonChips.at(-1)?.key ?? null;
+  const periodMotion = useMotionVariant(`${periodType}:${offset}:${seasonKey}:${data?'ready':failed?'failed':'loading'}`);
+  const recentMotion = useMotionVariant(String(showAllRecent));
 
   function changePeriod(next: StatsPeriodType) {
     if (next === periodType) return;
@@ -219,7 +222,7 @@ export function StatsScreen(_props: { device: Device }) {
         failed ? <div className="tile t-paper" role="status"><p>{t('generic.loadError')}</p><button className="btn" data-action61="primary" onClick={() => void reload()}>{t('crash.retry')}</button></div> : <Loading shape="stats" />
       ) : (
         <>
-          <div className="stats52grid">
+          <div className="stats52grid" data-motion-panel={periodMotion}>
             <section className="stats52card stats52hero">
               <div>
                 <div className="period66">
@@ -335,7 +338,7 @@ export function StatsScreen(_props: { device: Device }) {
 
             {data.recentPlays.length > 0 && <div className="stats52card recent25 recent53">
               <div className="recent25head"><h2>{t('stats.recentPlays')}</h2>{data.recentPlays.length > 3 && <button className="btn ghost" data-action61="quiet" aria-expanded={showAllRecent} onClick={() => setShowAllRecent((v) => !v)}>{t(showAllRecent ? 'stats.recentShowLess' : 'stats.recentViewAll')}</button>}</div>
-                <div className="recent25list">
+                <div className="recent25list" data-motion-panel={recentMotion}>
                   {data.recentPlays.slice(0, showAllRecent ? 8 : 3).map((p, i) => {
                     const loved = lovedItems.some((li) => li.type === 'track' && li.title === p.title && li.artist === p.artist);
                     return (

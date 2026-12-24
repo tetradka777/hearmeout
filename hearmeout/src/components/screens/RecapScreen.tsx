@@ -1,4 +1,5 @@
 'use client';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { Loading } from '../ui/Loading';
 import { Initial } from '../ui/Initial';
 
@@ -105,6 +106,7 @@ export function RecapScreen(_props: { device: Device }) {
   // without a wait. A link opened cold may be blocked by the browser's
   // autoplay rule; the song tile's button then starts it.
   const autoKey = targetId ? recapKey(targetId, period, seasonKey, offset) : null;
+  const recapMotion = useMotionVariant(`${autoKey}:${autoKey&&recapCache[autoKey]?'ready':autoKey&&recapLocked[autoKey]?'locked':'loading'}`);
   const autoplay = useAutoplay();
   const autoSong = period !== "year" && autoplay && autoKey && !(isSeason && !seasonKey) && !recapLocked[autoKey] ? recapCache[autoKey]?.topSongs[0] : undefined;
   const autoplayed = useRef<string | null>(null);
@@ -203,7 +205,7 @@ export function RecapScreen(_props: { device: Device }) {
     return (
       <>
         {top}
-        <div className="tile empty recap50empty">
+        <div className="tile empty recap50empty" data-motion-panel={recapMotion}>
           <span className="empty50icon"><i className="ic ic-lock" aria-hidden="true" /></span>
           <h3>{t('recap.lockedTitle', { name })}</h3>
           <p className="muted" style={{ fontWeight: 600 }}>{t('recap.lockedHint')}</p>
@@ -244,13 +246,13 @@ export function RecapScreen(_props: { device: Device }) {
       {!r || !line ? (
         <Loading shape="weekly" />
       ) : !r.trackCount ? (
-        <div className="tile empty recap50empty">
+        <div className="tile empty recap50empty" data-motion-panel={recapMotion}>
           <span className="empty50icon"><i className="ic ic-play" aria-hidden="true" /></span>
           <h2>{t('recap.friendQuiet')}</h2>
           <p>{range}</p>
         </div>
       ) : (
-        <div className="rcp13">
+        <div className="rcp13" data-motion-panel={recapMotion}>
           {/* The recap as one coloured sheet (after Superfan): who and when, the
               vibe, three numbers, genres, top artists and songs, by day, awards. */}
           <section className="rsh13" style={recapToneStyle(r)} aria-label={isMe ? t(`recap.titleMe.${period}` as TranslationKey) : t(`recap.titleOf.${period}` as TranslationKey, { name })}>

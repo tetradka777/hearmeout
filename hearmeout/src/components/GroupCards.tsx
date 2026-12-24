@@ -1,4 +1,5 @@
 'use client';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { Initial } from './ui/Initial';
 
 import { useApp } from '@/lib/AppContext';
@@ -110,6 +111,7 @@ export function GroupListenRace({ rows, period, onPeriod, meId, onOpen }: {
 }) {
   const { t } = useApp();
   const total = rows.reduce((s, r) => s + r.hours, 0);
+  const periodMotion = useMotionVariant(period);
   return (
     <section className="sh14 lr22">
       <div className="hd">
@@ -119,7 +121,7 @@ export function GroupListenRace({ rows, period, onPeriod, meId, onOpen }: {
           <button className={`chip${period === 'month' ? ' on' : ''}`} aria-pressed={period === 'month'} onClick={() => onPeriod('month')}>{t('stats.thisMonth')}</button>
         </div>
       </div>
-      <div className="tile nt23 crd">
+      <div className="tile nt23 crd" data-motion-panel={periodMotion}>
         <p className="tot"><b>{fmtHours(total)}{t('unit.h')}</b> {t('groups.togetherHours')}</p>
         <RankRows
           exactBars

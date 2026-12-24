@@ -186,7 +186,7 @@ function AccountTab() {
         </div>
         {!me.hasPassword ? <p>Verified recovery is required before linking an email.</p> : (
           <div className="setrow">
-            <div><b>{t('settings.recoveryEmail')}</b><small className="muted">{me.email || t('settings.noRecoveryEmail')}</small></div>
+            <div><b>{t('settings.recoveryEmail')}</b><small className="muted">{me.email || t(me.profileDetailsStatus === 'loading' ? 'app.loading' : me.profileDetailsStatus === 'failed' ? 'generic.loadError' : 'settings.noRecoveryEmail')}</small></div>
             <span className="tag">{t('settings.passwordSetTag')}</span>
           </div>
         )}

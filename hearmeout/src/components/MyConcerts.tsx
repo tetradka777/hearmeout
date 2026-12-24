@@ -1,6 +1,7 @@
 'use client';
 
 
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson } from '@/lib/cachedJson';
@@ -11,6 +12,7 @@ export function MyConcerts() {
   const { t, me, language, showScreen } = useApp();
   const { data, failed, reload } = useCachedJson<ConcertAttendance[]>(me ? CONCERT_ATTENDANCE_URL : null, { sensitive: true });
   const [filter, setFilter] = useState<ConcertStatus>('going');
+  const filterMotion = useMotionVariant(`${filter}:${data?'ready':failed?'failed':'loading'}`);
   const [pending, setPending] = useState(false);
   const [failedSave, setFailedSave] = useState(false);
 
@@ -54,9 +56,9 @@ export function MyConcerts() {
     </div>
     {!data ? (failed
       ? <button className="btn ghost" onClick={() => void reload()}>{t('crash.retry')}</button>
-      : <p role="status">{t('app.loading')}</p>)
-      : !rows.length ? <div className="tile empty"><p>{t('concertLog.empty')}</p></div>
-      : <ul className="concert53list">
+      : <p role="status" data-motion-loading>{t('app.loading')}</p>)
+      : !rows.length ? <div className="tile empty" data-motion-panel={filterMotion}><p>{t('concertLog.empty')}</p></div>
+      : <ul className="concert53list" data-motion-panel={filterMotion}>
         {rows.map(entry => <li key={entry.id} className="tile">
           <div className="concert53info">
             <h3>{entry.artist}</h3>
