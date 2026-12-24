@@ -1,10 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 // For the existing portaled panels only. Native <dialog> handles its own focus.
-export function usePanelFocus(onClose: () => void) {
-  const panel = useRef<HTMLDivElement>(null);
+export function usePanelFocus(onClose: () => void, provided?: RefObject<HTMLDivElement | null>) {
+  const inner = useRef<HTMLDivElement>(null);
+  const panel = provided ?? inner;
 
   useLayoutEffect(() => {
     const node = panel.current;
@@ -20,7 +21,7 @@ export function usePanelFocus(onClose: () => void) {
         if (document.activeElement === document.body && target?.isConnected && target.getClientRects().length) target.focus({ preventScroll: true });
       });
     };
-  }, []);
+  }, [panel]);
 
   useLayoutEffect(() => {
     const node = panel.current;
@@ -51,7 +52,7 @@ export function usePanelFocus(onClose: () => void) {
     }
     window.addEventListener('keydown', navigate);
     return () => window.removeEventListener('keydown', navigate);
-  }, [onClose]);
+  }, [onClose,panel]);
 
   return panel;
 }

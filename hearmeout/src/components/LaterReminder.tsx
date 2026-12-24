@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePanelFocus } from '@/lib/usePanelFocus';
+import { useMotionDismiss } from '@/lib/useMotionDismiss';
 import { useApp } from '@/lib/AppContext';
 import { toLocale } from '@/lib/i18n';
 import type { LaterRepeat } from '@/lib/types';
@@ -53,7 +54,9 @@ function ReminderSheet({ target, onClose }: { target: RemindTarget; onClose: () 
   const [every, setEvery] = useState<LaterRepeat | null>(target.remindEvery ?? null);
   const [busy, setBusy] = useState(false);
 
-  const panel = usePanelFocus(onClose);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dismiss = useMotionDismiss(panelRef, onClose);
+  const panel = usePanelFocus(dismiss, panelRef);
 
   const save = async (next: Date | null) => {
     if (next && next.getTime() < Date.now() - 60000) { showToast(t('remind.inPast')); return; }
@@ -63,14 +66,14 @@ function ReminderSheet({ target, onClose }: { target: RemindTarget; onClose: () 
     if (r === 'ok') {
       await refreshLater();
       showToast(next ? t('remind.setToast', { when: when(next) }) : t('remind.offToast'));
-      onClose();
+      dismiss();
     } else showToast(t(r === 'not_ready' ? 'remind.notReady' : 'generic.loadError'));
   };
 
   const pushOff = typeof Notification !== 'undefined' && Notification.permission !== 'granted';
 
   return (
-    <div className="modalbg rm23bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modalbg rm23bg" onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
       <div className="modal tile rm23" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rmtitle">
         <div className="rmh">
           <CoverArt url={target.cover ?? undefined} fallbackLetter={(target.artist || target.title)[0] || '?'} className="cov" px={64} />
@@ -79,7 +82,7 @@ function ReminderSheet({ target, onClose }: { target: RemindTarget; onClose: () 
             <b id="rmtitle">{target.title}</b>
             {target.artist && <small className="muted">{target.artist}</small>}
           </span>
-          <button className="ib" onClick={onClose} aria-label={t('recap.close')}><CloseIcon /></button>
+          <button className="ib" onClick={dismiss} aria-label={t('recap.close')}><CloseIcon /></button>
         </div>
 
         <p className="rml">{t('remind.when')}</p>
@@ -114,7 +117,7 @@ function ReminderSheet({ target, onClose }: { target: RemindTarget; onClose: () 
 
         <div className="acts">
           <button className="btn" disabled={busy || !at} onClick={() => save(at)}>{t('remind.set')}</button>
-          <button className="btn ghost" disabled={busy} onClick={() => (target.remindAt ? save(null) : onClose())}>{t(target.remindAt ? 'remind.turnOff' : 'remind.skip')}</button>
+          <button className="btn ghost" disabled={busy} onClick={() => (target.remindAt ? save(null) : dismiss())}>{t(target.remindAt ? 'remind.turnOff' : 'remind.skip')}</button>
         </div>
       </div>
     </div>

@@ -12,6 +12,7 @@ const RateScreen = dynamic(loadRateScreen);
 // The welcome tour is shown once per account: its own chunk too.
 const OnboardingScreen = dynamic(() => import('./OnboardingScreen').then((m) => m.OnboardingScreen));
 import { markNav } from '@/lib/navQuiet';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { ScrollMemory } from '@/lib/scrollMemory';
 import { ScreenLoading } from './ui/Loading';
 import { useSharedFeed } from '@/lib/useSharedFeed';
@@ -112,6 +113,7 @@ export function AppShell() {
     : state.activeScreen === 'artist' ? `artist:${state.currentArtist?.id ?? ''}`
     : state.activeScreen === 'recap' ? `recap:${state.recapViewUserId}`
     : state.activeScreen;
+  const motionVariant = useMotionVariant(pageKey);
   return (
     <ScrollMemory pageKey={pageKey}><RedesignShell>
       {/* Onboarding is a page in the main column (vOnboarding), shown in
@@ -119,7 +121,7 @@ export function AppShell() {
       {state.justRegistered && <OnboardingScreen />}
       {!online && <div className="connection14" role="status"><i aria-hidden="true"/><span>{t('app.offlineLoaded')}</span></div>}
       {SCREENS.map(({ name, Component }) => (
-        <div key={name} className="shell59screen" hidden={renderedScreen !== name || state.justRegistered}>
+        <div key={name} className="shell59screen" data-motion-route={renderedScreen === name && !state.justRegistered ? motionVariant : undefined} data-motion-direction={state.navAction} hidden={renderedScreen !== name || state.justRegistered}>
           {/* Each screen waits for its code on its own: without a boundary a
               screen whose chunk hadn't arrived yet (opened, or mounted in the
               background) froze the whole app until it did. */}

@@ -12,7 +12,7 @@ export function RecoveryScreen({reason, retry, home = false, action = 'try again
   return <main className="rd recovery14 recovery15" data-recovery={reason}>
     <div className="recovery14-inner">
       <span aria-hidden="true" className="recovery14-mark"/>
-      <div role="status">
+      <div key={reason} role="status">
         <h1>{c.title}</h1>
         <p className="recovery14-description">{c.description}</p>
       </div>

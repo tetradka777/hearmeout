@@ -1,0 +1,101 @@
+/* HMO-24 · Motion follows intent. One system, no extra runtime library.
+   The page root changes opacity only: transforming it breaks fixed artwork,
+   sticky headers, scroll restoration and dock geometry. */
+:root {
+  --hmo24-ease: cubic-bezier(.22,.75,.22,1);
+  --hmo24-release: cubic-bezier(.16,1,.3,1);
+  --hmo24-press: 90ms;
+  --hmo24-settle: 180ms;
+  --hmo24-page: 280ms;
+  --hmo24-open: 290ms;
+  --hmo24-close: 180ms;
+}
+@keyframes hmo24-page-a { from { opacity:.38 } to { opacity:1 } }
+@keyframes hmo24-page-b { from { opacity:.38 } to { opacity:1 } }
+@keyframes hmo24-content { from { opacity:.6; translate:0 10px } to { opacity:1; translate:0 0 } }
+@keyframes hmo24-header-a { from { translate:var(--hmo24-x,12px) 10px; opacity:.78 } to { translate:0 0; opacity:1 } }
+@keyframes hmo24-header-b { from { translate:var(--hmo24-x,12px) 10px; opacity:.78 } to { translate:0 0; opacity:1 } }
+@keyframes hmo24-panel-a { from { opacity:.62 } to { opacity:1 } }
+@keyframes hmo24-panel-b { from { opacity:.62 } to { opacity:1 } }
+@keyframes hmo24-modal-in { from { opacity:0; translate:0 20px; scale:.97 } to { opacity:1; translate:0 0; scale:1 } }
+@keyframes hmo24-modal-out { from { opacity:1; translate:0 0; scale:1 } to { opacity:0; translate:0 16px; scale:.98 } }
+@keyframes hmo24-modal-in-sheet { from { translate:0 calc(100% + 24px); opacity:1 } to { translate:0 0; opacity:1 } }
+@keyframes hmo24-modal-out-sheet { from { translate:0 0; opacity:1 } to { translate:0 calc(100% + 24px); opacity:1 } }
+@keyframes hmo24-back-in { from { opacity:0 } to { opacity:1 } }
+@keyframes hmo24-back-out { from { opacity:1 } to { opacity:0 } }
+@keyframes hmo24-pop-in { from { opacity:0; translate:0 6px; scale:.95 } to { opacity:1; translate:0 0; scale:1 } }
+@keyframes hmo24-mark-in { 0% { scale:.78; opacity:.65 } 64% { scale:1.08; opacity:1 } 100% { scale:1; opacity:1 } }
+@keyframes hmo24-dock-in { from { opacity:0; translate:0 13px } to { opacity:1; translate:0 0 } }
+
+@media (prefers-reduced-motion:no-preference) {
+  /* All actual click targets, including public/legal/auth pages. Style only
+     actionable elements; form inputs, ranges and surrounding layout stay native.
+     Individual scale composes with intentional icon rotations/translations. */
+  html:not([data-motion=off]) body :is(button, a[href], summary, [role=button], [role=tab], [role=menuitem], input[type=button], input[type=submit], input[type=reset]):not(:disabled):not([aria-disabled=true]) {
+    scale:none;
+    transition-property:scale, transform, opacity, background-color, color, border-color, outline-color, box-shadow!important;
+    transition-duration:var(--hmo24-settle);
+    transition-timing-function:var(--hmo24-release);
+  }
+  html:not([data-motion=off]) body :is(button, [role=button], [role=tab], [role=menuitem], input[type=button],input[type=submit],input[type=reset]):not(:disabled):not([aria-disabled=true]):active {
+    scale:.955;
+    opacity:.86;
+    transition-duration:var(--hmo24-press);
+    transition-timing-function:ease-out;
+  }
+  html:not([data-motion=off]) body :is(button.tile,button.cov,[role=button].tile):not(:disabled):not([aria-disabled=true]):active { scale:.979 }
+  html:not([data-motion=off]) body :is(a[href],summary):not([aria-disabled=true]):active { opacity:.73 }
+  html:not([data-motion=off]) body :is(a[href],summary):not([aria-disabled=true]):focus-visible { transition-duration:90ms }
+
+  /* Route token toggles on every pageKey change, including the same screen
+     component showing another album or artist. No timer or navigation delay. */
+  html:not([data-motion=off]) .rd .shell59screen[data-motion-route=a]:not([hidden]) { animation:hmo24-page-a var(--hmo24-page) var(--hmo24-ease) }
+  html:not([data-motion=off]) .rd .shell59screen[data-motion-route=b]:not([hidden]) { animation:hmo24-page-b var(--hmo24-page) var(--hmo24-ease) }
+  .rd .shell59screen[data-motion-direction=pop] { --hmo24-x:-12px }
+  html:not([data-motion=off]) .rd .shell59screen[data-motion-route=a]:not([hidden]) :is(h1:not(.sr,.album15-identity h1,.bio70 h1),.album15-cover,.album15-identity,.bio70,.home48highlights,.heading68) { animation:hmo24-header-a var(--hmo24-page) var(--hmo24-ease) }
+  html:not([data-motion=off]) .rd .shell59screen[data-motion-route=b]:not([hidden]) :is(h1:not(.sr,.album15-identity h1,.bio70 h1),.album15-cover,.album15-identity,.bio70,.home48highlights,.heading68) { animation:hmo24-header-b var(--hmo24-page) var(--hmo24-ease) }
+  html:not([data-motion=off]) .rd [data-motion-panel=a] { animation:hmo24-panel-a 245ms var(--hmo24-ease) }
+  html:not([data-motion=off]) .rd [data-motion-panel=b] { animation:hmo24-panel-b 245ms var(--hmo24-ease) }
+  html:not([data-motion=off]) .rd .home53panel:not([hidden]),
+  html:not([data-motion=off]) .rd .results69>section { animation:hmo24-panel-a 235ms var(--hmo24-ease) }
+  html:not([data-motion=off]) main:not(.rd main) { animation:hmo24-page-a var(--hmo24-page) var(--hmo24-ease) }
+
+  /* Native dialogs, portaled sheets and auth dialogs, even if they have no
+     bespoke animation. Only the panel moves, never the surrounding page. */
+  html:not([data-motion=off]) body .rd .modalbg,
+  html:not([data-motion=off]) body .rd .modalbg:has([data-sheet92]) { animation:hmo24-back-in 210ms ease-out }
+  html:not([data-motion=off]) body .rd .modalbg > [role=dialog],
+  html:not([data-motion=off]) body .rd .modalbg .modal:has(>[data-sheet92]),
+  html:not([data-motion=off]) body dialog[open] { animation:hmo24-modal-in var(--hmo24-open) var(--hmo24-release); transform-origin:center bottom }
+  html:not([data-motion=off]) body dialog[open]::backdrop { animation:hmo24-back-in 210ms ease-out }
+  html:not([data-motion=off]) body .rd .modalbg > [data-motion-closing],
+  html:not([data-motion=off]) body dialog[open][data-motion-closing] { animation:hmo24-modal-out var(--hmo24-close) cubic-bezier(.4,0,1,1) both }
+  html:not([data-motion=off]) body .rd .modalbg:has(>[data-motion-closing]),
+  html:not([data-motion=off]) body dialog[open][data-motion-closing]::backdrop { animation:hmo24-back-out var(--hmo24-close) ease-in both }
+  html:not([data-motion=off]) body [data-motion-closing] { pointer-events:none }
+
+  html:not([data-motion=off]) .recovery15 .recovery14-inner > [role=status] { animation:hmo24-content 270ms var(--hmo24-ease) }
+  /* Inline disclosure, reactions/popovers and transient status. */
+  html:not([data-motion=off]) .rd :is(.pk14,[role=menu],[role=listbox],.amenu) { animation:hmo24-pop-in 200ms var(--hmo24-release); transform-origin:center bottom }
+  html:not([data-motion=off]) .rd :is(.pk14,[role=menu],[role=listbox],.amenu)[data-motion-closing] { animation:hmo24-modal-out var(--hmo24-close) ease-in both }
+  html:not([data-motion=off]) .rd details[open] > :not(summary) { animation:hmo24-content 240ms var(--hmo24-ease) }
+  html:not([data-motion=off]) .rd button:is([aria-pressed=true],[aria-selected=true],[aria-current=page]) > :is(svg,i.ic,.avt) { animation:hmo24-mark-in 245ms var(--hmo24-release) }
+  html:not([data-motion=off]) .rd .toast { transition:opacity 180ms ease,translate 180ms var(--hmo24-ease); translate:0 8px }
+  html:not([data-motion=off]) .rd .toast.show { animation:none; translate:0 0 }
+  html:not([data-motion=off]) .rd .dock24 { animation:hmo24-dock-in 245ms var(--hmo24-release) }
+  html:not([data-motion=off]) .rd .sw > i { transition:transform 245ms var(--hmo24-release),background-color 180ms ease }
+}
+@media (max-width:899px) and (prefers-reduced-motion:no-preference) {
+  /* On touch screens sheet travel is clear and follows the bottom edge. */
+  html:not([data-motion=off]) body .rd :is(.modalbg > [role=dialog],dialog[open]) { transform-origin:center bottom }
+  /* A sheet is a solid surface, not ghosted text over the old page. Travel
+     from the bottom edge; keep the backdrop separate. Centered dialogs retain
+     the compact scale/fade transition instead. */
+  html:not([data-motion=off]) body .rd :is(dialog.create65[open],.modalbg.rm23bg > [role=dialog]) { animation:hmo24-modal-in-sheet 290ms var(--hmo24-release) }
+  html:not([data-motion=off]) body .rd :is(dialog.create65[open][data-motion-closing],.modalbg.rm23bg > [data-motion-closing]) { animation:hmo24-modal-out-sheet var(--hmo24-close) cubic-bezier(.4,0,.7,1) both }
+}
+@media (prefers-reduced-motion:reduce) {
+  html body :is(.shell59screen,.home53panel,.modalbg,dialog,[role=dialog],[role=menu],.amenu,.toast,.dock24,[data-motion-panel],main) { animation:none!important; transition:none!important }
+  html body :is(button,a[href],summary,[role=button],[role=tab],[role=menuitem]) { animation:none!important; transition:none!important }
+}
+html[data-motion=off] body :is(.shell59screen,.home53panel,.modalbg,dialog,[role=dialog],[role=menu],.amenu,.toast,.dock24,[data-motion-panel],main) { animation:none!important; transition:none!important }

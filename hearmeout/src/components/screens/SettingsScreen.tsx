@@ -5,6 +5,7 @@ import { useTabRail } from '@/lib/useTabRail';
 import { useEffect, useId, useState } from 'react';
 import { setAutoplay, useAutoplay } from '@/lib/audioPreferences';
 import { useApp } from '@/lib/AppContext';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import type { Device } from '@/lib/types';
 import { regionDisplayName, toLocale, LANGUAGES, LANGUAGE_LABEL, type Language, type TranslationKey } from '@/lib/i18n';
 import type { Design } from '@/lib/palettes';
@@ -273,6 +274,7 @@ export function SettingsScreen(_props: { device: Device }) {
   const panelId = useId();
   const { t, me, state } = useApp();
   const [section, setSection] = useState<Section>(() => recentEvent<Section>(SETTINGS_SECTION_EVENT) ?? 'appearance');
+  const motionVariant = useMotionVariant(section);
   const rail = useTabRail<HTMLDivElement>(section, state.activeScreen === 'settings');
   // Home's "import your history" lands on Connections.
   useEffect(() => {
@@ -316,7 +318,7 @@ export function SettingsScreen(_props: { device: Device }) {
           </div>
           {step(1)}
         </div>
-        <div id={panelId} className={section === 'appearance' ? undefined : 'functional81'} role="tabpanel" aria-labelledby={`${panelId}-${section}`}>
+        <div id={panelId} className={section === 'appearance' ? undefined : 'functional81'} role="tabpanel" data-motion-panel={motionVariant} aria-labelledby={`${panelId}-${section}`}>
           {section === 'appearance' && <AppearanceTab />}
           {section === 'language' && <LanguageTab />}
           {section === 'account' && <AccountTab />}

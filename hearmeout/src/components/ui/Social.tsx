@@ -4,6 +4,7 @@ import { Initial } from './Initial';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePanelFocus } from '@/lib/usePanelFocus';
+import { useMotionDismiss } from '@/lib/useMotionDismiss';
 import { useApp } from '@/lib/AppContext';
 import { formatRelative, userAvatarStyle } from '@/lib/format';
 import { REACTIONS, type ReactionKind } from '@/lib/reactions';
@@ -27,16 +28,18 @@ export function SocialBar({ target, title }: { target: string | null; title?: st
   const [picker, setPicker] = useState(false);
   const [comments, setComments] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
+  const popup = useRef<HTMLSpanElement>(null);
+  const closePicker = useMotionDismiss(popup,()=>setPicker(false));
   useEffect(() => {
     if (!picker) return;
-    const close = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setPicker(false); };
+    const close = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) closePicker(); };
     window.addEventListener('mousedown', close);
     return () => window.removeEventListener('mousedown', close);
-  }, [picker]);
+  }, [picker, closePicker]);
   if (!target || s === null) return null;
   const counts = s?.reactions ?? {};
   const mine = s?.mine ?? [];
-  const react = (k: ReactionKind) => { setPicker(false); toggleReaction(target, k); };
+  const react = (k: ReactionKind) => { if(picker) closePicker(); toggleReaction(target, k); };
   return (
     <span className="sb14" onClick={(e) => e.stopPropagation()} ref={wrap}>
       <button className="sbb" onClick={() => setComments(true)} aria-label={t('social.comments')}>
@@ -48,11 +51,11 @@ export function SocialBar({ target, title }: { target: string | null; title?: st
         </button>
       ))}
       <span className="rpk">
-        <button className="sbb" onClick={() => setPicker((v) => !v)} aria-expanded={picker} aria-label={t('social.react')}>
+        <button className="sbb" onClick={() => picker ? closePicker() : setPicker(true)} aria-expanded={picker} aria-label={t('social.react')}>
           <i className="ic ic-smile" aria-hidden="true" />
         </button>
         {picker && (
-          <span className="pk14" role="menu">
+          <span className="pk14" role="menu" ref={popup}>
             {REACTIONS.map((k) => (
               <button key={k} role="menuitem" className={mine.includes(k) ? 'on' : ''} onClick={() => react(k)} aria-label={t(LABEL[k])} title={t(LABEL[k])}>
                 <i className={`ic ic-${ICON[k]}`} aria-hidden="true" />
@@ -70,7 +73,9 @@ export function SocialBar({ target, title }: { target: string | null; title?: st
 // screens animate a transform, which would trap position:fixed.
 function CommentsModal({ target, title, onClose }: { target: string; title?: string; onClose: () => void }) {
   const { t, language, me, viewFriend, showToast } = useApp();
-  const panel = usePanelFocus(onClose);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dismiss = useMotionDismiss(panelRef, onClose);
+  const panel = usePanelFocus(dismiss, panelRef);
   const [list, setList] = useState<SocialComment[] | null>(null);
   const [issue, setIssue] = useState<'restricted' | 'failed' | 'unavailable' | null>(null);
   const [revision, setRevision] = useState(0);
@@ -134,11 +139,11 @@ function CommentsModal({ target, title, onClose }: { target: string; title?: str
   };
 
   return createPortal(
-    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
       <div className="modal tile cm14" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="cmtitle">
         <div className="hd">
           <div><h2 id="cmtitle" style={{ margin: 0 }}>{t('social.comments')}</h2>{title && <small className="muted">{title}</small>}</div>
-          <button className="ib" onClick={onClose} aria-label={t('recap.close')}><CloseIcon /></button>
+          <button className="ib" onClick={dismiss} aria-label={t('recap.close')}><CloseIcon /></button>
         </div>
         <div className="ls">
           {issue === 'failed' ? <div role="status"><p>{t('generic.loadError')}</p><button className="btn ghost" onClick={reload}>{t('crash.retry')}</button></div>

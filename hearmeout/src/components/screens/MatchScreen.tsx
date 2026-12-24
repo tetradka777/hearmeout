@@ -7,6 +7,7 @@ import { Initial } from '../ui/Initial';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import type { ApiUser, Device, DiscoverMatchPerson, PublicProfile, StatsData } from '@/lib/types';
 import { userAvatarStyle } from '@/lib/format';
 import { computeMatch } from '@/lib/matchScore';
@@ -99,6 +100,7 @@ export function MatchScreen(_props: { device: Device }) {
   }, [me, info]);
 
   const activeId = (selectedId && ranked.some((f) => f.id === selectedId)) ? selectedId : (ranked[0]?.id ?? null);
+  const motionVariant = useMotionVariant(activeId ?? '');
   const active = activeId ? ranked.find((f) => f.id === activeId) ?? null : null;
   const activeInfo = activeId ? info[activeId] ?? null : null;
   // Only the selected comparison needs six months of detailed listening.
@@ -215,7 +217,7 @@ export function MatchScreen(_props: { device: Device }) {
         })}
       </div>
 
-      <div role="tabpanel" id={comparisonId} aria-labelledby={`${comparisonId}-${activeId}`} className="tile t-material58 match25 match41">
+      <div role="tabpanel" data-motion-panel={motionVariant} id={comparisonId} aria-labelledby={`${comparisonId}-${activeId}`} className="tile t-material58 match25 match41">
         <div className="match25head">
           <div className="duo" aria-hidden="true">{[me, active].map(u => u && <span key={u.id} className="avt" style={{ ...userAvatarStyle(u), backgroundSize: 'cover' }}>{!u.avatarUrl && <Initial name={u.name} />}</span>)}</div>
           <div>

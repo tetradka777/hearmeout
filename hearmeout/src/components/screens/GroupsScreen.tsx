@@ -177,7 +177,7 @@ export function GroupsScreen(_props: { device: Device }) {
         {groups && <LatestInGroups groups={groups} />}
       </div>
 
-      {creating && <GroupDialog titleId="gmt" close={() => setCreating(false)}>
+      {creating && <GroupDialog titleId="gmt" close={() => setCreating(false)}>{dismiss => (
           <form className="tile create68"
             onSubmit={(e) => { e.preventDefault(); createGroup(); }}
           >
@@ -210,10 +210,10 @@ export function GroupsScreen(_props: { device: Device }) {
             {createErr && <p className="ferr" role="alert">{createErr}</p>}
             <div className="acts">
               <button aria-busy={submitting} type="submit" className="btn lg" disabled={submitting}>{t('groups.createGroup')}</button>
-              <button type="button" className="btn ghost lg" onClick={() => setCreating(false)}>{t('groups.cancel')}</button>
+              <button type="button" className="btn ghost lg" onClick={dismiss}>{t('groups.cancel')}</button>
             </div>
           </form>
-      </GroupDialog>}
+      )}</GroupDialog>}
     </>
   );
 }

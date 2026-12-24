@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { useMotionDismiss } from '@/lib/useMotionDismiss';
 import { ownerVersion } from '@/lib/cachedJson';
 import { rankShelfAlbums } from '@/lib/albumShelfSearch';
 import { searchLibrary, type LibraryReleaseGroup } from '@/lib/musicbrainz';
@@ -27,6 +28,7 @@ function ShelfIcon() {
 function ShelfEditor({ initial, close }: { initial: EditorState; close: () => void }) {
   const { t, albums, liveAlbums, spotifyCovers, showToast, showScreen, me } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
+  const dismiss = useMotionDismiss(dialog, close);
   const titleId = useId();
   const [selected, setSelected] = useState(initial.choice);
   const [existing, setExisting] = useState(initial.item ?? null);
@@ -91,16 +93,16 @@ function ShelfEditor({ initial, close }: { initial: EditorState; close: () => vo
       if (!live()) return;
       announceChange();
       showToast(t(removing ? 'shelf.removed' : 'shelf.added'));
-      close();
+      dismiss();
     } catch { if (live()) setError(true); }
     finally { if (live()) setBusy(false); }
   }
   const heading = selected ? (existing ? 'shelf.edit' : 'shelf.add') : 'shelf.search';
   return <dialog className={styles.dialog} ref={dialog} aria-labelledby={titleId}
-    onCancel={e => { e.preventDefault(); if (!busy) close(); }}
-    onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
+    onCancel={e => { e.preventDefault(); if (!busy) dismiss(); }}
+    onClick={e => { if (e.target === e.currentTarget && !busy) dismiss(); }}>
     <div className={styles.dialogInner}>
-      <div className={styles.dialogHead}><h2 id={titleId}>{t(heading)}</h2><button className={styles.close} type="button" disabled={busy} onClick={close} aria-label={t('shelf.cancel')}>×</button></div>
+      <div className={styles.dialogHead}><h2 id={titleId}>{t(heading)}</h2><button className={styles.close} type="button" disabled={busy} onClick={dismiss} aria-label={t('shelf.cancel')}>×</button></div>
       {selected ? <form onSubmit={save} className={styles.form}>
         <div className={styles.selected}><CoverArt url={selected.cover} fallbackLetter={selected.title[0] || '?'} className={styles.selectedCover} px={92} /><div><b>{selected.title}</b>{selected.artist && <small>{selected.artist}</small>}</div></div>
         <fieldset className={styles.formats} disabled={busy}><legend>{t('shelf.chooseFormat')}</legend>{formats.map(f => <label key={f} className={format === f ? styles.selectedFormat : ''}>

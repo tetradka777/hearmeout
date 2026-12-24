@@ -7,8 +7,8 @@ import './global-error17.css';
 
 export default function GlobalError({ retry, reset }: { error: unknown; retry?: () => void; reset?: () => void }) {
   return (
-    <html lang="en" className="global-error17">
-      <head><title>HearMeOut is unavailable</title><meta name="robots" content="noindex, nofollow" /></head>
+    <html lang="en" className="global-error17" suppressHydrationWarning>
+      <head><title>HearMeOut is unavailable</title><meta name="robots" content="noindex, nofollow" /><script dangerouslySetInnerHTML={{__html:"try{var a=JSON.parse(localStorage.getItem('hmo-appearance')||'null');if(a&&a.motionEnabled===false)document.documentElement.dataset.motion='off'}catch(e){}"}} /></head>
       <body>
         <main>
           <img src="/hmo-loop.png" alt="" width={76} height={76} />

@@ -54,11 +54,11 @@ export function GroupCoverModal({ groupId, name, current, fallback, albumIds, on
   const seen = new Set<string>();
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
   return (
-    <GroupDialog titleId="gcmt" close={onClose}>
+    <GroupDialog titleId="gcmt" close={onClose}>{dismiss => (
       <div className="tile gcm22">
         <div className="hd">
           <h2 id="gcmt">{t('groups.coverTitle')}</h2>
-          <button className="ib" onClick={onClose} aria-label={t('recap.close')}><CloseIcon /></button>
+          <button className="ib" onClick={dismiss} aria-label={t('recap.close')}><CloseIcon /></button>
         </div>
         <div className={`pv ${preview ? 'bh15' : 't-ink glow'}`} style={blurStyle(preview)}>
           <b>{name}</b>
@@ -85,6 +85,6 @@ export function GroupCoverModal({ groupId, name, current, fallback, albumIds, on
         </div>
         <button className="btn" disabled={busy || picked === current} onClick={save}>{t('groups.coverSave')}</button>
       </div>
-    </GroupDialog>
+    )}</GroupDialog>
   );
 }

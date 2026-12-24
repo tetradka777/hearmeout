@@ -10,6 +10,7 @@ import Link from 'next/link';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
+import { useMotionDismiss } from '@/lib/useMotionDismiss';
 import type { TranslationKey } from '@/lib/i18n';
 import { DEMO_PROFILES } from '@/lib/demoAccounts';
 import { PENDING_INVITE_KEY, PENDING_INVITE_NAME_KEY } from '@/lib/pendingInvite';
@@ -96,6 +97,7 @@ export function RegisterModal() {
   const [submitting, setSubmitting] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const paused = mode === 'register' && !approved();
+  const authDialog = useRef<HTMLFormElement>(null);
   const closeDialog = useCallback(() => {
     if (submitting) return;
     setAuthOpen(null);
@@ -103,6 +105,8 @@ export function RegisterModal() {
     setChoices(emptyChoices);
     setRemember(false);
   }, [submitting]);
+  const dismiss = useMotionDismiss(authDialog,closeDialog);
+  const closeAnimated = useCallback(() => { if (!submitting) dismiss(); }, [submitting,dismiss]);
 
   useEffect(() => {
     if (!authOpen && trigger.current) {
@@ -142,7 +146,7 @@ export function RegisterModal() {
     if (!authOpen) return;
     const dialog = document.querySelector<HTMLFormElement>('form[role="dialog"]');
     function key(e:KeyboardEvent){
-      if(e.key==='Escape'){closeDialog();return}
+      if(e.key==='Escape'){e.preventDefault();closeAnimated();return}
       if(e.key!=='Tab'||!dialog) return;
       const items=dialog.querySelectorAll<HTMLElement>('input,button:not(:disabled),a[href]');
       const first=items[0],last=items[items.length-1];
@@ -151,7 +155,7 @@ export function RegisterModal() {
     }
     document.addEventListener('keydown',key);
     return () => document.removeEventListener('keydown', key);
-  },[authOpen, closeDialog]);
+  },[authOpen, closeAnimated]);
 
   function mapError(err: unknown, fallback: TranslationKey): string {
     const code = err instanceof Error ? err.message : '';
@@ -206,10 +210,10 @@ export function RegisterModal() {
       <div inert={!!authOpen}><LandingBackground onAuth={(m, button) => { trigger.current = button; setAuthOpen(m); clearErrors(); }} /></div>
       {authOpen && (
         <div className="modalbg">
-          <form onSubmit={handleSubmit} className="modal tile t-paper" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
+          <form ref={authDialog} onSubmit={handleSubmit} className="modal tile t-paper" role="dialog" aria-modal="true" aria-labelledby="mt" noValidate>
             <div className="auth15heading">
               <h2 id="mt">{paused ? t('register.pausedTitle') : mode === 'register' ? t('register.titleSignup') : t('login.title')}</h2>
-              <button type="button" aria-label="close" disabled={submitting} onClick={closeDialog}><CloseIcon /></button>
+              <button type="button" aria-label="close" disabled={submitting} onClick={closeAnimated}><CloseIcon /></button>
             </div>
             {paused ? <section className={landingStyles.pausedPanel}>
               <p>{t('register.pausedBody')}</p>

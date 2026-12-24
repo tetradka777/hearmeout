@@ -5,6 +5,7 @@ import { loadLanguage, pickLanguage } from "@/lib/i18n";
 import { siteMetadata } from "@/lib/siteMeta";
 import { SHELL_DARK } from "@/lib/shellTheme";
 import { ErrorReporter } from "@/components/ErrorReporter";
+import { MotionPress } from "@/components/MotionPress";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "@/styles/fonts.css";
 import "@/styles/tokens.css";
@@ -21,6 +22,7 @@ import "@/styles/album15.css";
 import "@/styles/visual16.css";
 import "@/styles/feedback16.css";
 import "@/styles/qa19.css";
+import "@/styles/motion24.css";
 
 // Shared metadata stays static; the canonical and homepage schema live on /.
 export const metadata: Metadata = siteMetadata("en");
@@ -84,6 +86,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <ErrorReporter />
+        <MotionPress />
         <ServiceWorkerRegister />
         {children}
       </body>

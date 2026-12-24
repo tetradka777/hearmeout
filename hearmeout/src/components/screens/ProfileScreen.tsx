@@ -9,6 +9,7 @@ import { qualifyingRepeats } from '@/lib/repeatSelection';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePanelFocus } from '@/lib/usePanelFocus';
+import { useMotionDismiss } from '@/lib/useMotionDismiss';
 import { useImageColor } from '@/lib/imageColor';
 import { ProfileMast } from '../redesign/ProfileMast';
 import { activateHorizontalTab } from '../ui/horizontalTabs';
@@ -19,6 +20,7 @@ import { PreviewButton } from '../redesign/PreviewButton';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { PROFILE_TAB_EVENT, recentEvent, takeRecentEvent } from '@/lib/uiEvents';
 import { useApp } from '@/lib/AppContext';
+import { useMotionVariant } from '@/lib/useMotionVariant';
 import { invitePath } from '@/lib/pendingInvite';
 import type { Device, RatingRecord, RecapData, StatsData } from '@/lib/types';
 import { userAvatarStyle, formatJoinDate, formatRelative } from '@/lib/format';
@@ -196,7 +198,9 @@ function TasteTab({ list }: { list: RatingRecord[] }) {
 // remove (the order you tap is the order shown), save or go back to the
 // automatic pick.
 function Top4Picker({ list, initial, onClose }: { list: RatingRecord[]; initial: string[]; onClose: () => void }) {
-  const panel = usePanelFocus(onClose);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dismiss = useMotionDismiss(panelRef, onClose);
+  const panel = usePanelFocus(dismiss, panelRef);
   const { t, updatePinnedAlbums, showToast } = useApp();
   const albumOf = useAlbumOf();
   const [sel, setSel] = useState<string[]>(initial.slice(0, 4));
@@ -208,11 +212,11 @@ function Top4Picker({ list, initial, onClose }: { list: RatingRecord[]; initial:
     const ok = await updatePinnedAlbums(ids);
     setBusy(false);
     showToast(ok ? t('top4.saved') : t('top4.failed'));
-    if (ok) onClose();
+    if (ok) dismiss();
   };
   if (typeof document === 'undefined' || !document.querySelector('.rd')) return null;
   return createPortal(
-    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modalbg" onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
       <div className="modal tile t4p19" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="t4pt">
         <h2 id="t4pt" style={{ marginBottom: 4 }}>{t('top4.pickTitle')}</h2>
         <div className="grd">
@@ -422,6 +426,7 @@ export function ProfileScreen(_props: { device: Device }) {
   const { t, language, me, myRatings, showScreen, friendRequests, state, viewHistory } = useApp();
   const weekStats = useCachedJson<StatsData>(me ? `/api/stats?period=week&weekStart=${me.weekStart}&offset=0` : null).data;
   const [tab, setTab] = useState<ProfileTab>(() => { const event = recentEvent<ProfileTab>(PROFILE_TAB_EVENT); return event && TAB_ORDER.includes(event) ? event : 'overview'; });
+  const motionVariant = useMotionVariant(tab);
   const [viewingAvatar, setViewingAvatar] = useState(false);
   const closeAvatar = useCallback(() => setViewingAvatar(false), []);
   const tabsRef = useTabRail<HTMLDivElement>(tab, state.activeScreen === 'profile' && !!me);
@@ -501,7 +506,7 @@ export function ProfileScreen(_props: { device: Device }) {
           {k === "friends" && incomingRequests > 0 && <span className="badge" aria-label={t("friends.newRequestsAria", { count: incomingRequests })}>{incomingRequests}</span>}
         </button>)}
       </div>
-      <div id="panel70" role="tabpanel" aria-labelledby={`profile70-${tab}`} tabIndex={0} data-section={tab}>
+      <div id="panel70" role="tabpanel" aria-labelledby={`profile70-${tab}`} tabIndex={0} data-section={tab} data-motion-panel={motionVariant}>
       {tab === "overview" && <div className="profile51overview">
       <div className="profile51shelves"><ProfileTopArtists /><ProfileTopRated list={list} /><ProfileOnRepeat /></div>
       <div className="profile48links">
