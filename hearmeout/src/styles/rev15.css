@@ -5210,6 +5210,6 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .fg14.wait35 > i::before {content:"";display:block;aspect-ratio:1}
 .rd .list68.wait35 > i {align-self:stretch;aspect-ratio:auto;min-height:111px;border-radius:16px}
 
-/* Same portrait and caption geometry as the album shelf, one action per artist. */
-.rd .editorial37 .ab23 .tt>span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
-.rd .editorial37 .ab23 .im:focus-visible{outline-offset:-4px}
+/* Match the fan-club caption footprint, with room for a two-line artist name. */
+.rd .editorial37 .ac23 .at{min-height:68.5px;justify-content:center;padding-block:10px}
+.rd .editorial37 .ac23 .at b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
