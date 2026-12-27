@@ -281,7 +281,7 @@ export function DiscoverScreen(_props: { device: Device }) {
   };
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const showLive = active && searching && foldMusicQuery(q).length >= 2;
-  const resultMotion = useMotionVariant(`${filter}:${searching}:${showLive}:${peopleResult?.query===q && peopleResult.owner===searchOwner ? 'ready':'pending'}`);
+  const resultMotion = useMotionVariant(`${filter}:${searching}:${showLive}`);
   const rankName = useMemo(() => createMusicRanker(q), [q]);
 
   useEffect(() => {

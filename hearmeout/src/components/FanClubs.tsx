@@ -23,7 +23,7 @@ export function FanClubGrid() {
             <ArtistShelfCard key={f.name} name={f.name} id={f.id} photo={f.photo} sub={t('fandoms.members', { n: f.members })} onClick={() => f.id && openFanClub(f.id, f.name)} />
           ))}
         </div>
-      ) : <div className="tile t-soft2"><p className="muted" style={{ fontWeight: 600 }}>{t('fandoms.empty')}</p></div>}
+      ) : <p className="muted clubHint28">{t('fandoms.empty')}</p>}
     </section>
   );
 }

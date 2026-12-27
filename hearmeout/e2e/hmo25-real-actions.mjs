@@ -76,7 +76,7 @@ async function check(p){
  await back();await home();await p.waitForTimeout(400);await tabs.first().click();
  await p.waitForTimeout(400);
  await run('weekly recap card',()=>p.locator('button.recap25:visible').first().click(),()=>p.locator('.rd[data-view=recap] .rcp13').waitFor(),e=>e.cls.includes('rcp13')||e.cls.includes('rsh13')||e.text.includes('Synthetic Track'));
- await run('album from recap',()=>p.locator('.rd[data-view=recap] button.ln').first().click(),()=>p.locator('.album15-hero').waitFor());
+ await run('album from recap',()=>p.locator('.rd[data-view=recap] button.ln .cov').first().tap(),()=>p.locator('.album15-hero').waitFor());
  await run('rate full screen',()=>p.locator('.album15-rate').click(),()=>p.locator('.rating15body').waitFor(),e=>e.cls.includes('rating15body')||e.cls.includes('rating15page')&&e.text.includes('OK Computer'));
  const slider=p.locator('.rating15score [role=slider]');await slider.focus();const beforeScore=await slider.getAttribute('aria-valuenow');
  await p.keyboard.press('ArrowRight');assert.notEqual(await slider.getAttribute('aria-valuenow'),beforeScore,'actual slider updates via keyboard');
@@ -87,7 +87,7 @@ async function check(p){
  await run('back from rating',()=>p.locator('.rating15back').click(),()=>p.locator('.album15-hero').waitFor());
  await run('artist page from actual artist link',()=>p.locator('.album15-artist .arl').click(),()=>route('artist')); if(!(await p.evaluate(()=>hmoEvents.some(e=>e.cls.includes('arl')&&/press|activation/i.test(e.name)))))missing.push('artist custom link press');
  await p.locator('.artist51tabs').waitFor();const aTabs=p.locator('.artist51tabs button');const numArtist=await aTabs.count();
- for(let i=1;i<numArtist;i++)await run('artist tab '+i,()=>aTabs.nth(i).click(),()=>p.locator('.motion25-artist-panel').waitFor(),e=>e.cls.includes('motion25-artist-panel')||e.name.includes('content-ready'));
+ for(let i=0;i<numArtist;i++)await run('artist tab '+i,()=>aTabs.nth(i).click(),()=>p.locator('.motion25-artist-panel').waitFor(),e=>e.cls.includes('motion25-artist-panel')||e.name.includes('content-ready'));
  await back();await back();await back();await home();
  await run('notifications via bell',()=>p.locator('.tb15 button:visible').first().click(),()=>route('notifications'));await back();await home();
  await run('profile via dock',()=>p.locator('.tabbar button').nth(3).click(),()=>route('profile'));

@@ -1,6 +1,6 @@
 'use client';
 import { useScopedState } from '@/lib/useScopedState';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useSheet } from '@/lib/useSheet';
 import { usePanelFocus } from '@/lib/usePanelFocus';
@@ -49,7 +49,7 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
   const { t, me, publishRating, openAlbum, spotifyCovers, ratingsStatus, retryRatings } = useApp();
   const { queue: serverQueue, loading: queueLoading, failed: queueFailed, reload: reloadQueue } = useRateQueueState();
   const [removed, setRemoved] = useScopedState<string[]>(me?.id, []);
-  const [selected, setSelected] = useScopedState<string | null>(me?.id, null);
+  const [selection, setSelection] = useScopedState<{ id: string | null; order: string[] } | null>(me?.id, null);
   const [visibleCount, setVisibleCount] = useScopedState(me?.id, PAGE);
   const [done, setDone] = useScopedState(me?.id, 0);
   const [failedId, setFailedId] = useState<string | null>(null);
@@ -57,9 +57,10 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
   const pending = useRef(false);
   const queue = useMemo(() => serverQueue.filter(q => !removed.includes(q.albumId)), [serverQueue, removed]);
   const ids = useMemo(() => queue.map(q => q.albumId), [queue]);
-  const previous = useRef<string[]>([]);
-  const activeId = queueFocus(ids, selected, previous.current);
-  useEffect(() => { previous.current = ids; }, [ids]);
+  // Remember the order the user actually chose from, including across
+  // a background refresh or a concurrent save from another tab.
+  const activeId = queueFocus(ids, selection?.id ?? null, selection?.order ?? []);
+  const setSelected = (id: string | null) => setSelection({ id, order: ids });
   const current = queue.find(q => q.albumId === activeId);
   const [draft, setDraft] = useScopedState(activeId, 0);
   const shown = queue.slice(0, Math.max(visibleCount, activeId ? ids.indexOf(activeId) + 1 : 0));
@@ -122,7 +123,7 @@ export function RateQueueModal({ onClose }: { onClose: () => void }) {
           <div className="rq27empty" role="status"><i className="ic ic-check" aria-hidden="true"/><h3>{done || removed.length ? t('queue.allDone', {n: done}) : t('queue.empty')}</h3><button className="btn" onClick={dismiss}>{t('queue.close')}</button></div>
         ) : (
           <>
-            <div className="rq27progress" aria-hidden="true"><i style={{width: `${100*done/Math.max(1,queue.length+done)}%`}}/></div>
+            <div className="rq27progress" aria-hidden="true"><i style={{transform: `scaleX(${done/Math.max(1,queue.length+done)})`}}/></div>
             <div className="rq27list">
               {shown.map(q => {
                 const a = byId.get(q.albumId);

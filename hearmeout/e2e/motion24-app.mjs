@@ -17,6 +17,10 @@ async function setup(page,{guest=false,reduced=false,off=false}={}){
  await page.route('**/api/**',r=>{
    const p=new URL(r.request().url()).pathname;
    if(p==='/api/me')return r.fulfill(guest?{status:401,json:{error:'not_registered'}}:{json:{...me,motionEnabled:!off}});
+   if(p==='/api/groups')return r.fulfill({json:['Evenings','After hours'].map((name,i)=>({name,id:'team'+i,memberCount:1,members:[me],recent:[]}))});
+   if(p==='/api/charts/albums')return r.fulfill({json:['First','Second','Third'].map(title=>({title,artist:'Sample',cover:'/icons/icon-192.png'}))});
+   if(p==='/api/charts/more')return r.fulfill({json:{albums:[],next:null}});
+   if(p==='/api/fanclubs')return r.fulfill({json:{mine:[],suggested:[],next:null}});
    if(p==='/api/feed')return r.fulfill({json:{hero:null,events:[],recentAlbumIds:[],disagreements:[],trending:[],friendRepeats:[]}});
    if(p==='/api/friends/requests')return r.fulfill({json:{incoming:[],outgoing:[]}});
    if(p==='/api/notifications')return r.fulfill({json:{items:[],unread:0}});
@@ -25,7 +29,7 @@ async function setup(page,{guest=false,reduced=false,off=false}={}){
    if(p==='/api/spotify/covers')return r.fulfill({json:{}});
    if(p==='/api/concerts')return r.fulfill({json:{configured:true,items:[]}});
    if(p==='/api/profile-soundtrack')return r.fulfill({json:{track:null}});
-   if(p==='/api/ratings/mine'||p==='/api/albums/summary'||p==='/api/groups'||p==='/api/rate-queue'||p==='/api/recommendations')return r.fulfill({json:[]});
+   if(p==='/api/ratings/mine'||p==='/api/albums/summary'||p==='/api/rate-queue'||p==='/api/recommendations')return r.fulfill({json:[]});
    return r.fulfill({status:404,json:{}});
  });
  await page.addInitScript(()=>{globalThis.motionEvents=[];document.addEventListener('animationstart',e=>{globalThis.motionEvents.push({name:e.animationName,cls:e.target.className,at:performance.now()})},true);});
@@ -51,6 +55,18 @@ const check=async (page)=>{
     assert.match(await currentName(page),/hmo24-page-[ab]/,name+' route transition');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+' horizontal overflow');
     await page.waitForTimeout(330);
+    if(name==='groups'||name==='discover'){
+      const selector=name==='groups'?'.group68':'.discovery69 .ab23';
+      const card=visibleScreen(page).locator(selector).first();
+      await card.waitFor({timeout:8000});
+      assert.equal(await card.evaluate(e=>getComputedStyle(e).animationName),'hmo28-card',name+' card entrance');
+      await page.waitForFunction(cls=>globalThis.motionEvents.some(e=>e.name==='hmo28-card'&&e.cls.includes(cls)),name==='groups'?'group68':'ab23',{timeout:3000});
+      await page.waitForTimeout(360);
+      assert.equal(await card.evaluate(e=>getComputedStyle(e).opacity),'1');
+    }
+    if(process.env.HMO_CAPTURE){
+      await page.screenshot({path:process.env.HMO_CAPTURE+'/'+page.context().browser().browserType().name()+'-'+page.viewportSize().width+'-'+name+'.png'});
+    }
     const controls=await page.locator('.rd button:not(:disabled):visible').evaluateAll(nodes=>nodes.map(e=>({label:e.getAttribute('aria-label')||e.textContent?.trim().slice(0,30),properties:getComputedStyle(e).transitionProperty})));
     assert.equal(controls.filter(b=>!b.properties.includes('scale')).length,0,name+' missing animated controls');
   }
@@ -127,6 +143,9 @@ const check=async (page)=>{
     const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
     const page=await c.newPage();await setup(page,flags);await nav(page,'discover');
     assert.equal(await currentName(page),'none','reduced motion disables screen motion');
+    const card=visibleScreen(page).locator('.discovery69 .ab23').first();
+    await card.waitFor();
+    assert.equal(await card.evaluate(e=>getComputedStyle(e).animationName),'none','no card animation when disabled');
     await nav(page,'catalog');await page.locator('.add65:visible').first().click();const modal=page.locator('dialog.create65[open]');await modal.waitFor();await page.keyboard.press('Escape');await modal.waitFor({state:'hidden'});
     console.log('real app accessibility',flags);await c.close();
    }

@@ -16,7 +16,7 @@
 .rd .rq27head h2{margin:0;font:800 clamp(22px,6vw,29px)/1.1 var(--font-display);letter-spacing:-.03em}
 .rd .rq27head p{font-size:13px;font-weight:600;color:#aaa;margin:5px 0 0}
 .rd .rq27head .ib{width:44px;height:44px;min-width:44px;border-radius:50%;background:#272727;color:white}
-.rd .rq27progress{height:3px;background:#272727;flex:none}.rd .rq27progress i{height:100%;background:#e34c50;display:block;transition:width 240ms ease}
+.rd .rq27progress{height:3px;background:#272727;flex:none}.rd .rq27progress i{height:100%;background:#e34c50;display:block;transform-origin:left center;transition:transform 240ms ease}
 .rd .rq27list{display:flex;flex:1;flex-direction:column;gap:9px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 20px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin}
 .rd .rq27item{flex:0 0 auto;border-radius:17px;overflow:hidden;background:#1b1b1b;border:1px solid #ffffff0b}
 .rd .rq27item.is-selected{background:#242424;border-color:#ffffff20}
@@ -76,6 +76,7 @@
 .rd .sk27detail{display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 0}.rd .sk27detail-cover{width:min(60vw,320px);aspect-ratio:1;border-radius:24px}.rd .sk27detail>.sk27lines{align-items:center;max-width:320px}.rd .sk27detail>.sk27lines i{height:30px}.rd .sk27detail>.sk27lines i+i{height:18px}.rd .sk27detail-actions{height:52px;width:min(100%,480px);border-radius:999px}.rd .sk27detail-section{display:grid;gap:14px;width:100%;max-width:680px}.rd .sk27row{display:flex;gap:12px;align-items:center}.rd .sk27detail-section .sk27cover{width:48px;height:48px}
 .rd .sk27profile{display:grid;gap:16px}.rd .sk27profile-head{display:flex;align-items:center;gap:18px;min-height:116px}.rd .sk27avatar{width:clamp(76px,23vw,120px);aspect-ratio:1;border-radius:50%;flex:none}.rd .sk27profile-stats{height:76px;border-radius:20px}.rd .sk27grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd .rq27editor{animation:rq27-in 180ms ease-out}@keyframes rq27-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}}
+html[data-motion=off] .rd .rq27progress i{transition:none}
 @media(prefers-reduced-motion:reduce){.rd .rq27progress i{transition:none}}
 
 /* Match the real teaser's stable geometry; do not make a fourth implicit grid row. */

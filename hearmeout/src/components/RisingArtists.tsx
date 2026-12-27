@@ -25,11 +25,13 @@ export function RisingArtists() {
     return (
       <section className="sh14">
         {head}
-        <p role="status" className="muted" style={{ fontWeight: 600 }}>{unavailable ? t('generic.loadError') : t('obscure.loading')}</p>
-        {unavailable && <button className="btn" disabled={retrying} aria-busy={retrying} onClick={async () => {
-          setRetrying(true);
-          try { await reload(); } finally { setRetrying(false); }
-        }}>{t('crash.retry')}</button>}
+        <div className="risingStatus28">
+          <p role="status" className="muted" style={{ fontWeight: 600 }}>{unavailable ? t('generic.loadError') : t('obscure.loading')}</p>
+          {unavailable && <button className="btn" disabled={retrying} aria-busy={retrying} onClick={async () => {
+            setRetrying(true);
+            try { await reload(); } finally { setRetrying(false); }
+          }}>{t('crash.retry')}</button>}
+        </div>
       </section>
     );
   }

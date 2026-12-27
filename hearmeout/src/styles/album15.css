@@ -143,7 +143,7 @@
    The backdrop component still supplies its sampled colour, not another layer. */
 .rd[data-view=albumRating]{background:linear-gradient(150deg,color-mix(in srgb,var(--art54-chrome,#10100f) 75%,#060605),#050505 86%);background-attachment:fixed}
 .rd[data-view=albumRating] .abg17.artwork53{display:none}
-@keyframes rating15-enter{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rating15-enter{from{opacity:.75}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd[data-view=albumRating] .rating15page{animation:rating15-enter 260ms cubic-bezier(.22,1,.36,1) both}}
 
 /* Clear separation between the public score and the review audience. */

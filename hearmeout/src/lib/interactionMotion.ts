@@ -2,7 +2,7 @@
  * only to the currently visible screen, never all mounted screens. All work
  * is bounded to actual input or committed loading/content changes. */
 const ACTION='button,a[href],summary,[role=button],[role=tab],[role=menuitem],[role=link],[role=switch],input[type=button],input[type=submit],input[type=reset],input[type=checkbox],input[type=radio]';
-const LOADING='.sk13,[data-motion-loading],.weekWait13';
+const LOADING='.sk13,.sk27,.rq27teaser-wait,[data-motion-loading],.weekWait13';
 type Allowed=()=>boolean;
 
 function targetOf(target: EventTarget | null): HTMLElement | null {
@@ -30,7 +30,9 @@ export function installPressFeedback(doc: Document, allowed: Allowed): ()=>void 
     const style=getComputedStyle(element);
     const inline=style.display==='inline';
     const current=inline ? Number.parseFloat(style.opacity)||1 : Number.parseFloat(style.scale)||1;
-    const squeeze=inline?.74:element.matches('.tile,.cov')?.976:.94;
+    // A 6% contraction is comfortable on a 44px icon, but moves a
+    // desktop row by dozens of pixels. Bound each edge to roughly 3px.
+    const squeeze=inline ? .74 : Math.max(.94, 1-6/Math.max(1,element.offsetWidth,element.offsetHeight));
     const frame=(value:number):Keyframe=>inline?{opacity:value}:{scale:String(value)};
     active.get(element)?.cancel();
     const animation=element.animate(held
@@ -53,6 +55,11 @@ export function installPressFeedback(doc: Document, allowed: Allowed): ()=>void 
   const up=(event:PointerEvent)=>{
     const element=pointers.get(event.pointerId);if(!element)return;
     pointers.delete(event.pointerId);
+    if(event.type==="pointercancel" || !element.isConnected || element.closest("[hidden],[inert]")){
+      active.get(element)?.cancel();
+      active.delete(element);
+      return;
+    }
     justReleased.set(element,performance.now());
     animate(element,false);
   };
@@ -110,6 +117,9 @@ export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>voi
          element.matches(LOADING+',script,style,.sr,svg')||!element.getClientRects().length||
          nodes.some(n=>n!==element&&n.contains(element)))continue;
       if(!element.animate)continue;
+      // Do not dim the entire shelf a second time over its own card animation.
+      if(element.matches('.home51reviews,.cnl19,.list68,.people68,.fg14,.records69,.artists69,.people69,.discovery69 .sr14') ||
+         element.querySelector('.discovery69 .sr14 > :is(.ab23,.ac23,.dkc13),.group68'))continue;
       active.get(element)?.cancel();
       // Explicit panel entrance effects already reveal this committed node.
       // Reading opacity during a concurrent CSS animation would sample a
@@ -131,18 +141,16 @@ export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>voi
   };
   const observer=new MutationObserver(records=>{
     if(!allowed())return;
+    // React often removes a fallback and inserts its replacement in
+    // separate mutations. Never replay siblings already visible to the user.
+    const changed=new Set<Node>();
     for(const record of records){
-      const removedLoading=Array.from(record.removedNodes).some(isLoading);
-      if(!removedLoading)continue;
+      if(record.removedNodes.length && Array.from(record.removedNodes).some(isLoading))changed.add(record.target);
+    }
+    for(const record of records){
+      if(!changed.has(record.target))continue;
       for(const node of record.addedNodes){
         if(node instanceof HTMLElement&&!node.matches(LOADING))queue(node);
-      }
-      // React can remove the suspense fallback separately from inserting
-      // the revealed tree; look at the replacement region in that case.
-      if(record.addedNodes.length===0&&record.target instanceof HTMLElement){
-        for(const child of Array.from(record.target.children).slice(0,6)){
-          if(child instanceof HTMLElement&&!child.matches(LOADING))queue(child);
-        }
       }
     }
     if(candidates.size&&!frame)frame=requestAnimationFrame(flush);

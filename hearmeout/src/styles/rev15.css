@@ -5119,3 +5119,59 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd[data-view] .dkc13.rvc15.reviewCover15.t-material58.material60dark::after{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgb(0 0 0/.55)
 }
+
+/* HMO-28. Reveal only the first visible batch, when each shelf commits.
+   No wait, no persistent transforms and no change to the scroll container. */
+@keyframes hmo28-card {
+  from {opacity:.16; translate:0 7px}
+  to {opacity:1; translate:0 0}
+}
+@keyframes hmo28-portrait {
+  from {opacity:.28; scale:.94}
+  to {opacity:1; scale:1}
+}
+@keyframes hmo28-detail {
+  from {opacity:.46; translate:var(--hmo24-x,12px) 5px}
+  to {opacity:1; translate:0 0}
+}
+@keyframes hmo28-score {
+  from {opacity:.4; translate:0 12px}
+  to {opacity:1; translate:0 0}
+}
+@keyframes hmo28-select {
+  from {scale:.8} 55% {scale:1.09} to {scale:1}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
+    .discovery69 .sr14 > :is(.ab23,.ac23,.dkc13),
+    .social68 .list68 > .group68, .social68 .fg14 > .ac23,
+    .social68 .sec .ab23, .home51reviews:not(.sk27cards) > .dkc13,
+    .results69 .records69 > .record69, .results69 .artists69 > *,
+    .results69 .people69 > .row
+  ):nth-child(-n+6) {
+    animation:hmo28-card 265ms var(--hmo24-ease);
+  }
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
+    .discovery69 .sr14,.social68 .list68,.social68 .fg14,.social68 .people68,
+    .results69 .records69,.results69 .people69,.results69 .artists69
+  ) > :is(:nth-child(2),:nth-child(3)) {animation-duration:310ms}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
+    .artist47 > .ph,.social68 .people68 > button:nth-child(-n+6)
+  ) {animation:hmo28-portrait 295ms var(--hmo24-ease)}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
+    .rating15record,.cnh19 > .g,.rcp13 .rsh13 > .rh,.album15-info,.group41 > .top
+  ) {animation:hmo28-detail 305ms var(--hmo24-ease)}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
+    .rating15score,.album15-tracklist:not([hidden]),.cnl19 > :nth-child(-n+4),
+    .rating15tags[open] > .tagrow,.stats52grid > .stats52hero,.recent25list > .recent25row:nth-child(-n+4)
+  ) {animation:hmo28-score 280ms var(--hmo24-ease)}
+  html:not([data-motion=off]) .rd .rating15tags summary .ic {transition:transform 185ms var(--hmo24-ease)}
+  html:not([data-motion=off]) .rd :is(.love,.album15-icon)[aria-pressed=true]:not([aria-busy=true]) > svg {
+    animation:hmo28-select 235ms ease-out;
+  }
+}
+
+.rd .social68 .clubHint28 {margin:0;max-width:42ch;font-weight:550;line-height:1.45}
+.rd .discovery69 .risingStatus28 {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rd .discovery69 .risingStatus28 > p {margin:0}
+.rd .discovery69 .risingStatus28 > .btn {margin:0;min-height:44px}

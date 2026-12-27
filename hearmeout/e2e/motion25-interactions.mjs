@@ -38,6 +38,16 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],...(process.env.HMO_WEBK
    assert(await p.locator('#own').evaluate(e=>e.getAnimations().some(a=>a.animationName==='own-entry')),'own CSS entrance visible');
    assert.equal(await p.locator('#own').evaluate(e=>e.getAnimations().some(a=>a.id==='hmo25-content-ready')),false,'do not stack a second fade onto an already-animated panel');
    await p.waitForTimeout(350);assert.equal(await p.locator('#own').evaluate(e=>getComputedStyle(e).opacity),'1');
+   await p.locator('#stage').evaluate(e=>{
+     e.innerHTML='<header>Already visible</header><div class="sk27">Waiting</div>';
+   });
+   await p.waitForTimeout(35);
+   await p.locator('#stage').evaluate(e=>{
+     e.lastElementChild.remove();
+     e.insertAdjacentHTML('beforeend','<section id="late">New</section>');
+   });
+   await p.waitForFunction(()=>document.querySelector('#late')?.getAnimations().some(a=>a.id==='hmo25-content-ready'));
+   assert.equal(await p.locator('#stage header').evaluate(e=>e.getAnimations().length),0,'never fade existing siblings');
    await p.locator('html').evaluate(e=>e.dataset.motion='off');
    await p.locator('#stage').evaluate(e=>{e.innerHTML='<div class="sk13">Waiting</div>';});
    await p.waitForTimeout(20);

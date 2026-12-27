@@ -8,7 +8,7 @@ import { isStrongEnoughPassword } from '@/lib/authValidation';
 import landingStyles from './landing17.module.css';
 import Link from 'next/link';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { useMotionDismiss } from '@/lib/useMotionDismiss';
 import type { TranslationKey } from '@/lib/i18n';
@@ -108,7 +108,8 @@ export function RegisterModal() {
   const dismiss = useMotionDismiss(authDialog,closeDialog);
   const closeAnimated = useCallback(() => { if (!submitting) dismiss(); }, [submitting,dismiss]);
 
-  useEffect(() => {
+  // Restore focus in the same commit that removes inert, before the next paint.
+  useLayoutEffect(() => {
     if (!authOpen && trigger.current) {
       trigger.current.focus({ preventScroll: true });
       trigger.current = null;
