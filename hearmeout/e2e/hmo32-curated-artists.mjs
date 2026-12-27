@@ -3,7 +3,7 @@
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-await mkdir('../hmo38-qa',{recursive:true});
+await mkdir('../hmo39-qa',{recursive:true});
 const origin=process.env.HMO_TEST_URL||'http://127.0.0.1:3138';
 assert.equal(new URL(origin).hostname,'127.0.0.1');
 const expected=['Miley','waterproof goldstar','earfzilla','Tiffany Day','Pittkiid','ONDA ANDAR','campthehills','the sound chalk makes','ear','Feng','Аудиовирусы','Veronica Everheart','Платина','Jim Legxacy','Sir Soylok','cardinparis','Oxis','daine','Bassvictim','Chrome Is Everything','people.','if i was a pony','saesh','Babe Dylan','The Avalanches','Frost Children','underscores'];
@@ -16,6 +16,8 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  const c=await b.newContext({viewport:{width,height},serviceWorkers:'block',reducedMotion:width===390?'no-preference':'reduce',locale:'en-US',hasTouch:width<600});
  const p=await c.newPage();const calls=[],errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE_ERROR',e.message)});
  await p.route('**/*',r=>new URL(r.request().url()).origin!==origin||r.request().resourceType()==='media'?r.abort():r.continue());
+ const photo=width===390?'/qa-art.svg':null;
+ await p.route(origin+'/qa-art.svg',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#2646c0"/><rect x="85" width="65" height="400" fill="#ef6040"/><rect x="260" width="75" height="400" fill="#4edab5"/><path d="M0 400L400 0" stroke="white" stroke-width="14"/></svg>'}));
  await p.route('**/api/**',r=>{const u=new URL(r.request().url()),path=u.pathname;calls.push(path);let d;
  if(path==='/api/me')d={...me,motionEnabled:width===390};
  else if(path==='/api/rising')d={pinned:[],rising:[{name:'UNAPPROVED AUTO ARTIST',photo:null,fans:500,growth:91}]};
@@ -26,10 +28,10 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  else if(['/api/loved','/api/later','/api/shelf'].includes(path))d={items:[],item:null,total:0,next:null};
  else if(path==='/api/reviews/recent')d={reviews:[],next:null};
  else if(path==='/api/spotify/covers')d={};
- else if(path==='/api/deezer/artist-photos')d={photos:Object.fromEntries(r.request().postDataJSON().items.map(item=>[item.id,width===390?'/icons/icon-192.png':null]))};
- else if(path==='/api/charts/albums')d=[];
+ else if(path==='/api/deezer/artist-photos')d={photos:Object.fromEntries(r.request().postDataJSON().items.map(item=>[item.id,photo]))};
+ else if(path==='/api/charts/albums')d=[{title:'Sample album',artist:'Test',cover:photo}];
  else if(path==='/api/charts/more')d={albums:[],next:null};
- else if(path==='/api/fanclubs')d={mine:[],suggested:[{id:'sample',name:'Sample club',photo:null,members:2}],next:null};
+ else if(path==='/api/fanclubs')d={mine:[],suggested:[{id:'sample',name:'Sample club',photo,members:2}],next:null};
  else if(path==='/api/concerts'||path.startsWith('/api/artist/')&&path.endsWith('/concerts'))d={configured:true,items:[]};
  else if(path.startsWith('/api/spotify/artist/'))d={name:'underscores',photo:null,genres:['rock'],releasedAlbums:[]};
  else if(path.endsWith('/top-fan'))d={topFan:null,fans:[]};
@@ -69,13 +71,34 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   const first=geometry.cells[0];
   const club=p.locator('.shell59screen:not([hidden]) .ac23').filter({hasText:'Sample club'}).first();
   await club.waitFor();
+  if(width===390 && route==='discover'){
+    const album=p.locator('.shell59screen:not([hidden]) .ab23').filter({hasText:'Sample album'}).first();
+    for(const [label,card] of [['album',album],['club',club],['artist',rows.first()]]){
+      await card.scrollIntoViewIfNeeded();
+      await card.locator(':is(.cov,.aav):not(.cover-fallback)').first().waitFor();
+      await p.waitForTimeout(600);
+      const frame=await card.evaluate(el=>{
+        const art=el.querySelector('.cov,.aav');
+        const layers=[el,...el.querySelectorAll('*')].flatMap(node=>[null,'::before','::after'].map(pseudo=>getComputedStyle(node,pseudo).backgroundImage));
+        const footer=el.matches('.ac23')?el.querySelector('.at'):el;
+        const css=getComputedStyle(footer,'::after');
+        return {images:layers.filter(layer=>layer.includes('url(')).length,
+          bottom:Math.abs(art.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom),
+          filter:css.backdropFilter||css.webkitBackdropFilter};
+      });
+      assert.equal(frame.images,1,label+' has a single artwork layer');
+      assert.ok(frame.bottom<1,label+' artwork extends to the bottom');
+      assert.match(frame.filter,/blur/);
+      await card.screenshot({path:'../hmo39-qa/'+kind.name()+'-'+label+'.png'});
+    }
+  }
   const shape=card=>card.evaluate(el=>[el.offsetWidth,el.offsetHeight,el.querySelector('.apw').offsetHeight,getComputedStyle(el).borderRadius]);
   assert.deepEqual(await shape(rows.first()),await shape(club),'same frame, portrait and corners as fan clubs');
   geometry.cells.forEach((card,i)=>{
     assert.ok(Math.abs(card.y-first.y)<1 && card.width===first.width && card.height===first.height,'one row of equal cards');
     if(i)assert.ok(card.x>=geometry.cells[i-1].right,'no overlap');
   });
-  await section.screenshot({path:'../hmo38-qa/'+kind.name()+'-'+width+'-'+route+'.png'});
+  await section.screenshot({path:'../hmo39-qa/'+kind.name()+'-'+width+'-'+route+'.png'});
   if(kind===chromium && width===390){
     await rail.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const box=await rail.boundingBox();

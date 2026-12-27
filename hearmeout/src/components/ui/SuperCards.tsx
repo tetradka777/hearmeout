@@ -13,7 +13,6 @@ import { CoverArt } from './CoverArt';
 import { PlayRing } from '../redesign/PreviewButton';
 import { ArtistAvatar, ArtistName } from './ArtistName';
 import { blurStyle } from '@/lib/imageColor';
-import { useArtistPhoto } from '@/lib/artistPhotos';
 import { SocialBar } from './Social';
 import { socialKey } from '@/lib/socialClient';
 import { useNearViewport } from '@/lib/useNearViewport';
@@ -208,13 +207,9 @@ export function AlbumShelfCard({ cover, title, artist, artistId, albumId, meta, 
 // An artist on a shelf: the photo fills the top, the name and one line
 // below it over the same photo blurred and darkened. `action`: a round
 // button on the photo's corner (joining a fan club).
-export function ArtistShelfCard({ name, id, photo: known, sub, onClick, action }: { name: string; id?: string | null; photo?: string | null; sub?: ReactNode; onClick: () => void; action?: ReactNode }) {
-  const looked = useArtistPhoto(name, false, id);
-  const photo = known || looked || null;
-  const [ref, near] = useNearViewport<HTMLDivElement>();
-  const style = blurStyle(near ? photo : null, 200);
+export function ArtistShelfCard({ name, id, photo, sub, onClick, action }: { name: string; id?: string | null; photo?: string | null; sub?: ReactNode; onClick: () => void; action?: ReactNode }) {
   return (
-    <div ref={ref} className="ac23 t-material58" style={style}>
+    <div className="ac23 t-material58">
       <div className="apw">
         <button className="ap" onClick={onClick} aria-label={name}>
           <ArtistAvatar name={name} id={id} photo={photo} size={200} />
