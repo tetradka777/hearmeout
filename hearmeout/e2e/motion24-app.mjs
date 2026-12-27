@@ -12,10 +12,14 @@ const me={
  timeFormat:'24',weekStart:'mon',ratingsVisible:true,publicReviews:true,shareLive:true,isOpenProfile:true,
  pinnedAlbums:null,tzOffset:0,discoverable:true,notifyReleasesMine:false,notifyReleasesPopular:false
 };
-async function setup(page,{guest=false,reduced=false,off=false}={}){
+async function setup(page,{guest=false,reduced=false,off=false,delayed=false}={}){
  await page.route('**/*',r=>new URL(r.request().url()).origin!==origin?r.abort():r.continue());
- await page.route('**/api/**',r=>{
+ await page.route('**/api/**',async r=>{
    const p=new URL(r.request().url()).pathname;
+   if(delayed && ['/api/groups','/api/charts/albums','/api/fanclubs'].includes(p)){
+     await new Promise(resolve=>setTimeout(resolve,p==='/api/fanclubs'?2900:1050));
+     if(p==='/api/fanclubs')return r.fulfill({json:{mine:['Aster','Iris'].map(name=>({name,id:name,members:2,photo:'/icons/icon-192.png'}))}});
+   }
    if(p==='/api/me')return r.fulfill(guest?{status:401,json:{error:'not_registered'}}:{json:{...me,motionEnabled:!off}});
    if(p==='/api/groups')return r.fulfill({json:['Evenings','After hours'].map((name,i)=>({name,id:'team'+i,memberCount:1,members:[me],recent:[]}))});
    if(p==='/api/charts/albums')return r.fulfill({json:['First','Second','Third'].map(title=>({title,artist:'Sample',cover:'/icons/icon-192.png'}))});
@@ -134,6 +138,11 @@ const check=async (page)=>{
  for(const [browserType,options] of [[chromium,{channel:'chrome'}],...(process.env.HMO_WEBKIT==='1'?[[webkit,{}]]:[])]){
   const browser=await browserType.launch(options);
   try{
+   if(process.env.HMO_REVEAL){
+    const {checkReveal}=await import('./visible35.mjs');
+    await checkReveal(browser,setup,nav,process.env.HMO_REVEAL);
+    continue;
+   }
    for(const width of [390,1280]){
     const context=await browser.newContext({viewport:{width,height:width===390?844:900},serviceWorkers:'block',reducedMotion:'no-preference',hasTouch:width===390,locale:'en-US'});
     const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));

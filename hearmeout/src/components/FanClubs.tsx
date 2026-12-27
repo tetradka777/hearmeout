@@ -1,5 +1,6 @@
 'use client';
 
+import { CardWait35 } from './ui/Loading';
 import { useState } from 'react';
 import { useApp } from '@/lib/AppContext';
 import { useCachedJson, invalidateJson, cachedPage } from '@/lib/cachedJson';
@@ -17,7 +18,7 @@ export function FanClubGrid() {
   return (
     <section className="sh14">
       <div className="hd"><h2>{t('fandoms.title')}</h2><button className="link" onClick={() => showScreen('discover')}>{t('fandoms.find')} ›</button></div>
-      {!data ? <div className="muted" role="status">{failed ? <>{t('generic.loadError')} <button className="btn ghost" onClick={() => void reload()}>{t('crash.retry')}</button></> : t('app.loading')}</div> : data.mine.length ? (
+      {!data && !failed ? <CardWait35 kind="clubs" /> : !data ? <div className="muted" role="status">{t('generic.loadError')} <button className="btn ghost" onClick={() => void reload()}>{t('crash.retry')}</button></div> : data.mine.length ? (
         <div className="fg14">
           {data.mine.map((f) => (
             <ArtistShelfCard key={f.name} name={f.name} id={f.id} photo={f.photo} sub={t('fandoms.members', { n: f.members })} onClick={() => f.id && openFanClub(f.id, f.name)} />

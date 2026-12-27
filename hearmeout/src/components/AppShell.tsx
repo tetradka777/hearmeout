@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { motionAllowed } from '@/lib/motionQuality';
 import { observeMotionContent } from '@/lib/interactionMotion';
 import dynamic from 'next/dynamic';
@@ -84,7 +84,7 @@ const SCREENS: { name: ScreenName; Component: ComponentType<{ device: Device }> 
 
 function ScreenFrame({active,route,direction,children}: {active:boolean;route:'a'|'b';direction:string;children:ReactNode}) {
   const ref=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(active&&ref.current)return observeMotionContent(ref.current,motionAllowed);
   },[active,route]);
   return <div ref={ref} className="shell59screen" data-motion-route={active?route:undefined} data-motion-direction={direction} hidden={!active}>{children}</div>;

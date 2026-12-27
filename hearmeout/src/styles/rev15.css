@@ -5120,10 +5120,9 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgb(0 0 0/.55)
 }
 
-/* HMO-28. Reveal only the first visible batch, when each shelf commits.
-   No wait, no persistent transforms and no change to the scroll container. */
+/* Entrances never move the scroll container. */
 @keyframes hmo28-card {
-  from {opacity:.06; translate:0 10px}
+  from {opacity:.06; translate:0 11px}
   to {opacity:1; translate:0 0}
 }
 @keyframes hmo28-portrait {
@@ -5143,28 +5142,14 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 }
 @media (prefers-reduced-motion:no-preference) {
   html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
-    .sr14 > :is(.ab23,.ac23,.dkc13), .fd13s > .feed61card,
-    .inbox54 .nfr, .album15-reviews .dkc13, .ptl16 > .ptr16,
-    .social68 .list68 > .group68, .social68 .fg14 > .ac23,
-    .social68 .sec .ab23, .home51reviews:not(.sk27cards) > .dkc13,
-    .results69 .records69 > .record69, .results69 .artists69 > *,
-    .results69 .people69 > .row
-  ):not(.sk27card):nth-child(-n+6) {
-    animation:hmo28-card 370ms cubic-bezier(.22,.58,.3,1);
-  }
-  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
-    .discovery69 .sr14,.social68 .list68,.social68 .fg14,.social68 .people68,
-    .results69 .records69,.results69 .people69,.results69 .artists69
-  ) > :is(:nth-child(2),:nth-child(3)) {animation-duration:410ms}
-  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
-    .artist47 > .ph,.social68 .people68 > button:nth-child(-n+6)
+    .artist47 > .ph
   ) {animation:hmo28-portrait 295ms var(--hmo24-ease)}
   html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
     .rating15record,.cnh19 > .g,.rcp13 .rsh13 > .rh,.album15-info,.group41 > .top
   ) {animation:hmo28-detail 305ms var(--hmo24-ease)}
   html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
-    .rating15score,.album15-tracklist:not([hidden]),.cnl19 > :nth-child(-n+4),
-    .rating15tags[open] > .tagrow,.stats52grid > .stats52hero,.recent25list > .recent25row:nth-child(-n+4)
+    .rating15score,.album15-tracklist:not([hidden]),
+    .rating15tags[open] > .tagrow,.stats52grid > .stats52hero
   ) {animation:hmo28-score 280ms var(--hmo24-ease)}
   html:not([data-motion=off]) .rd .rating15tags summary .ic {transition:transform 185ms var(--hmo24-ease)}
   html:not([data-motion=off]) .rd :is(.love,.album15-icon)[aria-pressed=true]:not([aria-busy=true]) > svg {
@@ -5217,6 +5202,27 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .editorial33More[aria-expanded=true]>.ic{transform:rotate(-90deg)}
 @media (hover:hover){.rd .editorial33Row:hover,.rd .editorial33More:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}}
 @media(min-width:900px){.rd .editorial33List{grid-template-columns:repeat(2,minmax(0,1fr))}.rd .editorial33Row{gap:14px}}
-@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd .editorial33List>li{animation:hmo28-card 265ms var(--hmo24-ease)}}
 @media(prefers-reduced-motion:reduce){.rd .editorial33More>.ic{transition:none}}
 html[data-motion=off] .rd .editorial33More>.ic{transition:none}
+
+/* HMO-35. Start on actual exposure. A shelf gets at most 114 ms
+   of overlap, regardless of its item count. No transforms on page roots. */
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) [data-entry35] {
+    animation:hmo28-card 330ms cubic-bezier(.25,.55,.3,1) backwards;
+  }
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) [data-entry35="1"] {animation-delay:38ms}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) [data-entry35="2"] {animation-delay:76ms}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) [data-entry35="3"] {animation-delay:114ms}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) [data-entry35=pending] {
+    animation:none;opacity:.08
+  }
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) [data-entry35=pending]:is(:focus-within,:active) {
+    animation:none;opacity:1
+  }
+}
+.rd .wait35 {pointer-events:none;overflow:hidden}
+.rd .wait35 > i {display:block;flex:none;align-self:start;aspect-ratio:1/1.06;border-radius:18px;background:color-mix(in srgb,var(--cream) 9%,transparent)}
+.rd .fg14.wait35 > i {aspect-ratio:auto;width:100%;max-width:232px;padding-bottom:68px;border-radius:22px}
+.rd .fg14.wait35 > i::before {content:"";display:block;aspect-ratio:1}
+.rd .list68.wait35 > i {align-self:stretch;aspect-ratio:auto;min-height:111px;border-radius:16px}
