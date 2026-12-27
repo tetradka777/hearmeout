@@ -1581,6 +1581,7 @@ const en = {
   'queue.cardTitle': '{n} played {n|album|albums} waiting for a score',
   'queue.cardSub': 'your most played first, one tap each',
   'queue.start': 'rate',
+  'queue.more': 'show more',
   'queue.afterImport': 'rate your most played now',
   'share.button': 'share',
   'share.title': 'share this album',

@@ -560,7 +560,7 @@ export function HomeScreen({ device }: { device: Device }) {
           <HomeDiscovery />
         </Suspense>
       </DeferredSection>
-      <HomeContinuation />
+      <DeferredSection screen="catalog" fallback={<Loading shape="album"/>}><HomeContinuation /></DeferredSection>
       </div>
     </>
   );

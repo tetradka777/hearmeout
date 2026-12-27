@@ -1,0 +1,82 @@
+
+/* HMO-27. A compact, selection-first queue with deliberate decimal scoring. */
+.rd .tile.rq27teaser{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;margin:12px 0;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:20px;min-height:88px;background:#171717;color:#fff;text-align:left;overflow:hidden}
+.rd .rq27count{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:14px;background:#272727;gap:2px;color:#fff;font:800 24px/1 var(--font-display)}
+.rd .rq27count small{font-size:12px;color:#e54a4f}
+.rd .rq27teasertext{display:flex;flex-direction:column;min-width:0;gap:4px}
+.rd .rq27teasertext b{font:800 clamp(16px,4.4vw,20px)/1.12 var(--font-display);overflow-wrap:anywhere}
+.rd .rq27teasertext small{font-size:12px;color:#b9b9b9;line-height:1.28;overflow-wrap:anywhere}
+.rd .rq27pill{background:#f6f1e9;color:#161616;padding:10px 12px;border-radius:999px;font-weight:800;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:44px}
+.rd .rq27teaser-wait>i,.rd .rq27teaser-wait b,.rd .rq27teaser-wait small,.rd .rq27wait .rq27row>i,.rd .rq27wait .rq27row b,.rd .rq27wait .rq27row small{display:block;background:rgba(255,255,255,.09);border-radius:8px}
+.rd .rq27teaser-wait>i:first-of-type{width:58px;height:58px;border-radius:14px}.rd .rq27teaser-wait>i:last-of-type{width:65px;height:44px;border-radius:999px}
+.rd .rq27teaser-wait b,.rd .rq27wait b{width:80%;height:17px}.rd .rq27teaser-wait small,.rd .rq27wait small{width:65%;height:12px;margin-top:8px}
+.rd .modalbg.rq27overlay{display:flex;justify-content:center;align-items:center;padding:clamp(0px,3vw,24px);z-index:1500;overflow:hidden;background:rgba(0,0,0,.65)}
+.rd .modal.tile.rq27{display:flex;flex-direction:column;gap:0;position:relative;width:min(100%,660px);height:min(88dvh,850px);max-height:88dvh;min-height:min(480px,88dvh);padding:0;border-radius:26px;background:#111;color:#fff;overflow:hidden;text-align:left;border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 80px #0006}
+.rd .rq27head{flex:none;padding:20px 22px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff0f}
+.rd .rq27head h2{margin:0;font:800 clamp(22px,6vw,29px)/1.1 var(--font-display);letter-spacing:-.03em}
+.rd .rq27head p{font-size:13px;font-weight:600;color:#aaa;margin:5px 0 0}
+.rd .rq27head .ib{width:44px;height:44px;min-width:44px;border-radius:50%;background:#272727;color:white}
+.rd .rq27progress{height:3px;background:#272727;flex:none}.rd .rq27progress i{height:100%;background:#e34c50;display:block;transition:width 240ms ease}
+.rd .rq27list{display:flex;flex:1;flex-direction:column;gap:9px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 20px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin}
+.rd .rq27item{flex:0 0 auto;border-radius:17px;overflow:hidden;background:#1b1b1b;border:1px solid #ffffff0b}
+.rd .rq27item.is-selected{background:#242424;border-color:#ffffff20}
+.rd .rq27row{display:grid!important;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center!important;width:100%;min-height:88px;padding:12px;text-align:left;color:inherit}
+.rd .rq27row .cov{border-radius:10px;overflow:hidden;flex:none}
+.rd .rq27meta{display:flex;flex-direction:column;min-width:0;gap:3px}
+.rd .rq27meta b{font:750 16px/1.2 var(--font-display);white-space:normal;overflow-wrap:anywhere}
+.rd .rq27meta small{font:600 12px/1.25 var(--font-body);color:#c4c4c4;overflow-wrap:anywhere}
+.rd .rq27meta .rq27plays{font-size:11px;color:#a6a6a6}
+.rd .rq27action{align-self:center;justify-self:end;font-weight:750;color:#e8e8e8;font-size:13px;padding:7px 9px;border-radius:10px;background:#333}
+.rd .rq27item.is-selected .rq27action{background:transparent;color:#eb5559;font-size:23px}
+.rd .rq27editor{padding:10px 14px 15px;border-top:1px solid #ffffff14;display:grid;gap:12px}
+.rd .rq27score{display:flex;align-items:center;justify-content:center;gap:12px}
+.rd .rq27score output{font:800 33px/1 var(--font-display);font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+.rd .rq27score output small{font-size:15px;color:#aaa}
+.rd .rq27step{width:44px;height:44px;border-radius:50%;background:#3a3a3a;color:#fff;font-size:24px;line-height:1}
+.rd .rq27slider{display:flex;justify-content:center;min-height:44px;align-items:center}
+.rd .rq27slider .stars{gap:7px}.rd .rq27slider .stars .sf polygon{fill:#fff;stroke:#fff}.rd .rq27slider .stars .s0 polygon{stroke:#fff;opacity:.65}
+.rd .rq27controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:10px}
+.rd .rq27controls .btn{min-height:46px;white-space:normal;text-align:center;color:#161616;background:#f6f1e9}
+.rd .rq27controls .btn.ghost{color:#fff;background:#353535;border:1px solid #ffffff14}
+.rd .rq27detail{grid-column:1/-1;color:#c2c2c2;text-align:center;min-height:40px;font-size:13px}
+.rd .rq27empty{min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:18px;text-align:center}
+.rd .rq27empty .ic{font-size:32px}.rd .rq27wait{width:100%;padding:0}.rd .rq27wait .rq27row{background:#1b1b1b;border-radius:17px}.rd .rq27wait .rq27row>i{width:64px;height:64px}.rd .rq27wait .rq27row>i:last-child{width:42px;height:28px}
+.rd .rq27more{min-height:46px;flex:none;color:white;background:#202020}
+.rd .rq27 :is(button):disabled{opacity:.42}
+@media(max-width:600px){.rd .modalbg.rq27overlay{padding:0;align-items:stretch}.rd .modal.tile.rq27{width:100%;height:100dvh!important;max-height:100dvh!important;min-height:0;border-radius:0;border:0;padding-top:env(safe-area-inset-top)}.rd .rq27head{padding:14px 16px}.rd .rq27list{padding-inline:12px}}
+@media(max-width:345px){.rd .tile.rq27teaser{grid-template-columns:45px minmax(0,1fr) auto;gap:9px;padding:11px}.rd .rq27count{font-size:19px}.rd .rq27pill{padding-inline:9px}.rd .rq27row{grid-template-columns:56px minmax(0,1fr) auto;gap:9px}.rd .rq27row .cov{width:56px!important;height:56px!important}}
+
+/* Recap is a single dark artwork-backed page, not a genre palette. */
+.rd .rbg19.recap27backdrop{background:#101010;overflow:hidden;isolation:isolate}
+.rd .recap27art{position:absolute;inset:0;background-size:cover!important;background-position:center!important;opacity:1;pointer-events:none}
+.rd .recap27art.cover-fallback{background:#101010!important}.rd .recap27art .fallback-letter{display:none}
+.rd .recap27backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.81) 65%,rgba(0,0,0,.94));pointer-events:none}
+.rd:has(.recap27backdrop) .rsh13{color:#fff!important}
+.rd:has(.recap27backdrop) .rsh13 .st{background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.14)}
+.rd:has(.recap27backdrop) .rsh13 .vb em{color:inherit}.rd:has(.recap27backdrop) .rsh13 .vp{background:#ffffff1a;color:white}
+.rd:has(.recap27backdrop) .rsh13 .ln .br i,.rd:has(.recap27backdrop) .dy10 .pk i{background:#fff}
+.rd:has(.recap27backdrop) .tile.rcf13.recap27friend{position:relative;isolation:isolate;background:#151515;color:white;overflow:hidden}
+.rd .recap27friend .recap27art{z-index:-2}
+.rd .recap27friend::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.76);z-index:-1;pointer-events:none}
+
+/* Structural placeholders share the real card hierarchy and aspect ratios. */
+.rd .sk27{width:100%;min-width:0;--sk27:rgba(255,255,255,.085)}
+.rd .sk27cards{display:grid;gap:10px;min-width:0}.rd .sk27cards.home51reviews{display:grid;gap:10px}
+.rd .sk27fill,.rd .sk27lines i{display:block;background:var(--sk27);border-radius:8px}
+.rd .sk27lines{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1;width:100%}.rd .sk27lines i{width:80%;height:15px}.rd .sk27lines i+i{height:11px;width:54%}
+.rd .dkc13.sk27card{background:#181818!important;min-width:0;pointer-events:none;box-shadow:none}
+.rd .dkc13.sk27card .hd .g{min-width:85px}.rd .sk27card .dot{width:30px;height:30px;border-radius:100%}
+.rd .sk27card .bd{display:grid;gap:11px;min-width:0}.rd .sk27card .ft{min-height:48px;display:flex;align-items:center;justify-content:space-between}
+.rd .sk27square{width:100%;aspect-ratio:1;border-radius:12px}
+.rd .sk27score{height:20px;width:48px}.rd .sk27cover{width:60px;height:60px;flex:none;border-radius:11px}
+.rd .sk27foot{height:15px;width:48px}.rd .sk27rank{width:24px;height:18px;flex:none}.rd .sk27play{width:48px;height:48px;border-radius:50%}
+.rd .sk27recap{background:#151515;color:white}.rd .sk27recap .st>div{min-height:62px;display:flex;align-items:center}.rd .sk27recap .st .sk27lines{align-items:center}.rd .sk27recap .st .sk27lines i{height:26px}.rd .sk27recap .st .sk27lines i+i{height:12px}
+.rd .sk27recap .ln .sk27cover{width:48px;height:48px}
+.rd .sk27pill{height:24px;width:100px;border-radius:999px;margin-bottom:12px}.rd .sk27recap .vb .sk27lines i{height:34px}.rd .sk27recap .vb .sk27lines i+i{height:28px}
+.rd .sk27detail{display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 0}.rd .sk27detail-cover{width:min(60vw,320px);aspect-ratio:1;border-radius:24px}.rd .sk27detail>.sk27lines{align-items:center;max-width:320px}.rd .sk27detail>.sk27lines i{height:30px}.rd .sk27detail>.sk27lines i+i{height:18px}.rd .sk27detail-actions{height:52px;width:min(100%,480px);border-radius:999px}.rd .sk27detail-section{display:grid;gap:14px;width:100%;max-width:680px}.rd .sk27row{display:flex;gap:12px;align-items:center}.rd .sk27detail-section .sk27cover{width:48px;height:48px}
+.rd .sk27profile{display:grid;gap:16px}.rd .sk27profile-head{display:flex;align-items:center;gap:18px;min-height:116px}.rd .sk27avatar{width:clamp(76px,23vw,120px);aspect-ratio:1;border-radius:50%;flex:none}.rd .sk27profile-stats{height:76px;border-radius:20px}.rd .sk27grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd .rq27editor{animation:rq27-in 180ms ease-out}@keyframes rq27-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:reduce){.rd .rq27progress i{transition:none}}
+
+/* Match the real teaser's stable geometry; do not make a fourth implicit grid row. */
+.rd .tile.rq27teaser{display:grid!important;grid-auto-flow:column;align-items:center!important;box-sizing:border-box}.rd .rq27teaser-wait>i{align-self:center}.rd .rq27teaser-wait>span{min-width:0}.rd .rq27teaser-wait>i:last-of-type{justify-self:end}@media(max-width:600px){.rd .tile.rq27teaser{min-height:104px}}@media(max-width:345px){.rd .rq27teaser-wait>i:first-of-type{width:45px;height:45px}.rd .home51latest .weekWait13{min-height:170px}}

@@ -234,7 +234,7 @@ type AppContextValue = {
   setRatingValue: (v: number) => void;
   setRatingDraftText: (t: string) => void;
   retryRatings: () => void;
-  publishRating: (albumId: string, stars: number, review: string, tags?: string[], reviewVisibility?: 'public' | 'friends', publishLegacy?: boolean) => Promise<boolean>;
+  publishRating: (albumId: string, stars: number, review: string, tags?: string[], reviewVisibility?: 'public' | 'friends', publishLegacy?: boolean, queueOnly?: boolean) => Promise<boolean>;
   ensureRecap: (userId: string, period: RecapPeriod, seasonKey?: string | null, offset?: number) => void;
   registerWithPassword: (name: string, password: string, choices: Confirmations) => Promise<void>;
   dismissOnboarding: (silent?: boolean) => void;
@@ -987,8 +987,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => { if (current()) unavailable(); });
   }, [me]);
 
+  // Queue writes are create-only. A confirmed receipt can advance immediately;
+  // reconcile the slower shared shelves after a short pause in scoring.
+  const queueRatingRefresh = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (queueRatingRefresh.current) clearTimeout(queueRatingRefresh.current); }, []);
   // Publishing leaves navigation to the calling screen. Score and review visibility are separate.
-  const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], reviewVisibility: 'public' | 'friends' = 'public', publishLegacy = false) => {
+  const publishRating = useCallback(async (albumId: string, stars: number, review: string, tags: string[] = [], reviewVisibility: 'public' | 'friends' = 'public', publishLegacy = false, queueOnly = false) => {
     const account = ownerVersion();
     if (ratingsStatus !== 'ready') return false;
     const isEditing = myRatings.some((r) => r.albumId === albumId);
@@ -996,16 +1000,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ albumId, stars, review, tags, reviewVisibility, publishLegacy }),
+      body: JSON.stringify({ albumId, stars, review, tags, reviewVisibility, publishLegacy, queueOnly }),
     }).catch(() => null);
     if (account !== ownerVersion()) return false;
     if (!res?.ok) {
+      if (queueOnly && res?.status === 409) void refreshMyRatings();
       // The full-screen editor already renders the failure beside its save action.
       if (stateRef.current.activeScreen !== 'albumRating') showToast(t('toast.ratingSaveFailed'));
       return false;
     }
-    for (const prefix of ['/api/reviews/', '/api/albums/', '/api/artist/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
-    await Promise.all([refreshMyRatings(), refreshAlbumRatings(), refreshMe()]);
+    const reconcile = async () => {
+      if(account !== ownerVersion()) return;
+      for (const prefix of ['/api/reviews/', '/api/albums/', '/api/artist/', '/api/stats', '/api/recap', '/api/feed', '/api/recommendations']) invalidateJson(prefix);
+      await Promise.all([refreshMyRatings(), refreshAlbumRatings(), refreshMe()]);
+    };
+    if (queueOnly && !isEditing && !review && tags.length === 0) {
+      // The POST was accepted; do not make the user wait for three unrelated
+      // reads before showing the next album. Supersede an old ratings fetch.
+      ratingsRequest.current++;
+      setMyRatings(prev => prev.some(r => r.albumId === albumId) ? prev : [...prev, {albumId, stars, review:null, tags:[], createdAt:new Date().toISOString(), isPrivate:false, reviewVisibility:'public', previousStars:null}]);
+      if(queueRatingRefresh.current) clearTimeout(queueRatingRefresh.current);
+      queueRatingRefresh.current = setTimeout(() => { void reconcile(); }, 650);
+    } else await reconcile();
     if (account !== ownerVersion()) return false;
     setReviewsVersion((v) => v + 1);
     showToast(isEditing ? t('toast.ratingUpdated') : t('toast.published'));

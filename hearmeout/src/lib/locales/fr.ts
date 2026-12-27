@@ -1575,6 +1575,7 @@ const fr: Dict = {
   'queue.cardTitle': '{n} {n|album écouté attend|albums écoutés attendent} une note',
   'queue.cardSub': 'tes plus écoutés d\'abord, un geste chacun',
   'queue.start': 'noter',
+  'queue.more': 'voir plus',
   'queue.afterImport': 'noter tes plus écoutés',
   'share.button': 'partager',
   'share.title': 'partager cet album',

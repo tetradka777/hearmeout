@@ -23,6 +23,7 @@ import "@/styles/visual16.css";
 import "@/styles/feedback16.css";
 import "@/styles/qa19.css";
 import "@/styles/motion24.css";
+import "@/styles/hmo27.css";
 
 // Shared metadata stays static; the canonical and homepage schema live on /.
 export const metadata: Metadata = siteMetadata("en");

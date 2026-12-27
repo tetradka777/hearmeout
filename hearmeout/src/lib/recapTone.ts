@@ -34,3 +34,13 @@ export function recapToneStyle(r: RecapSource | undefined | null): CSSProperties
   const material = artworkMaterial(surface);
   return { '--rc1': surface, '--rc2': deep, '--recap-inset': material.inset } as CSSProperties;
 }
+
+// Never substitute an unrelated top album for the actual song of the period.
+export function recapArtwork(r: Pick<RecapData, 'topSongs' | 'topAlbum' | 'topAlbums'> | undefined | null): string | undefined {
+  const song = r?.topSongs[0];
+  if (!song) return undefined;
+  if (song.cover) return song.cover;
+  if (!song.albumId) return undefined;
+  return r?.topAlbums?.find(a => a.albumId === song.albumId && a.cover)?.cover
+    || (r?.topAlbum?.albumId === song.albumId ? r.topAlbum.cover : undefined) || undefined;
+}

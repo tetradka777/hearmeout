@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { whenStartupReady } from './startupReadiness';
 import { useApp } from './AppContext';
 import { cachedJson, peekJson } from './cachedJson';
 import type { FeedResponse } from './types';
@@ -24,13 +25,13 @@ export function useSharedFeed(): void {
       last = Date.now();
       void cachedJson<FeedResponse>(url).then(data => { if (!cancelled) { setFeedFailed(!data); if (data) setFeed(data); } });
     };
-    refresh();
+    const cancelStart = whenStartupReady(refresh);
     const retry = () => { last = 0; setFeedFailed(false); refresh(); };
     window.addEventListener('online', retry);
     window.addEventListener('hmo:retry-feed', retry);
     document.addEventListener('visibilitychange', refresh);
     const timer = setInterval(() => { if (!peekJson<FeedResponse>(url)) refresh(); }, 60000);
-    return () => { cancelled = true; clearInterval(timer); window.removeEventListener('online', retry); window.removeEventListener('hmo:retry-feed', retry); document.removeEventListener('visibilitychange', refresh); };
+    return () => { cancelled = true; cancelStart(); clearInterval(timer); window.removeEventListener('online', retry); window.removeEventListener('hmo:retry-feed', retry); document.removeEventListener('visibilitychange', refresh); };
   // Only a different owner or request key should rebuild the refresh loop.
   }, [userId, setFeed, setFeedFailed, url]);
 }

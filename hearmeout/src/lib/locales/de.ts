@@ -1575,6 +1575,7 @@ const de: Dict = {
   'queue.cardTitle': '{n} gehörte {n|Album wartet|Alben warten} auf eine Wertung',
   'queue.cardSub': 'die meistgehörten zuerst, je ein Tipp',
   'queue.start': 'bewerten',
+  'queue.more': 'mehr anzeigen',
   'queue.afterImport': 'jetzt die meistgehörten bewerten',
   'share.button': 'teilen',
   'share.title': 'dieses Album teilen',

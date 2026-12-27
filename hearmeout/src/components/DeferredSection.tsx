@@ -6,7 +6,7 @@ import { cachedJson, peekJson } from '@/lib/cachedJson';
 import type { ScreenName } from '@/lib/types';
 import { useStartupReady } from '@/lib/startupReadiness';
 
-export function DeferredSection({ children, screen, warmUrl }: { children: ReactNode; screen: ScreenName; warmUrl?: string }) {
+export function DeferredSection({ children, screen, warmUrl, fallback }: { children: ReactNode; screen: ScreenName; warmUrl?: string; fallback?: ReactNode }) {
   const { state, t } = useApp();
   const ready = useStartupReady();
   const anchor = useRef<HTMLDivElement>(null);
@@ -32,6 +32,6 @@ export function DeferredSection({ children, screen, warmUrl }: { children: React
   }, [ready, started, state.activeScreen, screen, warmUrl]);
 
   return <div ref={anchor} className={started ? 'defer35' : 'defer35 defer56wait'}>
-    {started ? children : <span className="sr" role="status">{t('app.loading')}</span>}
+    {started ? children : fallback ?? <span className="sr" role="status">{t('app.loading')}</span>}
   </div>;
 }

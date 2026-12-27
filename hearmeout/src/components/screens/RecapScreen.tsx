@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { useCachedJson } from '@/lib/cachedJson';
 import { lastSeasons } from '@/lib/seasons';
 import { PlayRing } from '../redesign/PreviewButton';
-import { recapColors, recapToneStyle } from '@/lib/recapTone';
+import { recapArtwork } from '@/lib/recapTone';
 import { ArtistAvatar, ArtistName } from '../ui/ArtistName';
 import { fmt1, fmtHours } from '@/lib/numberFormat';
 import { useApp } from '@/lib/AppContext';
@@ -82,20 +82,22 @@ export function RecapScreen(_props: { device: Device }) {
   const friends = isMe && me ? me.friends.slice(0, 6) : [];
 
   useEffect(() => {
-    if (period === 'year' || !targetId || (isSeason && !seasonKey)) return;
+    if (state.activeScreen !== 'recap' || period === 'year' || !targetId || (isSeason && !seasonKey)) return;
     ensureRecap(state.recapViewUserId, period, seasonKey, offset);
-  }, [state.recapViewUserId, period, seasonKey, offset, isSeason, targetId, ensureRecap]);
+  }, [state.activeScreen, state.recapViewUserId, period, seasonKey, offset, isSeason, targetId, ensureRecap]);
 
   // Friends' recaps: the same period and window for each friend.
   const friendIdsKey = friends.map((f) => f.id).join(',');
+  const primaryReady = !!targetId && !!recapCache[recapKey(targetId, period, seasonKey, offset)];
   useEffect(() => {
-    if (period === 'year' || state.activeScreen !== 'recap' || (isSeason && !seasonKey)) return;
-    for (const id of friendIdsKey ? friendIdsKey.split(',') : []) ensureRecap(id, period, seasonKey, offset);
-  }, [state.activeScreen, friendIdsKey, period, seasonKey, offset, isSeason, ensureRecap]);
+    if (!primaryReady || period === 'year' || state.activeScreen !== 'recap' || (isSeason && !seasonKey)) return;
+    const timers = (friendIdsKey ? friendIdsKey.split(',') : []).map((id, i) => setTimeout(() => ensureRecap(id, period, seasonKey, offset), 220 + i * 180));
+    return () => timers.forEach(clearTimeout);
+  }, [primaryReady, state.activeScreen, friendIdsKey, period, seasonKey, offset, isSeason, ensureRecap]);
 
   // A friend's profile: usually already in the shared cache (the background
   // preload fetches every friend's), so it's there at once.
-  const profile = useCachedJson<PublicProfile>(!isMe && targetId ? `/api/users/${targetId}` : null).data;
+  const profile = useCachedJson<PublicProfile>(state.activeScreen === 'recap' && !isMe && targetId ? `/api/users/${targetId}` : null).data;
 
   // Opening a recap plays its song of the period (the most played track)
   // once per recap: switching period or window plays that one's song, and
@@ -124,6 +126,7 @@ export function RecapScreen(_props: { device: Device }) {
   // starts downloading once the recap is open.
   const recapOpen = state.activeScreen === 'recap';
   useEffect(() => {
+    if (!recapOpen) return;
     for (const s of [autoSong, weekSong]) if (s) prefetchQueueTrack({ title: s.title, artist: s.artist, albumId: s.albumId }, recapOpen);
   }, [autoSong, weekSong, recapOpen]);
   useEffect(() => {
@@ -173,7 +176,7 @@ export function RecapScreen(_props: { device: Device }) {
     const canvas = document.createElement('canvas');
     drawStoryCard(canvas, {
       pill, lead: line.lead, emphasis: line.em, numbers: storyNumbers,
-      colors: { ink: recapColors(r)[0], cream: color('--cream', '#F6EFE0'), accent: color('--acc', '#D72E33'), pop: color('--pop', '#FDEDA3') },
+      colors: { ink: '#131313', cream: color('--cream', '#F6EFE0'), accent: color('--acc', '#D72E33'), pop: color('--pop', '#FDEDA3') },
     });
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
     if (!blob) return;
@@ -232,7 +235,7 @@ export function RecapScreen(_props: { device: Device }) {
   // The recap's colour behind the whole page (fixed to the screen, so on the
   // shell, not inside the moving screen) while it's open.
   const backdrop = state.activeScreen === 'recap' && r?.trackCount && typeof document !== 'undefined' && document.querySelector('.rd')
-    ? createPortal(<div className="rbg19" style={recapToneStyle(r)} aria-hidden="true" />, document.querySelector('.rd')!)
+    ? createPortal(<div className="rbg19 recap27backdrop" aria-hidden="true"><CoverArt className="recap27art" url={recapArtwork(r)} fallbackLetter="" px={512}/></div>, document.querySelector('.rd')!)
     : null;
   if (period === 'year') return top;
   const vibeTitle = line ? `${line.lead}${line.em ? ` ${line.em}` : ''}` : undefined;
@@ -244,7 +247,7 @@ export function RecapScreen(_props: { device: Device }) {
       {backdrop}
 
       {!r || !line ? (
-        <Loading shape="weekly" />
+        <Loading shape="recap" />
       ) : !r.trackCount ? (
         <div className="tile empty recap50empty" data-motion-panel={recapMotion}>
           <span className="empty50icon"><i className="ic ic-play" aria-hidden="true" /></span>
@@ -255,7 +258,7 @@ export function RecapScreen(_props: { device: Device }) {
         <div className="rcp13" data-motion-panel={recapMotion}>
           {/* The recap as one coloured sheet (after Superfan): who and when, the
               vibe, three numbers, genres, top artists and songs, by day, awards. */}
-          <section className="rsh13" style={recapToneStyle(r)} aria-label={isMe ? t(`recap.titleMe.${period}` as TranslationKey) : t(`recap.titleOf.${period}` as TranslationKey, { name })}>
+          <section className="rsh13" aria-label={isMe ? t(`recap.titleMe.${period}` as TranslationKey) : t(`recap.titleOf.${period}` as TranslationKey, { name })}>
             <header className="rh">
               <span className="avt" style={{ ...userAvatarStyle({ avatarUrl }), backgroundSize: 'cover' }}>{!avatarUrl && <Initial name={name} />}</span>
               <div className="g"><b>{name}</b><small>{period === 'week' ? `${t('recap.weekPill', { n: weekNumber(offset) })} · ` : ''}{range}</small></div>
@@ -374,7 +377,8 @@ export function RecapScreen(_props: { device: Device }) {
                   const fr = recapCache[fk];
 
                   return (
-                    <div className={`tile rcf13 ${fr && fr.trackCount ? 't-rc' : 't-ink'}`} style={fr && fr.trackCount ? recapToneStyle(fr) : undefined} key={f.id}>
+                    <div className="tile rcf13 recap27friend" key={f.id}>
+                      <CoverArt className="recap27art" url={recapArtwork(fr)} fallbackLetter="" px={320} ariaHidden/>
                       <button className="rh" onClick={() => openRecap(f.id)}>
                         <span className="avt" style={{ ...userAvatarStyle(f), backgroundSize: 'cover' }}>{!f.avatarUrl && <Initial name={f.name} />}</span>
                         <span className="g"><b>{f.name}</b><small>{range}</small></span>
