@@ -1,5 +1,6 @@
 'use client';
 
+import { CardWait35 } from './ui/Loading';
 import { resolveAlbum } from '@/lib/resolveAlbum';
 
 import { useApp } from '@/lib/AppContext';
@@ -40,7 +41,7 @@ export function PopularNowSection({ genre }: { genre?: string }) {
     return (
       <section className="sh14">
         <div className="hd"><h2>{t('catalog.popularNow')}</h2></div>
-        <p className="muted" style={{ fontWeight: 600 }}>{failed ? t('generic.loadError') : done ? t('discover.noneInGenre') : t('app.loading')}</p>
+        {!failed && !done ? <CardWait35 kind="albums" /> : <p className="muted" style={{ fontWeight: 600 }}>{failed ? t('generic.loadError') : t('discover.noneInGenre')}</p>}
         {failed && <button className="btn ghost" onClick={() => void more()}>{t('crash.retry')}</button>}
       </section>
     );

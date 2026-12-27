@@ -98,7 +98,7 @@ export function FestivalCard({event}:{event:Concert}){
   const copy=eventCopy(language);
   const date=new Date(event.date+'T00:00:00Z').toLocaleDateString(toLocale(language),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
   const where=[event.city,event.country?regionDisplayName(event.country,language):null].filter(Boolean).join(', ')||event.venue;
-  return <button type="button" className={styles.festivalCard} onClick={()=>openFestival(event.id)}>
+  return <button type="button" data-motion-card="" className={styles.festivalCard} onClick={()=>openFestival(event.id)}>
     {event.image&&<span className={styles.cover} style={{backgroundImage:'url('+JSON.stringify(event.image)+')'}}/>}
     <span className={styles.festivalLabel}>{copy.festival}</span>
     <span className={styles.festivalName}>{event.name}</span>

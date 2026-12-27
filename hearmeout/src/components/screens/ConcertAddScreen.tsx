@@ -20,7 +20,7 @@ function eventPlace(event:MusicEvent,language:Language){
 function EventRow({event,language,onSelect}:{event:MusicEvent;language:Language;onSelect:()=>void}){
   const copy=eventCopy(language);
   const day=new Date(event.date+'T00:00:00Z');
-  return <button type="button" className={styles.row} onClick={onSelect}>
+  return <button type="button" data-motion-card="" className={styles.row} onClick={onSelect}>
     <span className={styles.date}><b>{day.getUTCDate()}</b><small>{day.toLocaleDateString(toLocale(language),{month:'short',timeZone:'UTC'})}</small></span>
     <span className={styles.meta}><b>{event.name}</b><small>{eventDate(event.date,language)} · {eventPlace(event,language)||copy.noLocation}</small></span>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5l7 7-7 7"/></svg>

@@ -94,12 +94,95 @@ function isLoading(node:Node):boolean{
   return node instanceof Element&&(node.matches(LOADING)||!!node.querySelector(LOADING));
 }
 
+// Card motion begins when real content first intersects the viewport,
+// including horizontal rows and sections prefetched below the fold.
+// Keep the shell, player, fixed layers, inputs and live counters stationary.
+const CONTENT35 = [
+  '[data-motion-card]','.fm20 .bh15','.fmh20','.profile63empty','.recent25row',
+  '.feed61card','.artists69 > button','.cnl19 > .cn','.act13c','.compare41','.trw19',
+  '.profile63panels > .tile','.frequency101','.hh23','.friend25','.pick29','.matchalbum28',
+  '.repeat35card','.cnc19','.ab23','.ac23','.dkc13','.group68','.people68 > button','.editorial33List > li',
+  '.inbox54 .nfr','.ptl16 > .ptr16','.records69 > .record69','.people69 > .row',
+  '.cgrid > .tile','.cw15 .it','.orp14 .g3 > button','.later-row','.diary36-album',
+  '.stats52card:not(.stats52hero)','.rcp13 .sc > .ln','.moments101 > .tile',
+  '.club51card','.club51summary','.awards68 > div > button','.leaderboard25',
+  '.swap37-album','.swap37-history > .tile','.release72 > .tile',
+  '.album15-friendlist .row','.profileSettings48 .sound48','.editLinks71 > button',
+  '.concert53schedule .cnc19','.match68','.clubHint28',
+].join(',');
+
+function visibleContent(stage: HTMLElement, allowed: Allowed) {
+  const waiting = new Set<HTMLElement>();
+  const show = (el: HTMLElement, order: number) => {
+    waiting.delete(el);
+    observer?.unobserve(el);
+    if (!stage.contains(el) || !allowed()) { delete el.dataset.entry35; return; }
+    el.dataset.entry35 = String(Math.min(order, 3));
+  };
+  const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+    const next = new Map<Element,number>();
+    for (const entry of entries) {
+      const el = entry.target as HTMLElement;
+      if (!entry.isIntersecting || !waiting.has(el) || !entry.intersectionRect.width || !entry.intersectionRect.height) continue;
+      const parent = el.parentElement ?? stage;
+      const index = next.get(parent) ?? 0;
+      next.set(parent, index + 1);
+      show(el, index);
+    }
+  }, {threshold:[0,0.01]});
+  const watch = (el: HTMLElement) => {
+    if (el.dataset.entry35 || el.closest('.sk13,.sk27,.sk27card,[data-motion-loading],.wait35,[role=dialog]') ||
+        el.parentElement?.closest(CONTENT35)) return;
+    if (!observer) { show(el,0); return; }
+    if (el.contains(document.activeElement)) return;
+    el.dataset.entry35 = 'pending';
+    waiting.add(el);
+    observer.observe(el);
+  };
+  const scan = (node: Node) => {
+    if (!(node instanceof HTMLElement) || !allowed()) return;
+    if (node.matches(CONTENT35)) watch(node);
+    if (node.childElementCount) node.querySelectorAll<HTMLElement>(CONTENT35).forEach(watch);
+  };
+  const remove = (node: Node) => {
+    if (!(node instanceof HTMLElement) || !waiting.size || stage.contains(node)) return;
+    const forget = (el: HTMLElement) => {
+      if (waiting.delete(el)) { observer?.unobserve(el); delete el.dataset.entry35; }
+    };
+    forget(node);
+    if (node.childElementCount) node.querySelectorAll<HTMLElement>('[data-entry35=pending]').forEach(forget);
+  };
+  const clear = () => {
+    observer?.disconnect();
+    waiting.clear();
+    stage.querySelectorAll<HTMLElement>('[data-entry35]').forEach(el => delete el.dataset.entry35);
+  };
+  // Keyboard navigation can focus a card before the observer delivers a frame.
+  const focus = (event: FocusEvent) => {
+    if (!(event.target instanceof Element)) return;
+    const card = event.target.closest<HTMLElement>('[data-entry35]');
+    if (card && event.target.matches(':focus-visible')) {
+      for (const effect of card.getAnimations?.() ?? []) {
+        if ('animationName' in effect && effect.animationName === 'hmo28-card') effect.finish();
+      }
+    }
+    if (card && waiting.delete(card)) {
+      observer?.unobserve(card);
+      delete card.dataset.entry35;
+    }
+  };
+  stage.addEventListener('focusin', focus);
+  scan(stage);
+  return {scan, remove, clear, dispose: () => {stage.removeEventListener('focusin',focus);clear();}};
+}
+
 /** The route may have entered 400ms ago while the network/chunk was still
  * loading. Reveal real, committed content only at its replacement point.
  * No global subtree observer, polling, timers or transforms on page roots.
  * Never animate arbitrary scrolling or live ticker mutations. */
 export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>void{
   const active=new Map<HTMLElement,Animation>();
+  const cards=visibleContent(stage,allowed);
   const candidates=new Set<HTMLElement>();
   let frame=0;
   const clear=()=>{for(const a of active.values())a.cancel();active.clear();candidates.clear();if(frame)cancelAnimationFrame(frame);frame=0;};
@@ -118,6 +201,7 @@ export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>voi
          nodes.some(n=>n!==element&&n.contains(element)))continue;
       if(!element.animate)continue;
       // Do not dim the entire shelf a second time over its own card animation.
+      if(element.hasAttribute('data-entry35') || element.querySelector('[data-entry35]'))continue;
       if(element.matches('.home51reviews,.cnl19,.list68,.people68,.fg14,.records69,.artists69,.people69,.sr14,.ptl16') ||
          element.querySelector('.sr14 > :is(.ab23,.ac23,.dkc13),.group68,.feed61card'))continue;
       active.get(element)?.cancel();
@@ -145,6 +229,8 @@ export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>voi
     // separate mutations. Never replay siblings already visible to the user.
     const changed=new Set<Node>();
     for(const record of records){
+      record.removedNodes.forEach(cards.remove);
+      record.addedNodes.forEach(cards.scan);
       if(record.removedNodes.length && Array.from(record.removedNodes).some(isLoading))changed.add(record.target);
     }
     for(const record of records){
@@ -155,11 +241,11 @@ export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>voi
     }
     if(candidates.size&&!frame)frame=requestAnimationFrame(flush);
   });
-  const sync=()=>{if(!allowed())clear();};
+  const sync=()=>{if(!allowed()){cards.clear();clear();}};
   const preference=new MutationObserver(sync);
   preference.observe(stage.ownerDocument.documentElement,{attributeFilter:['data-motion']});
   const media=stage.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)');
   media?.addEventListener('change',sync);
   observer.observe(stage,{childList:true,subtree:true});
-  return()=>{observer.disconnect();preference.disconnect();media?.removeEventListener('change',sync);clear();};
+  return()=>{observer.disconnect();cards.dispose();preference.disconnect();media?.removeEventListener('change',sync);clear();};
 }

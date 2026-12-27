@@ -38,6 +38,16 @@ function ProfileWait() {
   return <div className="sk27profile"><div className="sk27profile-head"><span className="sk27avatar sk27fill"/><Lines/></div><div className="sk27profile-stats sk27fill"/><div className="sk27grid">{[0,1,2].map(n=><span className="sk27square sk27fill" key={n}/>)}</div></div>;
 }
 
+// Use the final layout containers so breakpoints and gutters stay in sync.
+export function CardWait35({ kind }: { kind: 'albums' | 'groups' | 'clubs' }) {
+  const { t } = useApp();
+  const layout = kind === 'albums' ? 'hrow sr14' : kind === 'groups' ? 'list68' : 'fg14';
+  return <div className={layout + ' wait35'} role="status" data-motion-loading="">
+    <span className="sr">{t('app.loading')}</span>
+    {Array.from({ length: kind === 'albums' ? 6 : 2 }, (_, index) => <i key={index} aria-hidden="true" />)}
+  </div>;
+}
+
 export function Loading({ shape }: { shape: Shape }) {
   const { t } = useApp();
   if (shape === 'activity' || shape === 'review' || shape === 'recap' || shape === 'detail' || shape === 'profile') {
