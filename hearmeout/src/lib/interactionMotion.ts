@@ -101,7 +101,7 @@ const CONTENT35 = [
   '[data-motion-card]','.fm20 .bh15','.fmh20','.profile63empty','.recent25row',
   '.feed61card','.artists69 > button','.cnl19 > .cn','.act13c','.compare41','.trw19',
   '.profile63panels > .tile','.frequency101','.hh23','.friend25','.pick29','.matchalbum28',
-  '.repeat35card','.cnc19','.ab23','.ac23','.dkc13','.group68','.people68 > button','.editorial33List > li',
+  '.repeat35card','.cnc19','.ab23','.ac23','.dkc13','.group68','.people68 > button',
   '.inbox54 .nfr','.ptl16 > .ptr16','.records69 > .record69','.people69 > .row',
   '.cgrid > .tile','.cw15 .it','.orp14 .g3 > button','.later-row','.diary36-album',
   '.stats52card:not(.stats52hero)','.rcp13 .sc > .ln','.moments101 > .tile',
