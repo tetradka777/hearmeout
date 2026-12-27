@@ -26,3 +26,16 @@ test('installed app and browser icons use versioned opaque black backgrounds wit
     assert.ok(red>size*size*.03,'visible red mark');
   }
 });
+
+// Turbopack's strict ICO decoder requires the embedded image to be RGBA.
+test('legacy favicon embeds an opaque RGBA PNG compatible with the hosting compiler', async () => {
+  const {readFile}=await import('node:fs/promises');
+  const ico=await readFile(path.join(process.cwd(),'src/app/favicon.ico'));
+  assert.equal(ico.readUInt16LE(2),1);
+  const offset=ico.readUInt32LE(18),size=ico.readUInt32LE(14);
+  const png=ico.subarray(offset,offset+size);
+  assert.equal(png.readUInt8(25),6,'PNG IHDR color type must be RGBA');
+  const {data,info}=await sharp(png).raw().toBuffer({resolveWithObject:true});
+  assert.deepEqual([info.width,info.height,info.channels],[48,48,4]);
+  assert.deepEqual([...data.subarray(0,4)],[0,0,0,255]);
+});
