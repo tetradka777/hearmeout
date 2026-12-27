@@ -6,7 +6,7 @@ import {mkdir} from 'node:fs/promises';
 await mkdir('hmo33-qa',{recursive:true});
 const origin=process.env.HMO_TEST_URL||'http://127.0.0.1:3138';
 assert.equal(new URL(origin).hostname,'127.0.0.1');
-const expected=['Miley','waterproof goldstar','earfzilla','Tiffany Day','Pittkiid','ONDA ANDAR','campthehills','the sound chalk makes','ear','Feng','Аудиовирусы','Veronica Everheart','Платина','Jim Legxacy'];
+const expected=['Miley','waterproof goldstar','earfzilla','Tiffany Day','Pittkiid','ONDA ANDAR','campthehills','the sound chalk makes','ear','Feng','Аудиовирусы','Veronica Everheart','Платина','Jim Legxacy','Sir Soylok','cardinparis','Oxis','daine','Bassvictim','Chrome Is Everything','people.','if i was a pony','saesh','Babe Dylan','The Avalanches','Frost Children','underscores'];
 const me={id:'qa-editorial',name:'Casey',handle:'qa_editorial',avatarUrl:null,stats:{ratings:7,avg:4.2,reviews:2},genres:[{g:'Rock',pct:100}],top4Albums:[],minutesToday:32,joinedAt:'2026-01-01',nowPlaying:null,friends:[],connections:{spotify:false,appleMusic:false},language:'en',region:'US',regionAuto:false,hasPassword:true,design:'cream-pop',mode:'dark',palette:'bloom',tickerEnabled:false,motionEnabled:false,timeFormat:'24',weekStart:'mon',ratingsVisible:true,publicReviews:true,shareLive:true,isOpenProfile:true,pinnedAlbums:null,tzOffset:0,discoverable:true,notifyReleasesMine:false,notifyReleasesPopular:false,playsCount:500};
 const emptyFeed={hero:null,events:[],recentAlbumIds:[],disagreements:[],trending:[],friendRepeats:[]};
 for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
@@ -30,7 +30,7 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  else if(path==='/api/charts/more')d={albums:[],next:null};
  else if(path==='/api/fanclubs')d={mine:[],suggested:[],next:null};
  else if(path==='/api/concerts'||path.startsWith('/api/artist/')&&path.endsWith('/concerts'))d={configured:true,items:[]};
- else if(path.startsWith('/api/spotify/artist/'))d={name:'Jim Legxacy',photo:null,genres:['rock'],releasedAlbums:[]};
+ else if(path.startsWith('/api/spotify/artist/'))d={name:'underscores',photo:null,genres:['rock'],releasedAlbums:[]};
  else if(path.endsWith('/top-fan'))d={topFan:null,fans:[]};
  else if(path.endsWith('/top-tracks'))d={tracks:[]};
  else if(path.endsWith('/follow'))d={following:false};
@@ -52,7 +52,7 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   const names=()=>rows.locator('.editorial33Name').allTextContents();
   assert.deepEqual(await names(),expected.slice(0,6));
   if(route==='discover')await section.screenshot({path:'hmo33-qa/'+kind.name()+'-'+width+'.png'});
-  const toggle=section.getByRole('button',{name:'show all 14'});
+  const toggle=section.getByRole('button',{name:'show all 27'});
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   await toggle.click();assert.deepEqual(await names(),expected,'editorial order and every unique artist');
   assert.deepEqual(await rows.locator('.editorial33Place').allTextContents(),expected.map((_,i)=>String(i+1)));
@@ -65,7 +65,7 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   console.log('PASS',kind.name(),width,route,namesAfter.length);
  };
  await check('home'); await p.locator('button[aria-label=search]:visible').first().click();await p.locator('.rd[data-view=discover]').waitFor();await check('discover');
- await p.locator('.shell59screen:not([hidden]) .editorial33More').click(); await p.locator('.shell59screen:not([hidden]) .editorial33Row').last().click(); await p.locator('.rd[data-view=artist]').waitFor(); assert.equal(await p.evaluate(()=>history.state.artistId),'7IrBqZo6diq3hV3GpUhrs2','exact editorial artist opens');
+ await p.locator('.shell59screen:not([hidden]) .editorial33More').click(); await p.locator('.shell59screen:not([hidden]) .editorial33Row').last().click(); await p.locator('.rd[data-view=artist]').waitFor(); assert.equal(await p.evaluate(()=>history.state.artistId),'7HfUJxeVTgrvhk0eWHFzV7','exact editorial artist opens');
 
  assert.deepEqual(errors,[]);await c.close();
  }
