@@ -27,10 +27,10 @@ const nextConfig: NextConfig = {
     // Next still publishes file-based icon links for the legacy paths.
     // Send those requests to the same artwork as the versioned icon links.
     return [
-      { source: "/apple-icon.png", destination: "/brand/red-loop-touch.png", permanent: false },
-      { source: "/apple-touch-icon.png", destination: "/brand/red-loop-touch.png", permanent: false },
-      { source: "/favicon.ico", destination: "/brand/red-loop-favicon.png", permanent: false },
-      { source: "/icon.svg", destination: "/brand/red-loop-favicon.png", permanent: false },
+      { source: "/apple-icon.png", destination: "/brand/red-loop-black-touch.png", permanent: false },
+      { source: "/apple-touch-icon.png", destination: "/brand/red-loop-black-touch.png", permanent: false },
+      { source: "/favicon.ico", destination: "/brand/red-loop-black-favicon.png", permanent: false },
+      { source: "/icon.svg", destination: "/brand/red-loop-black-favicon.png", permanent: false },
     ];
   },
   async headers() {

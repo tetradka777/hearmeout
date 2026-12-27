@@ -16,9 +16,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: SHELL_DARK,
     theme_color: SHELL_DARK,
     icons: [
-      { src: '/brand/red-loop-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/brand/red-loop-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/brand/red-loop-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/brand/red-loop-black-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/brand/red-loop-black-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/brand/red-loop-black-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }
