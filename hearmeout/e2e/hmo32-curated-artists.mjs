@@ -3,7 +3,7 @@
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-await mkdir('../hmo37-qa',{recursive:true});
+await mkdir('../hmo38-qa',{recursive:true});
 const origin=process.env.HMO_TEST_URL||'http://127.0.0.1:3138';
 assert.equal(new URL(origin).hostname,'127.0.0.1');
 const expected=['Miley','waterproof goldstar','earfzilla','Tiffany Day','Pittkiid','ONDA ANDAR','campthehills','the sound chalk makes','ear','Feng','Аудиовирусы','Veronica Everheart','Платина','Jim Legxacy','Sir Soylok','cardinparis','Oxis','daine','Bassvictim','Chrome Is Everything','people.','if i was a pony','saesh','Babe Dylan','The Avalanches','Frost Children','underscores'];
@@ -29,7 +29,7 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  else if(path==='/api/deezer/artist-photos')d={photos:Object.fromEntries(r.request().postDataJSON().items.map(item=>[item.id,width===390?'/icons/icon-192.png':null]))};
  else if(path==='/api/charts/albums')d=[];
  else if(path==='/api/charts/more')d={albums:[],next:null};
- else if(path==='/api/fanclubs')d={mine:[],suggested:[],next:null};
+ else if(path==='/api/fanclubs')d={mine:[],suggested:[{id:'sample',name:'Sample club',photo:null,members:2}],next:null};
  else if(path==='/api/concerts'||path.startsWith('/api/artist/')&&path.endsWith('/concerts'))d={configured:true,items:[]};
  else if(path.startsWith('/api/spotify/artist/'))d={name:'underscores',photo:null,genres:['rock'],releasedAlbums:[]};
  else if(path.endsWith('/top-fan'))d={topFan:null,fans:[]};
@@ -50,12 +50,12 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   await section.waitFor({timeout:10000});
   assert.equal(await section.locator('.dc22,.dct').count(),0,'no moving or repeated artist strips');
   const rail=section.locator('.hrow.sr14');
-  const rows=rail.locator('.ab23');
-  const names=()=>rows.locator('.tt').allTextContents();
+  const rows=rail.locator('.ac23');
+  const names=()=>rows.locator('.at b').allTextContents();
   assert.deepEqual(await names(),expected,'exact editorial order, no duplicates');
   await rail.scrollIntoViewIfNeeded();
   if(width===390){
-    await rows.first().locator('.cov:not(.cover-fallback)').waitFor();
+    await rows.first().locator('.aav:not(.cover-fallback)').waitFor();
     await p.waitForTimeout(650);
     const sizes=await rows.locator('button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().width));
     assert.ok(sizes.every(size=>size>=44));
@@ -63,16 +63,19 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   const geometry=await rail.evaluate(e=>({
     overflow:e.scrollWidth-e.clientWidth,
     page:document.documentElement.scrollWidth-innerWidth,
-    cells:[...e.querySelectorAll('.ab23')].map(li=>li.getBoundingClientRect().toJSON())
+    cells:[...e.querySelectorAll('.ac23')].map(li=>li.getBoundingClientRect().toJSON())
   }));
   assert.ok(geometry.page<=1 && geometry.overflow>0);
   const first=geometry.cells[0];
-  assert.ok(Math.abs(first.height-first.width*1.06)<2,'same proportions as album cards');
+  const club=p.locator('.shell59screen:not([hidden]) .ac23').filter({hasText:'Sample club'}).first();
+  await club.waitFor();
+  const shape=card=>card.evaluate(el=>[el.offsetWidth,el.offsetHeight,el.querySelector('.apw').offsetHeight,getComputedStyle(el).borderRadius]);
+  assert.deepEqual(await shape(rows.first()),await shape(club),'same frame, portrait and corners as fan clubs');
   geometry.cells.forEach((card,i)=>{
-    assert.ok(Math.abs(card.y-first.y)<1 && card.width===first.width,'one row of equal cards');
+    assert.ok(Math.abs(card.y-first.y)<1 && card.width===first.width && card.height===first.height,'one row of equal cards');
     if(i)assert.ok(card.x>=geometry.cells[i-1].right,'no overlap');
   });
-  await section.screenshot({path:'../hmo37-qa/'+kind.name()+'-'+width+'-'+route+'.png'});
+  await section.screenshot({path:'../hmo38-qa/'+kind.name()+'-'+width+'-'+route+'.png'});
   if(kind===chromium && width===390){
     await rail.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const box=await rail.boundingBox();
