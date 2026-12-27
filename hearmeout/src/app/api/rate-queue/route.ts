@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserId } from '@/lib/identity';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { fetchAllRows, fetchCompleteRows } from '@/lib/supabasePaginate';
+import { byMostPlayed } from '@/lib/designMetrics';
 import { ALBUMS } from '@/lib/data';
 
 export type QueueAlbum = { albumId: string; plays: number; minutes: number };
@@ -32,7 +33,7 @@ async function compute(userId: string): Promise<QueueAlbum[]> {
     cur.plays++; cur.ms += r.duration_ms || 0;
     byAlbum.set(r.album_id,cur);
   }
-  return [...byAlbum.entries()].filter(([,v])=>v.plays>=3).sort((a,b)=>b[1].ms-a[1].ms || a[0].localeCompare(b[0])).slice(0,MAX)
+  return [...byAlbum.entries()].filter(([,v])=>v.plays>=3).sort((a,b)=>byMostPlayed(a[1], b[1]) || a[0].localeCompare(b[0])).slice(0,MAX)
     .map(([albumId,v])=>({albumId,plays:v.plays,minutes:Math.round(v.ms/60000)}));
 }
 

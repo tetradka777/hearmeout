@@ -147,7 +147,13 @@ export function RecapScreen(_props: { device: Device }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activeScreen, autoKey, autoSong, autoplay]);
 
-  if (!targetId || !me) return <div className="tile empty"><p>{t('app.loading')}</p></div>;
+  const top = (
+    <div className="recapNav29">
+      <button className="back47" aria-label={t("artist.back")} onClick={closeRecap}><i className="arr47" /></button>
+      <button className="ib" onClick={closeRecap} aria-label={t('recap.close')}><CloseIcon /></button>
+    </div>
+  );
+  if (!targetId || !me) return <>{top}<Loading shape="recap" /></>;
 
   const key = recapKey(targetId, period, seasonKey, offset);
   const locked = !!recapLocked[key];
@@ -198,12 +204,6 @@ export function RecapScreen(_props: { device: Device }) {
   // recap (same period and window) — migration 021.
   const sendToFriends = () => { shareRecapWithFriends(period, offset); };
 
-  const top = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-      <button className="back47" aria-label={t("artist.back")} onClick={closeRecap}><i className="arr47" /></button>
-      <button className="ib" onClick={closeRecap} aria-label={t('recap.close')}><CloseIcon /></button>
-    </div>
-  );
   if (locked) {
     return (
       <>

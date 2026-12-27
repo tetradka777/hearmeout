@@ -37,7 +37,7 @@ function api(u){
  if(p==='/api/social')return {items:{}};
  return undefined;
 }
-async function setup(p){
+async function setup(p,safe=false){
  await p.route('**/*',r=>new URL(r.request().url()).origin!==origin||r.request().resourceType()==='media'?r.abort():r.continue());
  await p.route('**/api/**',async r=>{
   const u=new URL(r.request().url());
@@ -48,6 +48,7 @@ async function setup(p){
   return r.fulfill(data===undefined?{status:404,json:{}}:{json:data}).catch(()=>{});
  });
  await p.addInitScript(()=>{try{localStorage.setItem('hmo.autoplay','off')}catch{};globalThis.hmoEvents=[];const record=(el,name)=>globalThis.hmoEvents.push({name,tag:el.tagName,cls:typeof el.className==='string'?el.className:'svg',text:(el.textContent||'').trim().slice(0,200),time:performance.now()});document.addEventListener('animationstart',e=>record(e.target,e.animationName),true);const animate=Element.prototype.animate;Element.prototype.animate=function(...args){const result=animate.apply(this,args);queueMicrotask(()=>record(this,result.id||'waapi'));return result}});
+ if(safe)await emulateInset(p);
  await p.goto(origin,{waitUntil:'domcontentloaded'});
  await p.locator('.rd[data-view=catalog]').waitFor({timeout:30000});
  await p.locator('.gate14-overlay').waitFor({state:'hidden',timeout:30000});
@@ -60,6 +61,63 @@ async function action(p,label,fn,ready,match){
  const row={label,motion:relevant.length>0,events:relevant.slice(0,4).map(x=>[x.name,x.cls,x.text.slice(0,55)])};
  console.log(JSON.stringify(row));
  return row.motion;
+}
+// Simulate the space occupied by the iOS status bar in both engines.
+// Only replace the environment value in the local test CSS, not layout rules.
+async function emulateInset(p){
+ const inset=59;
+ await p.route('**/*.css*', async r=>{
+   if(new URL(r.request().url()).origin!==origin)return r.abort();
+   const response=await r.fetch();
+   await r.fulfill({response,body:(await response.text()).replace(/env\(safe-area-inset-top[^)]*\)/g,inset+'px')});
+ });
+}
+async function safeNavigation(p){
+ const inset=59;
+ await setup(p,true);
+ const home=()=>p.locator('.rd[data-view=catalog]').waitFor();
+ const guard=async selector=>{
+   const button=p.locator(selector+':visible').first();
+   await button.waitFor();
+   await p.waitForTimeout(380);
+   const box=await button.boundingBox();
+   assert(box && box.y>=inset && box.y+box.height<=p.viewportSize().height,selector+' '+JSON.stringify(box));
+   const x=box.x+box.width/2,y=box.y+box.height/2;
+   assert(await button.evaluate((el,{x,y})=>el.contains(document.elementFromPoint(x,y)),{x,y}),selector+' covered');
+   console.log(selector,box.y);
+   await p.touchscreen.tap(x,y);
+ };
+ for(const selector of ['.recapNav29 .back47','.recapNav29 .ib']){
+   await p.locator('button.recap25:visible').first().tap();
+   await visible(p).locator('.rcp13').waitFor();
+   await p.waitForTimeout(450);
+   if(selector.endsWith('.ib')){
+     await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+     assert(await p.evaluate(()=>window.scrollY>100));
+   }
+   await guard(selector);await home();
+ }
+ await p.locator('button.recap25:visible').first().tap();
+ await visible(p).locator('.rcp13 button.ln .cov').first().tap();
+ await p.locator('.album15-rate:visible').tap();
+ await guard('.rating15back');
+ await p.locator('.album15-artist .arl:visible').tap();
+ await p.locator('.rd[data-view=artist]').waitFor();
+ await guard('.mobtop .back47');
+ await p.locator('.rd[data-view=rate]').waitFor();
+ await guard('.mobtop .back47');
+ await guard('.recapNav29 .back47');await home();
+ await p.locator('.tb15 button:visible').first().tap();
+ await p.locator('.rd[data-view=notifications]').waitFor();
+ await guard('.mobtop .back47');await home();
+ await p.locator('.home51tabs button').nth(2).tap();
+ await p.getByRole('button',{name:/Synthetic Festival/}).first().tap();
+ await p.locator('.rd[data-view=festival]').waitFor();
+ await guard('header button');await home();
+ await p.locator('.add65:visible').first().tap();
+ await p.locator('dialog.create65').getByRole('button',{name:/add a concert/i}).tap();
+ await p.locator('.rd[data-view=concertAdd]').waitFor();
+ await guard('header button');await home();
 }
 async function check(p){
  await setup(p);const missing=[];
@@ -118,6 +176,6 @@ for(const [type,opts] of [[chromium,{channel:'chrome'}],...(process.env.HMO_WEBK
  const browser=await type.launch(opts);try{
  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'no-preference',hasTouch:true,locale:'en-US'});p.setDefaultTimeout(18000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE_ERROR '+e.message)});
- await check(p);if(strict)assert.deepEqual(errors,[]);
+ if(process.env.HMO_SAFE_AREA==='1')await safeNavigation(p);else await check(p);if(strict)assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 }

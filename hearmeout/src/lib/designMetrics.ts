@@ -1,5 +1,10 @@
-// Use the recap's already fetched window and the existing Stats top-album
-// ranking by listening time. Missing album identities stay unknown.
+// Recap and the "most played" queue display counts. Only use time to
+// break a tie. Stats and the annual minutes chapter rank time separately.
+type PlayTotal = { plays: number; ms: number };
+export function byMostPlayed(a: PlayTotal, b: PlayTotal) {
+  return b.plays - a.plays || b.ms - a.ms;
+}
+
 export function rankRecapAlbums(rows: {
   album_id: string | null; cover_url: string | null; duration_ms: number | null;
   album?: string | null; artist?: string | null;
@@ -19,7 +24,7 @@ export function rankRecapAlbums(rows: {
     album.artist ||= row.artist || null;
     albums.set(row.album_id, album);
   }
-  return [...albums.values()].sort((a, b) => b.ms - a.ms);
+  return [...albums.values()].sort(byMostPlayed);
 }
 
 export function leadingAlbum(rows: Parameters<typeof rankRecapAlbums>[0]) {
