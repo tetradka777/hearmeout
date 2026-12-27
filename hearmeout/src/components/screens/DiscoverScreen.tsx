@@ -181,7 +181,7 @@ function Discovery() {
   return <div className="discovery69">
     <FanClubReleases />
     <PopularNowSection genre="all" />
-    <DeferredSection screen="discover" warmUrl="/api/rising"><RisingArtists /></DeferredSection>
+    <DeferredSection screen="discover"><RisingArtists /></DeferredSection>
     <DeferredSection screen="discover"><TopRatedShelf genre="all" /></DeferredSection>
     <DeferredSection screen="discover" warmUrl={`/api/concerts${me?.region ? '?country=' + encodeURIComponent(me.region) : ''}`}><ConcertsFeed /></DeferredSection>
     {readable.length > 0 && <Shelf title={t('discover.reviewsWorthReading')} className="picks69">{readable.map(r => <ReviewCard key={r.albumId + r.user.id} {...r} />)}</Shelf>}
@@ -430,7 +430,7 @@ export function HomeDiscovery() {
     <DeferredSection screen="catalog" warmUrl="/api/fanclubs?suggest=0"><FanClubsForYou /></DeferredSection>
     <DeferredSection screen="catalog" warmUrl={`/api/concerts${me?.region ? '?country=' + encodeURIComponent(me.region) : ''}`}><ConcertsFeed /></DeferredSection>
     <DeferredSection screen="catalog"><TopRatedShelf genre="all" /></DeferredSection>
-    <DeferredSection screen="catalog" warmUrl="/api/rising"><RisingArtists /></DeferredSection>
+    <DeferredSection screen="catalog"><RisingArtists /></DeferredSection>
     {discoverPeople && discoverPeople.length > 0 && (
       <section className="sh14">
         <div className="hd"><h2>{t('discover.peopleYouMayKnow')}</h2></div>
