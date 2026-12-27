@@ -5202,3 +5202,21 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   from {opacity:.15;translate:0 8px}
   to {opacity:1;translate:0 0}
 }
+
+/* HMO-33. The editorial top follows the normal numbered artist rows. */
+.rd .editorial33List{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:24px}
+.rd .editorial33List>li{min-width:0;border-bottom:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.rd .editorial33Row{display:grid!important;grid-template-columns:24px 44px minmax(0,1fr) 18px;align-items:center!important;gap:12px;width:100%;min-height:62px;padding:8px 4px;color:inherit;text-align:start;border-radius:12px;background:transparent}
+.rd .editorial33Row>.aav{width:44px!important;height:44px!important;flex:none}
+.rd .editorial33Place{font:650 13px/1.2 var(--font-body);font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--fg) 62%,transparent);text-align:center}
+.rd .editorial33Name{min-width:0;font:700 16px/1.25 var(--font-body);overflow-wrap:anywhere;letter-spacing:-.01em}
+.rd .editorial33Row>.ic{justify-self:end;width:16px;height:16px;color:color-mix(in srgb,var(--fg) 58%,transparent)}
+.rd .editorial33Row:focus-visible,.rd .editorial33More:focus-visible{outline-offset:-2px}
+.rd .editorial33More{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;width:100%;margin-top:5px;border-radius:12px;color:inherit;font:650 14px/1.2 var(--font-body);background:transparent}
+.rd .editorial33More>.ic{width:14px;height:14px;transform:rotate(90deg);transition:transform 180ms ease}
+.rd .editorial33More[aria-expanded=true]>.ic{transform:rotate(-90deg)}
+@media (hover:hover){.rd .editorial33Row:hover,.rd .editorial33More:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}}
+@media(min-width:900px){.rd .editorial33List{grid-template-columns:repeat(2,minmax(0,1fr))}.rd .editorial33Row{gap:14px}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) .rd .editorial33List>li{animation:hmo28-card 265ms var(--hmo24-ease)}}
+@media(prefers-reduced-motion:reduce){.rd .editorial33More>.ic{transition:none}}
+html[data-motion=off] .rd .editorial33More>.ic{transition:none}

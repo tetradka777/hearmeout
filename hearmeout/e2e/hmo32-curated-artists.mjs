@@ -2,6 +2,8 @@
  // if accidentally requested, it returns an unapproved artist.
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+await mkdir('hmo33-qa',{recursive:true});
 const origin=process.env.HMO_TEST_URL||'http://127.0.0.1:3138';
 assert.equal(new URL(origin).hostname,'127.0.0.1');
 const expected=['Miley','waterproof goldstar','earfzilla','Tiffany Day','Pittkiid','ONDA ANDAR','campthehills','the sound chalk makes','ear','Feng','Аудиовирусы','Veronica Everheart','Платина','Jim Legxacy'];
@@ -10,8 +12,9 @@ const emptyFeed={hero:null,events:[],recentAlbumIds:[],disagreements:[],trending
 for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  const b=await kind.launch(opts);
  try{
- const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce',locale:'en-US',hasTouch:true});
- const p=await c.newPage();const calls=[],errors=[];p.on('pageerror',e=>errors.push(e.message));
+ for(const [width,height] of [[320,740],[390,844],[1280,900]]){
+ const c=await b.newContext({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce',locale:'en-US',hasTouch:width<600});
+ const p=await c.newPage();const calls=[],errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log('PAGE_ERROR',e.message)});
  await p.route('**/*',r=>new URL(r.request().url()).origin!==origin||r.request().resourceType()==='media'?r.abort():r.continue());
  await p.route('**/api/**',r=>{const u=new URL(r.request().url()),path=u.pathname;calls.push(path);let d;
  if(path==='/api/me')d=me;
@@ -26,7 +29,12 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  else if(path==='/api/charts/albums')d=[];
  else if(path==='/api/charts/more')d={albums:[],next:null};
  else if(path==='/api/fanclubs')d={mine:[],suggested:[],next:null};
- else if(path==='/api/concerts')d={configured:true,items:[]};
+ else if(path==='/api/concerts'||path.startsWith('/api/artist/')&&path.endsWith('/concerts'))d={configured:true,items:[]};
+ else if(path.startsWith('/api/spotify/artist/'))d={name:'Jim Legxacy',photo:null,genres:['rock'],releasedAlbums:[]};
+ else if(path.endsWith('/top-fan'))d={topFan:null,fans:[]};
+ else if(path.endsWith('/top-tracks'))d={tracks:[]};
+ else if(path.endsWith('/follow'))d={following:false};
+ else if(path.endsWith('/reviews'))d={reviews:[],next:null};
  else if(path==='/api/profile-soundtrack')d={track:null};
  else if(path==='/api/album-swaps')d={swaps:[]};
  else if(path==='/api/match/discover')d={people:[]};
@@ -39,16 +47,27 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   const section=p.locator('.shell59screen:not([hidden]) section[aria-label="lesser-known artists"]');
   for(let i=0;i<15 && !(await section.count());i++){await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await p.waitForTimeout(120);}
   await section.waitFor({timeout:10000});
-  const names=await section.locator('button.dcn:not([aria-hidden=true]) > span:last-of-type').allTextContents();
-  assert.equal(names.length,expected.length);
-  assert.deepEqual([...names].sort(),[...expected].sort());
-  assert.equal((await section.locator('button.dcn[aria-hidden=true]').count()),expected.length);
+  assert.equal(await section.locator('.dc22,.dct').count(),0,'no moving or repeated artist strips');
+  const rows=section.locator('ol.editorial33List > li');
+  const names=()=>rows.locator('.editorial33Name').allTextContents();
+  assert.deepEqual(await names(),expected.slice(0,6));
+  if(route==='discover')await section.screenshot({path:'hmo33-qa/'+kind.name()+'-'+width+'.png'});
+  const toggle=section.getByRole('button',{name:'show all 14'});
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  await toggle.click();assert.deepEqual(await names(),expected,'editorial order and every unique artist');
+  assert.deepEqual(await rows.locator('.editorial33Place').allTextContents(),expected.map((_,i)=>String(i+1)));
+  const geometry=await section.evaluate(e=>({overflow:e.scrollWidth-e.clientWidth,rows:[...e.querySelectorAll('li')].map(li=>{const b=li.querySelector('button').getBoundingClientRect();return b.height})}));
+  assert.ok(geometry.overflow<=1,'no overflow');assert.ok(geometry.rows.every(h=>h>=44),'full-row touch targets');
+  await section.getByRole('button',{name:'show less'}).click();assert.deepEqual(await names(),expected.slice(0,6));
+  const namesAfter=await names();
   assert.equal(await section.getByText('UNAPPROVED AUTO ARTIST').count(),0);
   assert.equal(calls.filter(a=>a==='/api/rising').length,0,'no automatic ranking network request');
-  console.log('PASS',kind.name(),route,names.length);
+  console.log('PASS',kind.name(),width,route,namesAfter.length);
  };
- await p.locator('.tabbar button').nth(2).click();await p.locator('.rd[data-view=discover]').waitFor();await check('discover');
- await p.locator('.tabbar button').first().click();await p.locator('.rd[data-view=catalog]').waitFor();await check('home');
+ await check('home'); await p.locator('button[aria-label=search]:visible').first().click();await p.locator('.rd[data-view=discover]').waitFor();await check('discover');
+ await p.locator('.shell59screen:not([hidden]) .editorial33More').click(); await p.locator('.shell59screen:not([hidden]) .editorial33Row').last().click(); await p.locator('.rd[data-view=artist]').waitFor(); assert.equal(await p.evaluate(()=>history.state.artistId),'7IrBqZo6diq3hV3GpUhrs2','exact editorial artist opens');
+
  assert.deepEqual(errors,[]);await c.close();
+ }
  }finally{await b.close()}
 }
