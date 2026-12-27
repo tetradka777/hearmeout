@@ -5210,41 +5210,6 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .fg14.wait35 > i::before {content:"";display:block;aspect-ratio:1}
 .rd .list68.wait35 > i {align-self:stretch;aspect-ratio:auto;min-height:111px;border-radius:16px}
 
-/* HMO-36. Hexagonal packing: the second row sits halfway between columns. */
-.rd .hive36{min-width:0}
-.rd .hive36 .hd{display:flex;align-items:center;justify-content:space-between}
-.rd .hive36Nav{display:none}
-.rd[data-view] .hive36 .hive36Grid{
-  --orb:clamp(78px,22vw,108px);--pitch:calc(var(--orb) + 8px);
-  display:grid;grid-auto-flow:column;grid-auto-columns:var(--pitch);
-  grid-template-rows:repeat(3,calc(var(--pitch)*.866));gap:0;align-items:center;
-  list-style:none;margin:12px 0 0;padding:12px 0;scrollbar-width:none;scroll-snap-type:none;
-  overflow:auto hidden;overscroll-behavior-x:contain;scroll-padding-inline:6px
-}
-.rd .hive36Grid::-webkit-scrollbar{display:none}
-.rd .hive36Grid>li{width:var(--orb);height:var(--orb);margin:0 0 0 4px;scroll-snap-align:none}
-.rd .hive36Grid>li:nth-child(3n+2){margin-left:calc(4px + var(--pitch)*.5)}
-.rd .hive36Grid>li>button{display:block;position:relative;width:100%;height:100%;padding:0;border-radius:50%;overflow:hidden;color:var(--cream)}
-.rd .hive36Grid button>.aav{display:grid!important;width:100%!important;height:100%!important;margin:0;border-radius:50%}
-.rd .hive36Grid button:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
-.rd .hive36Grid .fallback-letter{display:none}
-.rd .hive36Grid .aav.cover-fallback{background:color-mix(in srgb,var(--cream) 10%,black)!important}
-.rd .hive36Name{position:absolute;inset:0;display:grid;place-content:center;padding:4%;text-align:center;overflow-wrap:anywhere;line-height:1.12;font-size:clamp(12px,3vw,15px);font-weight:650;opacity:0;background:rgb(0 0 0/.66)}
-.rd .hive36Grid .cover-fallback+.hive36Name{opacity:1;background:transparent}
-.rd .hive36Grid button:focus-visible .hive36Name{opacity:1}
-@media(hover:hover){
-  .rd .hive36Grid button:hover .hive36Name{opacity:1}
-  .rd .hive36Nav:not([hidden]){display:flex}
-  .rd .hive36Nav button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:inherit}
-  .rd .hive36Nav button:disabled{opacity:.3}
-  .rd .hive36Nav button:first-child i{transform:rotate(180deg)}
-}
-@media(min-width:900px){.rd[data-view] .hive36 .hive36Grid{--orb:clamp(110px,10vw,144px);--pitch:calc(var(--orb) + 12px);padding:16px 0}}
-@media(prefers-reduced-motion:no-preference){
-  html:not([data-motion=off]) .rd .hive36Grid{scroll-behavior:smooth}
-  html:not([data-motion=off]) .rd .hive36Name{transition:opacity 150ms ease}
-  @supports(animation-timeline:view(inline)){
-    html:not([data-motion=off]) .rd .hive36Grid>li>button{animation:hive36-focus linear both;animation-timeline:view(inline)}
-  }
-}
-@keyframes hive36-focus{0%,100%{transform:scale(.76)}35%,65%{transform:scale(1)}}
+/* Same portrait and caption geometry as the album shelf, one action per artist. */
+.rd .editorial37 .ab23 .tt>span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.rd .editorial37 .ab23 .im:focus-visible{outline-offset:-4px}

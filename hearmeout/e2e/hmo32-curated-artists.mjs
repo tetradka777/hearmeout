@@ -3,7 +3,7 @@
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-await mkdir('../hmo36-qa',{recursive:true});
+await mkdir('../hmo37-qa',{recursive:true});
 const origin=process.env.HMO_TEST_URL||'http://127.0.0.1:3138';
 assert.equal(new URL(origin).hostname,'127.0.0.1');
 const expected=['Miley','waterproof goldstar','earfzilla','Tiffany Day','Pittkiid','ONDA ANDAR','campthehills','the sound chalk makes','ear','Feng','Аудиовирусы','Veronica Everheart','Платина','Jim Legxacy','Sir Soylok','cardinparis','Oxis','daine','Bassvictim','Chrome Is Everything','people.','if i was a pony','saesh','Babe Dylan','The Avalanches','Frost Children','underscores'];
@@ -45,35 +45,34 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
  await p.goto(origin,{waitUntil:'domcontentloaded',timeout:120000});
  await p.locator('.rd[data-view=catalog]').waitFor({timeout:30000});await p.locator('.gate14-overlay').waitFor({state:'hidden',timeout:30000});
  const check=async route=>{
-  const section=p.locator('.shell59screen:not([hidden]) section[aria-label="lesser-known artists"]');
+  const section=p.locator('.shell59screen:not([hidden]) section.editorial37');
   for(let i=0;i<15 && !(await section.count());i++){await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await p.waitForTimeout(120);}
   await section.waitFor({timeout:10000});
   assert.equal(await section.locator('.dc22,.dct').count(),0,'no moving or repeated artist strips');
-  const rail=section.locator('ol.hive36Grid');
-  const rows=rail.locator('li');
-  const names=()=>rows.locator('.hive36Name').allTextContents();
+  const rail=section.locator('.hrow.sr14');
+  const rows=rail.locator('.ab23');
+  const names=()=>rows.locator('.tt').allTextContents();
   assert.deepEqual(await names(),expected,'exact editorial order, no duplicates');
   await rail.scrollIntoViewIfNeeded();
   if(width===390){
-    await rows.first().locator('.aav:not(.cover-fallback)').waitFor();
+    await rows.first().locator('.cov:not(.cover-fallback)').waitFor();
     await p.waitForTimeout(650);
     const sizes=await rows.locator('button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().width));
     assert.ok(sizes.every(size=>size>=44));
-    if(kind===chromium)assert.ok(sizes[0]<sizes[4],'smaller edge avatars');
   }
   const geometry=await rail.evaluate(e=>({
     overflow:e.scrollWidth-e.clientWidth,
     page:document.documentElement.scrollWidth-innerWidth,
-    cells:[...e.querySelectorAll('li')].map(li=>li.getBoundingClientRect().toJSON())
+    cells:[...e.querySelectorAll('.ab23')].map(li=>li.getBoundingClientRect().toJSON())
   }));
-  const [a,b,d,f]=geometry.cells;
   assert.ok(geometry.page<=1 && geometry.overflow>0);
-  assert.ok(Math.abs((a.x+f.x)/2-b.x)<1 && a.x===d.x && a.y<b.y && b.y<d.y);
-  for(const [i,cell] of geometry.cells.entries()){
-    assert.ok(cell.width>=44 && cell.height===cell.width);
-    for(const other of geometry.cells.slice(i+1))assert.ok(Math.hypot(cell.x-other.x,cell.y-other.y)>=cell.width,'no overlap');
-  }
-  await section.screenshot({path:'../hmo36-qa/'+kind.name()+'-'+width+'-'+route+'.png'});
+  const first=geometry.cells[0];
+  assert.ok(Math.abs(first.height-first.width*1.06)<2,'same proportions as album cards');
+  geometry.cells.forEach((card,i)=>{
+    assert.ok(Math.abs(card.y-first.y)<1 && card.width===first.width,'one row of equal cards');
+    if(i)assert.ok(card.x>=geometry.cells[i-1].right,'no overlap');
+  });
+  await section.screenshot({path:'../hmo37-qa/'+kind.name()+'-'+width+'-'+route+'.png'});
   if(kind===chromium && width===390){
     await rail.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const box=await rail.boundingBox();
@@ -93,15 +92,9 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
     assert.ok(left>40 && await swipe(-1)<left,'native swipe both directions');
     await client.detach();
   }
-  if(width>=900){
-    const arrows=section.locator('.hive36Nav button');
-    await arrows.last().click();
-    assert.ok(await rail.evaluate(el=>el.scrollLeft>0));
-    await arrows.first().click();
-    assert.equal(await rail.evaluate(el=>el.scrollLeft),0);
-  }
+
   await rail.evaluate(el=>el.scrollTo({left:el.scrollWidth,behavior:'instant'}));
-  assert.ok(await rows.nth(25).evaluate(el=>el.getBoundingClientRect().right<=el.closest('ol').getBoundingClientRect().right+1));
+  assert.ok(await rows.last().evaluate(el=>el.getBoundingClientRect().right<=el.closest('.sr14').getBoundingClientRect().right+1));
   await rail.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
   const namesAfter=await names();
   assert.equal(await section.getByText('UNAPPROVED AUTO ARTIST').count(),0);
@@ -109,7 +102,7 @@ for(const [kind,opts] of [[chromium,{channel:'chrome'}],[webkit,{}]]){
   console.log('PASS',kind.name(),width,route,namesAfter.length);
  };
  await check('home'); await p.locator('button[aria-label=search]:visible').first().click();await p.locator('.rd[data-view=discover]').waitFor();await check('discover');
- await p.locator('.shell59screen:not([hidden]) .hive36Grid button').last().click(); await p.locator('.rd[data-view=artist]').waitFor(); assert.equal(await p.evaluate(()=>history.state.artistId),'7HfUJxeVTgrvhk0eWHFzV7','exact editorial artist opens');
+ await p.locator('.shell59screen:not([hidden]) .editorial37 button').last().click(); await p.locator('.rd[data-view=artist]').waitFor(); assert.equal(await p.evaluate(()=>history.state.artistId),'7HfUJxeVTgrvhk0eWHFzV7','exact editorial artist opens');
 
  assert.deepEqual(errors,[]);await c.close();
  }
