@@ -5188,23 +5188,6 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
   to {opacity:1;translate:0 0}
 }
 
-/* HMO-33. The editorial top follows the normal numbered artist rows. */
-.rd .editorial33List{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);column-gap:24px}
-.rd .editorial33List>li{min-width:0;border-bottom:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
-.rd .editorial33Row{display:grid!important;grid-template-columns:24px 44px minmax(0,1fr) 18px;align-items:center!important;gap:12px;width:100%;min-height:62px;padding:8px 4px;color:inherit;text-align:start;border-radius:12px;background:transparent}
-.rd .editorial33Row>.aav{width:44px!important;height:44px!important;flex:none}
-.rd .editorial33Place{font:650 13px/1.2 var(--font-body);font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--fg) 62%,transparent);text-align:center}
-.rd .editorial33Name{min-width:0;font:700 16px/1.25 var(--font-body);overflow-wrap:anywhere;letter-spacing:-.01em}
-.rd .editorial33Row>.ic{justify-self:end;width:16px;height:16px;color:color-mix(in srgb,var(--fg) 58%,transparent)}
-.rd .editorial33Row:focus-visible,.rd .editorial33More:focus-visible{outline-offset:-2px}
-.rd .editorial33More{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;width:100%;margin-top:5px;border-radius:12px;color:inherit;font:650 14px/1.2 var(--font-body);background:transparent}
-.rd .editorial33More>.ic{width:14px;height:14px;transform:rotate(90deg);transition:transform 180ms ease}
-.rd .editorial33More[aria-expanded=true]>.ic{transform:rotate(-90deg)}
-@media (hover:hover){.rd .editorial33Row:hover,.rd .editorial33More:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}}
-@media(min-width:900px){.rd .editorial33List{grid-template-columns:repeat(2,minmax(0,1fr))}.rd .editorial33Row{gap:14px}}
-@media(prefers-reduced-motion:reduce){.rd .editorial33More>.ic{transition:none}}
-html[data-motion=off] .rd .editorial33More>.ic{transition:none}
-
 /* HMO-35. Start on actual exposure. A shelf gets at most 114 ms
    of overlap, regardless of its item count. No transforms on page roots. */
 @media (prefers-reduced-motion:no-preference) {
@@ -5226,3 +5209,42 @@ html[data-motion=off] .rd .editorial33More>.ic{transition:none}
 .rd .fg14.wait35 > i {aspect-ratio:auto;width:100%;max-width:232px;padding-bottom:68px;border-radius:22px}
 .rd .fg14.wait35 > i::before {content:"";display:block;aspect-ratio:1}
 .rd .list68.wait35 > i {align-self:stretch;aspect-ratio:auto;min-height:111px;border-radius:16px}
+
+/* HMO-36. Hexagonal packing: the second row sits halfway between columns. */
+.rd .hive36{min-width:0}
+.rd .hive36 .hd{display:flex;align-items:center;justify-content:space-between}
+.rd .hive36Nav{display:none}
+.rd[data-view] .hive36 .hive36Grid{
+  --orb:clamp(78px,22vw,108px);--pitch:calc(var(--orb) + 8px);
+  display:grid;grid-auto-flow:column;grid-auto-columns:var(--pitch);
+  grid-template-rows:repeat(3,calc(var(--pitch)*.866));gap:0;align-items:center;
+  list-style:none;margin:12px 0 0;padding:12px 0;scrollbar-width:none;scroll-snap-type:none;
+  overflow:auto hidden;overscroll-behavior-x:contain;scroll-padding-inline:6px
+}
+.rd .hive36Grid::-webkit-scrollbar{display:none}
+.rd .hive36Grid>li{width:var(--orb);height:var(--orb);margin:0 0 0 4px;scroll-snap-align:none}
+.rd .hive36Grid>li:nth-child(3n+2){margin-left:calc(4px + var(--pitch)*.5)}
+.rd .hive36Grid>li>button{display:block;position:relative;width:100%;height:100%;padding:0;border-radius:50%;overflow:hidden;color:var(--cream)}
+.rd .hive36Grid button>.aav{display:grid!important;width:100%!important;height:100%!important;margin:0;border-radius:50%}
+.rd .hive36Grid button:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+.rd .hive36Grid .fallback-letter{display:none}
+.rd .hive36Grid .aav.cover-fallback{background:color-mix(in srgb,var(--cream) 10%,black)!important}
+.rd .hive36Name{position:absolute;inset:0;display:grid;place-content:center;padding:4%;text-align:center;overflow-wrap:anywhere;line-height:1.12;font-size:clamp(12px,3vw,15px);font-weight:650;opacity:0;background:rgb(0 0 0/.66)}
+.rd .hive36Grid .cover-fallback+.hive36Name{opacity:1;background:transparent}
+.rd .hive36Grid button:focus-visible .hive36Name{opacity:1}
+@media(hover:hover){
+  .rd .hive36Grid button:hover .hive36Name{opacity:1}
+  .rd .hive36Nav:not([hidden]){display:flex}
+  .rd .hive36Nav button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:inherit}
+  .rd .hive36Nav button:disabled{opacity:.3}
+  .rd .hive36Nav button:first-child i{transform:rotate(180deg)}
+}
+@media(min-width:900px){.rd[data-view] .hive36 .hive36Grid{--orb:clamp(110px,10vw,144px);--pitch:calc(var(--orb) + 12px);padding:16px 0}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]) .rd .hive36Grid{scroll-behavior:smooth}
+  html:not([data-motion=off]) .rd .hive36Name{transition:opacity 150ms ease}
+  @supports(animation-timeline:view(inline)){
+    html:not([data-motion=off]) .rd .hive36Grid>li>button{animation:hive36-focus linear both;animation-timeline:view(inline)}
+  }
+}
+@keyframes hive36-focus{0%,100%{transform:scale(.76)}35%,65%{transform:scale(1)}}
