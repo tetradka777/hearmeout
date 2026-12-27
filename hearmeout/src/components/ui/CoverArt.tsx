@@ -1,6 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { motionAllowed } from '@/lib/motionQuality';
 import { sizedImage } from '@/lib/imageSize';
 import { coverImages } from '@/lib/coverImages';
 import { whenNear } from '@/lib/nearViewport';
@@ -52,7 +53,21 @@ export function CoverArt({ as: Tag = 'div', elementRef, ariaHidden, url: rawUrl,
     if (!url || !near) return;
     // Shared work and a URL-specific subscription: an old failure cannot
     // clear a different cover after navigation or an album switch.
-    return coverImages.watch(url, () => changed(n => n + 1));
+    const started = performance.now();
+    let fade: Animation | undefined;
+    const stop = coverImages.watch(url, () => {
+      changed(n => n + 1);
+      const el = ref.current;
+      // A late background is independent of its card's entry. Never fade
+      // overlaid text, artwork backdrops or controls with the bitmap.
+      if (!el || el.childElementCount || !el.matches('.cov,.ph,.dot,.avt,.aav') ||
+          performance.now() - started < 150 || coverImages.read(url) !== 'loaded' ||
+          !el.animate || !motionAllowed() || el.closest('[hidden],[inert]')) return;
+      fade?.cancel();
+      fade = el.animate([{opacity: 0.08}, {}], {duration: 340, easing: 'cubic-bezier(.22,.62,.32,1)'});
+      fade.id = 'hmo30-art-ready';
+    });
+    return () => { stop(); fade?.cancel(); };
   }, [url, near]);
 
   useEffect(() => {

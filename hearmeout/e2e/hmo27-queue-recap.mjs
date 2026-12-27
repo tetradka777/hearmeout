@@ -2,7 +2,8 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-const origin='http://127.0.0.1:3137';
+const origin=process.env.HMO_TEST_URL||'http://127.0.0.1:3137';
+assert.equal(new URL(origin).hostname,'127.0.0.1');
 const me={id:'qa-hmo27',name:'Casey',handle:'qa_hmo27',avatarUrl:null,stats:{ratings:7,avg:4.2,reviews:2},genres:[{g:'Rock',pct:100}],top4Albums:[],minutesToday:32,joinedAt:'2026-01-01',nowPlaying:null,friends:[],connections:{spotify:false,appleMusic:false},language:'en',region:'US',regionAuto:false,hasPassword:true,design:'cream-pop',mode:'dark',palette:'bloom',tickerEnabled:false,motionEnabled:true,timeFormat:'24',weekStart:'mon',ratingsVisible:true,publicReviews:true,shareLive:true,isOpenProfile:true,pinnedAlbums:null,tzOffset:0,discoverable:true,notifyReleasesMine:false,notifyReleasesPopular:false,playsCount:500};
 const queue=['ok-computer','abbey-road','thriller','dark-side','rumours','blonde','graduation','currents'].map((albumId,i)=>({albumId,plays:32-i*2,minutes:120-i*7}));
 const cover='/hmo-loop.png';

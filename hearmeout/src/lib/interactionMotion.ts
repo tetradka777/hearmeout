@@ -118,8 +118,8 @@ export function observeMotionContent(stage:HTMLElement, allowed:Allowed):()=>voi
          nodes.some(n=>n!==element&&n.contains(element)))continue;
       if(!element.animate)continue;
       // Do not dim the entire shelf a second time over its own card animation.
-      if(element.matches('.home51reviews,.cnl19,.list68,.people68,.fg14,.records69,.artists69,.people69,.discovery69 .sr14') ||
-         element.querySelector('.discovery69 .sr14 > :is(.ab23,.ac23,.dkc13),.group68'))continue;
+      if(element.matches('.home51reviews,.cnl19,.list68,.people68,.fg14,.records69,.artists69,.people69,.sr14,.ptl16') ||
+         element.querySelector('.sr14 > :is(.ab23,.ac23,.dkc13),.group68,.feed61card'))continue;
       active.get(element)?.cancel();
       // Explicit panel entrance effects already reveal this committed node.
       // Reading opacity during a concurrent CSS animation would sample a

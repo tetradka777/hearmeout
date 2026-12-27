@@ -5123,7 +5123,7 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 /* HMO-28. Reveal only the first visible batch, when each shelf commits.
    No wait, no persistent transforms and no change to the scroll container. */
 @keyframes hmo28-card {
-  from {opacity:.16; translate:0 7px}
+  from {opacity:.06; translate:0 10px}
   to {opacity:1; translate:0 0}
 }
 @keyframes hmo28-portrait {
@@ -5143,18 +5143,19 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 }
 @media (prefers-reduced-motion:no-preference) {
   html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
-    .discovery69 .sr14 > :is(.ab23,.ac23,.dkc13),
+    .sr14 > :is(.ab23,.ac23,.dkc13), .fd13s > .feed61card,
+    .inbox54 .nfr, .album15-reviews .dkc13, .ptl16 > .ptr16,
     .social68 .list68 > .group68, .social68 .fg14 > .ac23,
     .social68 .sec .ab23, .home51reviews:not(.sk27cards) > .dkc13,
     .results69 .records69 > .record69, .results69 .artists69 > *,
     .results69 .people69 > .row
-  ):nth-child(-n+6) {
-    animation:hmo28-card 265ms var(--hmo24-ease);
+  ):not(.sk27card):nth-child(-n+6) {
+    animation:hmo28-card 370ms cubic-bezier(.22,.58,.3,1);
   }
   html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
     .discovery69 .sr14,.social68 .list68,.social68 .fg14,.social68 .people68,
     .results69 .records69,.results69 .people69,.results69 .artists69
-  ) > :is(:nth-child(2),:nth-child(3)) {animation-duration:310ms}
+  ) > :is(:nth-child(2),:nth-child(3)) {animation-duration:410ms}
   html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
     .artist47 > .ph,.social68 .people68 > button:nth-child(-n+6)
   ) {animation:hmo28-portrait 295ms var(--hmo24-ease)}
@@ -5187,3 +5188,17 @@ html:has(.rd[data-view=discover]){scroll-padding-top:calc(132px + env(safe-area-
 .rd .recapNav29 > .ib {background:color-mix(in srgb,var(--pure-black) 72%,transparent);color:var(--cream)}
 .rd[data-view=recap] .rcp13 button {scroll-margin-top:calc(60px + env(safe-area-inset-top,0px))}
 .rd:is([data-view=concertAdd],[data-view=festival]) main {padding-top:env(safe-area-inset-top,0px)}
+
+/* Start the visible entrance when AppGate uncovers the shell. No timer
+   and no effect on loading, navigation, input or reduced motion. */
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) .gate14-content[inert] .rd .shell59screen:not([hidden]),
+  html:not([data-motion=off]) .gate14-content[inert] .rd .shell59screen:not([hidden]) * {animation-play-state:paused!important}
+  html:not([data-motion=off]) .rd .shell59screen:not([hidden]) :is(
+    button.recap25,.rq27teaser:not(.rq27teaser-wait),.rcp13 .sc:nth-of-type(-n+4)
+  ) {animation:hmo30-ready 360ms cubic-bezier(.22,.58,.3,1)}
+}
+@keyframes hmo30-ready {
+  from {opacity:.15;translate:0 8px}
+  to {opacity:1;translate:0 0}
+}

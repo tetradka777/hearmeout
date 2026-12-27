@@ -57,7 +57,7 @@ const visible=p=>p.locator('.shell59screen:not([hidden])');
 async function action(p,label,fn,ready,match){
  await p.evaluate(()=>{globalThis.hmoEvents=[]});
  await fn();if(ready)await ready();await p.waitForTimeout(330);
- const events=await p.evaluate(()=>hmoEvents), relevant=events.filter(match??(x=>['DIV','SECTION','ARTICLE','MAIN','HEADER','H1','H2','FORM'].includes(x.tag)));
+ const events=await p.evaluate(()=>hmoEvents); if(strict)assert.ok(!events.some(e=>e.name==='hmo28-card'&&e.cls.includes('sk27card')),'loading placeholder must not use a committed-card entrance'); const relevant=events.filter(match??(x=>['DIV','SECTION','ARTICLE','MAIN','HEADER','H1','H2','FORM'].includes(x.tag)));
  const row={label,motion:relevant.length>0,events:relevant.slice(0,4).map(x=>[x.name,x.cls,x.text.slice(0,55)])};
  console.log(JSON.stringify(row));
  return row.motion;
